@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getBalances, getStatement } from '../api'
 import { SHOP_NAME } from '../data'
-import { fmtClock, fmtDMY, gramsText, money, sideText, statementInfo } from '../txn'
+import { fmtClock, fmtDMY, gramsText, money, sideText, statementInfo, txnLines } from '../txn'
 import EstimateSheet from './EstimateSheet'
 import PageHeader from './PageHeader'
 
@@ -12,7 +12,6 @@ const cashText = (n) => `Rs ${money(n)} (${sideText(n)})`
 const metalText = (n) => `${gramsText(n)} (${sideText(n)})`
 
 const TITLES = { txn_in: 'TRANSACTION IN', txn_out: 'TRANSACTION OUT', opening: 'OPENING BALANCE' }
-const LABELS = { txn_in: 'Transaction In', txn_out: 'Transaction Out', opening: 'Opening balance' }
 
 // One Transaction In/Out (or opening balance) in the same style as an estimate:
 // the party's balance before, the amount, and the balance after.
@@ -48,13 +47,15 @@ function TxnSheet({ item }) {
             <td className="est-n">{cashText(item.cashBefore)}</td>
             <td className="est-n">{metalText(item.metalBefore)}</td>
           </tr>
-          <tr>
-            <td className="est-desc">
-              <b>{LABELS[item.kind]}</b>
-            </td>
-            <td className="est-n">{item.cash != null ? cashText(item.cash) : '—'}</td>
-            <td className="est-n">{item.metal != null ? metalText(item.metal) : '—'}</td>
-          </tr>
+          {txnLines(item).map((l, i) => (
+            <tr key={i}>
+              <td className="est-desc">
+                <b>{l.label}</b>
+              </td>
+              <td className="est-n">{l.cash != null ? cashText(l.cash) : '—'}</td>
+              <td className="est-n">{l.metal != null ? metalText(l.metal) : '—'}</td>
+            </tr>
+          ))}
         </tbody>
         <tfoot>
           <tr>

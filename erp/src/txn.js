@@ -1,3 +1,5 @@
+import { transactionEffect } from './calc'
+
 // Shared wording for ledger entries (Transactions list and the printed statement).
 
 export function kindLabel(t) {
@@ -64,4 +66,41 @@ export function statementInfo({ partyName, from, to }) {
   const period =
     from || to ? `${from ? fmtDMY(from) : 'Start'} to ${to ? fmtDMY(to) : fmtDMY(Date.now())}` : 'All dates'
   return { who, period, fileName: `${who}-${period.replace(/ to /, '-to-')}`.replace(/[\\/:*?"<>|]/g, '').trim() }
+}
+
+// ---- Transaction In/Out detail (cash, metal rows, bhav katna) -----------------
+
+
+const TXN_LABEL = { txn_in: 'Transaction In', txn_out: 'Transaction Out', opening: 'Opening balance' }
+
+// What was typed on a saved Transaction In/Out, in words: "Rs 1,000 cash · 100g fine · bhav katna 20g @ Rs 228,000/kg".
+export function describeDetail(d) {
+  const fx = transactionEffect({ direction: 'in', cash: d.cash, rows: d.rows, metal: d.metal, katnaWt: d.katnaWt, rate: d.rate })
+  const parts = []
+  if (fx.cashPaid) parts.push(`Rs ${money(fx.cashPaid)} cash`)
+  if (fx.fine) parts.push(`${gramsText(fx.fine)} fine`)
+  if (fx.katna) parts.push(`bhav katna ${gramsText(fx.katna)} @ Rs ${money(d.rate)}/kg`)
+  return parts.join(' · ')
+}
+
+// Rows of a printed Transaction In/Out voucher between Prev Bal and Final Balance.
+// cash / metal are the signed changes to what the party owes (null = not affected).
+export function txnLines(item) {
+  const d = item.detail
+  if (!d) return [{ label: TXN_LABEL[item.kind], cash: item.cash, metal: item.metal }]
+  const direction = item.kind === 'txn_in' ? 'in' : 'out'
+  const sign = direction === 'in' ? -1 : 1
+  const word = direction === 'in' ? 'received' : 'given'
+  const fx = transactionEffect({ direction, cash: d.cash, rows: d.rows, metal: d.metal, katnaWt: d.katnaWt, rate: d.rate })
+  const lines = []
+  if (fx.cashPaid) lines.push({ label: `Cash ${word}`, cash: sign * fx.cashPaid, metal: null })
+  if (fx.fine) lines.push({ label: `Metal ${word} (fine)`, cash: null, metal: sign * fx.fine })
+  if (fx.katna) {
+    lines.push({
+      label: `Bhav katna ${gramsText(fx.katna)} @ Rs ${money(d.rate)}/kg`,
+      cash: -sign * fx.value,
+      metal: sign * fx.katna,
+    })
+  }
+  return lines
 }

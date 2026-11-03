@@ -2,10 +2,25 @@ import { useEffect, useState } from 'react'
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import EditLog from './EditLog'
+import TxnMetalPopup from './TxnMetalPopup'
 import { addTransaction, deleteTransaction, getTransaction, getTransactionLog, updateTransaction } from '../db'
+import { transactionEffect } from '../calc'
+import { LIVE_METAL_RATE } from '../data'
+import { createId } from '../id'
 import { useTheme } from '../theme'
 
 const isNumber = (v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0)
+const round = (n) => Math.round(Number(n) || 0)
+const EMPTY_METAL = { rows: [], katnaOn: false, katnaWt: '', rate: LIVE_METAL_RATE }
+
+// "100g fine · bhav katna 20g @ Rs 228000 = Rs 4,560", or '' when no metal was entered.
+function metalSummary(m, direction) {
+  const fx = transactionEffect({ direction, rows: m.rows, katnaWt: m.katnaOn ? m.katnaWt : 0, rate: m.rate })
+  const parts = []
+  if (fx.fine) parts.push(`${round(fx.fine)}g fine`)
+  if (fx.katna) parts.push(`bhav katna ${fx.katna}g @ Rs ${round(m.rate)}/kg = Rs ${round(fx.value).toLocaleString('en-IN')}`)
+  return parts.join(' · ')
+}
 
 // direction 'in': the party pays or hands over, so their balance is deducted.
 // direction 'out': the shop pays or hands over, so it is added to their balance.
@@ -16,18 +31,23 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
   const [mode, setMode] = useState(txnId ? 'view' : 'new') // new | view | edit
   const [loading, setLoading] = useState(Boolean(txnId))
   const [cash, setCash] = useState('')
-  const [metal, setMetal] = useState('')
+  const [metal, setMetal] = useState(EMPTY_METAL)
+  const [popup, setPopup] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const isIn = direction === 'in'
   const readOnly = mode === 'view'
   const [editLog, setEditLog] = useState([])
   const title = isIn ? 'Transaction In' : 'Transaction Out'
+  const summary = metalSummary(metal, direction)
 
   const load = async () => {
     const t = await getTransaction(txnId)
-    setCash(t.cash ? String(t.cash) : '')
-    setMetal(t.metal ? String(t.metal) : '')
+    const d = t.detail
+    const rows = (d.rows || []).map((r) => ({ id: createId('metalrow'), wt: String(r.wt), tunch: String(r.tunch) }))
+    if (!rows.length && d.metal) rows.push({ id: createId('metalrow'), wt: String(d.metal), tunch: '100' })
+    setCash(d.cash ? String(d.cash) : '')
+    setMetal({ rows, katnaOn: d.katnaWt > 0, katnaWt: d.katnaWt ? String(d.katnaWt) : '', rate: d.rate || LIVE_METAL_RATE })
   }
 
   useEffect(() => {
@@ -42,17 +62,25 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
     if (txnId && mode === 'view') getTransactionLog(txnId).then(setEditLog).catch(() => {})
   }, [txnId, mode])
 
+  const payload = () => ({
+    cash,
+    rows: metal.rows,
+    katnaWt: metal.katnaOn ? metal.katnaWt : '',
+    rate: metal.katnaOn ? metal.rate : '',
+  })
+
   const save = async () => {
-    if (!isNumber(cash) || !isNumber(metal)) return setError('Enter positive numbers only.')
-    if (!Number(cash) && !Number(metal)) return setError('Enter a cash or metal amount.')
+    if (!isNumber(cash)) return setError('Enter positive numbers only.')
+    const fx = transactionEffect({ direction, cash, rows: metal.rows, katnaWt: metal.katnaOn ? metal.katnaWt : 0, rate: metal.rate })
+    if (!fx.cashPaid && !fx.fine && !fx.katna) return setError('Enter a cash or metal amount.')
     setError('')
     setSaving(true)
     try {
       if (mode === 'edit') {
-        await updateTransaction(txnId, { cash, metal })
+        await updateTransaction(txnId, payload())
         Alert.alert(title, 'Updated.')
       } else {
-        await addTransaction({ partyId: party.id, direction, cash, metal })
+        await addTransaction({ partyId: party.id, direction, ...payload() })
         Alert.alert(title, 'Saved.')
       }
       onDone()
@@ -64,11 +92,11 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
   }
 
   const confirmDelete = () => {
-    const what = [Number(cash) && `Rs ${cash}`, Number(metal) && `${metal}g`].filter(Boolean).join(' and ')
+    const what = [Number(cash) && `Rs ${cash}`, summary].filter(Boolean).join(' and ')
     const effect = isIn ? 'added back to what they owe' : 'deducted from what they owe'
     Alert.alert(
       `Delete ${title}?`,
-      `${what} for ${party.name}\n\nWarning: ${what} will be ${effect}. This cannot be undone.`,
+      `${what} for ${party.name}\n\nWarning: its effect will be reversed (${isIn ? 'what was received is' : 'what was given is'} ${effect}). This cannot be undone.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -118,20 +146,22 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
             />
           </View>
           <View style={styles.field}>
-            <Text style={styles.label}>Metal (g)</Text>
-            <TextInput
-              style={[styles.input, readOnly && styles.readonly]}
-              keyboardType="numeric"
-              value={metal}
-              onChangeText={setMetal}
-              editable={!readOnly}
-            />
+            <Text style={styles.label}>Metal</Text>
+            <Pressable
+              style={[styles.input, styles.metalBtn, readOnly && styles.readonly]}
+              onPress={() => setPopup(true)}
+              disabled={readOnly}
+            >
+              <Text style={[styles.metalBtnText, !summary && styles.metalBtnEmpty]}>
+                {summary || (readOnly ? 'No metal' : '+ Add metal (weight, tunch, bhav katna)')}
+              </Text>
+            </Pressable>
           </View>
           {!readOnly && (
             <Text style={styles.hint}>
               {isIn
-                ? 'Received from the party: the amounts are deducted from what they owe.'
-                : 'Given to the party: the amounts are added to what they owe.'}
+                ? 'Received from the party: cash and metal are deducted from what they owe. Bhav katna settles some grams at the bhav — those grams are deducted from the metal owed and their value is added to the cash owed, unless you also enter it as Cash above.'
+                : 'Given to the party: cash and metal are added to what they owe. Bhav katna settles some grams at the bhav — those grams are added to the metal owed and their value is deducted from the cash owed, unless you also enter it as Cash above.'}
             </Text>
           )}
           {!!error && <Text style={styles.error}>{error}</Text>}
@@ -161,6 +191,8 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
           {mode === 'view' && <EditLog entries={editLog} />}
         </ScrollView>
       )}
+
+      {popup && <TxnMetalPopup direction={direction} initial={metal} onSave={setMetal} onClose={() => setPopup(false)} />}
     </View>
   )
 }
@@ -184,6 +216,9 @@ function makeStyles(theme) {
       color: theme.ink,
     },
     readonly: { opacity: 0.7 },
+    metalBtn: { borderStyle: 'dashed' },
+    metalBtnText: { fontSize: 15, color: theme.ink },
+    metalBtnEmpty: { color: theme.inkSoft },
     hint: { fontSize: 12, color: theme.inkSoft },
     error: { fontSize: 13, color: theme.danger },
     actions: { flexDirection: 'row', gap: 10 },

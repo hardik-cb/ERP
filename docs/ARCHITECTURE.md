@@ -20,9 +20,9 @@ The web app exists so features can be tested in a browser against a real SQLite 
 - `party(id, name, description, cash, metal, created_at, deleted)` — `cash`/`metal` are cached **current balances**. Positive = the party owes the shop ("Naam"); negative = the shop owes the party ("Jama"). Unique name among live parties (`deleted = 0`, partial index). Deleting a party is a soft delete (`deleted = 1`).
 - `item(id, name, description, pct, rate, rate_mode)` — `rate` in paise; `rate_mode` is `weight` (per kg) or `piece`. Picking an item in a sale prefills `%` and labour.
 - `bill(bill_no, party_id, bill_ts, prev_cash, prev_metal, total_labour, total_weight, settlement_type none|pase|metal, settlement_rate, settlement_amount, received, balance, bhav_katna, bhav_katna_wt, metal_balance, status final|deleted, created_at)`; `bill_item` lines; `bill_metal_row` (metal given: wt, tunch, net_wt). Bill numbers are `MAX(bill_no)+1` (deleted numbers are not reused). Deleting a bill is `status = 'deleted'`.
-- `ledger(tno AUTOINCREMENT, epoch, party_id, bill_no NULL, type cash|metal, kind, amount signed, balance_after, voided, chain)` — one row per cash/metal movement. The party balances are updated in the same DB transaction as every ledger write.
+- `ledger(tno AUTOINCREMENT, epoch, party_id, bill_no NULL, type cash|metal, kind, amount signed, balance_after, voided, chain, detail)` — one row per cash/metal movement. The party balances are updated in the same DB transaction as every ledger write.
   - `kind`: `bill`, `received`, `edit_reversal`, `edit_bill`, `edit_received`, `delete_reversal` (sales); `opening`; `txn_in`, `txn_out`, `txn_edit_reversal`, `txn_delete_reversal` (Transaction In/Out).
-  - `voided`: 0 live, 1 replaced by an edit, 2 deleted. `chain`: links every version of one Transaction In/Out (used for its edit log).
+  - `voided`: 0 live, 1 replaced by an edit, 2 deleted. `chain`: links every version of one Transaction In/Out (used for its edit log). `detail`: JSON of what was typed on a Transaction In/Out (`cash`, metal `rows`, `katnaWt`, `rate`) — the rows' `amount` is only the net change.
 - Migrations are additive: `PRAGMA table_info` + `ALTER TABLE … ADD COLUMN` in `init()` of `db.js`. Never make a destructive migration — the tablet holds the shopkeeper's real data.
 
 ## Calculation rules (`src/calc.js`, identical in both apps)
@@ -36,7 +36,7 @@ The web app exists so features can be tested in a browser against a real SQLite 
 
 ## Edit / delete / history
 - Editing or deleting a sale writes **reversal rows** and keeps the originals (audit trail); the bill keeps its number and party.
-- Transaction In/Out (cash and/or metal paid in or out without a sale): *In* deducts from what the party owes, *Out* adds. Edit/delete use reversal rows + `voided` + `chain`.
+- Transaction In/Out (cash and/or metal paid in or out without a sale): *In* deducts from what the party owes, *Out* adds. Metal can be metal rows (weight × tunch → fine) and/or **Bhav katna** grams settled at a typed bhav: the grams reduce the metal owed and their value moves to the cash side (added to cash owed unless entered as Cash in the same transaction; mirrored for *Out*) — see `transactionEffect` in `calc.js`. Edit/delete use reversal rows + `voided` + `chain`.
 - **Lists show only the current version** of each entry: deleted items, edit/reversal rows and superseded versions are hidden (`getTransactions`). Each opened sale / transaction shows an **edit log** at the bottom (`getBillLog`, `getTransactionLog`) — never in a printout.
 - Opening balance edits (Alter Party) shift the party balance and the running `balance_after` values; they are not logged.
 

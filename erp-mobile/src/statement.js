@@ -1,6 +1,6 @@
 import { SHOP_NAME } from './data'
 import { estimateSectionHtml, savePdfHtml, sharePdfHtml, wrapDocument } from './estimate'
-import { fmtClock, fmtDMY, gramsText, money, sideText, statementInfo } from './txn'
+import { fmtClock, fmtDMY, gramsText, money, sideText, statementInfo, txnLines } from './txn'
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -8,7 +8,6 @@ const cashText = (n) => `Rs ${money(n)} (${sideText(n)})`
 const metalText = (n) => `${gramsText(n)} (${sideText(n)})`
 
 const TITLES = { txn_in: 'TRANSACTION IN', txn_out: 'TRANSACTION OUT', opening: 'OPENING BALANCE' }
-const LABELS = { txn_in: 'Transaction In', txn_out: 'Transaction Out', opening: 'Opening balance' }
 
 // One Transaction In/Out (or opening balance) in the same style as an estimate:
 // the party's balance before, the amount, and the balance after.
@@ -22,7 +21,12 @@ function txnSectionHtml(t) {
       <thead><tr><th class="d">Particulars</th><th>Cash</th><th>Metal</th></tr></thead>
       <tbody>
         <tr><td class="d">Prev Bal</td><td class="n">${esc(cashText(t.cashBefore))}</td><td class="n">${esc(metalText(t.metalBefore))}</td></tr>
-        <tr><td class="d"><b>${LABELS[t.kind]}</b></td><td class="n">${t.cash != null ? esc(cashText(t.cash)) : '—'}</td><td class="n">${t.metal != null ? esc(metalText(t.metal)) : '—'}</td></tr>
+        ${txnLines(t)
+          .map(
+            (l) =>
+              `<tr><td class="d"><b>${esc(l.label)}</b></td><td class="n">${l.cash != null ? esc(cashText(l.cash)) : '—'}</td><td class="n">${l.metal != null ? esc(metalText(l.metal)) : '—'}</td></tr>`
+          )
+          .join('')}
       </tbody>
       <tfoot><tr><td class="d">Final Balance</td><td class="n">${esc(cashText(t.cashAfter))}</td><td class="n">${esc(metalText(t.metalAfter))}</td></tr></tfoot>
     </table>`

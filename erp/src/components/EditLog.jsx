@@ -1,15 +1,17 @@
-import { fmtClock, fmtDMY, gramsText, money } from '../txn'
+import { describeDetail, fmtClock, fmtDMY, gramsText, money } from '../txn'
 
 const amounts = (cash, metal) => `Rs ${money(cash)} · ${gramsText(metal)}`
 
 // What one log entry says. Sale entries carry `received`; transactions don't.
-function describe(e) {
+function describe(e, prev) {
   const sale = e.received != null
-  const now = sale
-    ? `Rs ${money(e.cash)} billed · Rs ${money(e.received)} received · ${gramsText(e.metal)} metal`
-    : amounts(e.cash, e.metal)
+  // A transaction is described as it was typed (cash, metal, bhav katna) when known.
+  const typed = (x) => (x.detail ? describeDetail(x.detail) : amounts(x.cash, x.metal))
+  const now = sale ? `Rs ${money(e.cash)} billed · Rs ${money(e.received)} received · ${gramsText(e.metal)} metal` : typed(e)
   if (e.kind === 'created') return now
-  const was = sale ? `Previous entry reversed (${amounts(e.previous.cash, e.previous.metal)})` : `Changed from ${amounts(e.previous.cash, e.previous.metal)}`
+  const was = sale
+    ? `Previous entry reversed (${amounts(e.previous.cash, e.previous.metal)})`
+    : `Changed from ${prev ? typed(prev) : amounts(e.previous.cash, e.previous.metal)}`
   return `${was} → now ${now}`
 }
 
@@ -28,7 +30,7 @@ export default function EditLog({ entries }) {
               {fmtDMY(e.ts)} {fmtClock(e.ts)}
             </span>
           </div>
-          <div className="edit-log-text">{describe(e)}</div>
+          <div className="edit-log-text">{describe(e, entries[i - 1])}</div>
         </div>
       ))}
       {entries.length === 1 && <div className="edit-log-empty">Not edited since it was created.</div>}

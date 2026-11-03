@@ -1,6 +1,6 @@
 import * as SQLite from 'expo-sqlite'
 import { createId } from './id'
-import { itemTotals, metalRowNetWeight } from './calc'
+import { itemTotals, metalRowNetWeight, transactionEffect } from './calc'
 
 // Storage units: money in paise, weight in milligrams, time in epoch ms.
 // Integers only, so balances never drift with floating point.
@@ -157,6 +157,12 @@ async function init() {
   // its own chain, identified by the first row of its group.
   if (!ledgerCols.some((c) => c.name === 'chain')) {
     await db.execAsync('ALTER TABLE ledger ADD COLUMN chain INTEGER;')
+  }
+
+  // What was typed on a Transaction In/Out (cash, metal rows, bhav katna), as JSON
+  // on its ledger rows, so it can be viewed and edited. NULL on older rows.
+  if (!ledgerCols.some((c) => c.name === 'detail')) {
+    await db.execAsync('ALTER TABLE ledger ADD COLUMN detail TEXT;')
   }
 
   // Party/item descriptions and item defaults arrived later than the tables.
@@ -472,19 +478,31 @@ export async function getPartyDues(partyId) {
 
 // Cash and/or metal moving without a sale. 'in': the party pays or hands over,
 // so what they owe falls. 'out': the shop pays or hands over, so what they owe
-// rises. One ledger row per non-zero amount, with no bill number.
-function checkTxnAmounts(cash, metal) {
-  const cashP = toPaise(cash)
-  const metalMg = toMg(metal)
-  if (cashP < 0 || metalMg < 0) throw new Error('Amounts cannot be negative')
-  if (cashP === 0 && metalMg === 0) throw new Error('Enter a cash or metal amount')
-  return { cashP, metalMg }
+// rises. Metal can be given as rows (weight x tunch) and/or priced with bhav
+// katna (see calc.js transactionEffect). One ledger row per non-zero net
+// amount, with no bill number; what was typed is kept as JSON in `detail`.
+function checkTxn({ direction, cash, rows, metal, katnaWt, rate }) {
+  if (direction !== 'in' && direction !== 'out') throw new Error('Invalid transaction type')
+  if ([cash, katnaWt, rate].some((v) => Number(v) < 0) || (rows || []).some((r) => Number(r.wt) < 0 || Number(r.tunch) < 0)) {
+    throw new Error('Amounts cannot be negative')
+  }
+  const fx = transactionEffect({ direction, cash, rows, metal, katnaWt, rate })
+  if (fx.cashPaid === 0 && fx.fine === 0 && fx.katna === 0) throw new Error('Enter a cash or metal amount')
+  if (fx.katna > 0 && !(Number(rate) > 0)) throw new Error('Enter the bhav (rate) for the bhav katna weight')
+  const detail = {
+    cash: fx.cashPaid,
+    rows: (rows || []).filter((r) => Number(r.wt)).map((r) => ({ wt: Number(r.wt), tunch: Number(r.tunch) || 0 })),
+    metal: rows && rows.length ? 0 : Math.max(Number(metal) || 0, 0),
+    katnaWt: fx.katna,
+    rate: fx.katna ? Number(rate) : 0,
+  }
+  return { cashP: toPaise(fx.cashDelta), metalMg: toMg(fx.metalDelta), detail: JSON.stringify(detail) }
 }
 
 // chain: the id linking this transaction's versions; null for a brand new one,
-// in which case the first row written becomes the chain id.
-async function writeTxnRows(db, partyId, direction, cashP, metalMg, now, chain = null) {
-  const sign = direction === 'in' ? -1 : 1
+// in which case the first row written becomes the chain id. cashP / metalMg are
+// the signed changes to what the party owes.
+async function writeTxnRows(db, partyId, direction, cashP, metalMg, now, chain = null, detail = null) {
   const kind = direction === 'in' ? 'txn_in' : 'txn_out'
   const party = await db.getFirstAsync('SELECT cash, metal FROM party WHERE id = ?', partyId)
   if (!party) throw new Error('Party not found')
@@ -493,37 +511,40 @@ async function writeTxnRows(db, partyId, direction, cashP, metalMg, now, chain =
   const written = []
   const add = async (type, amount, balanceAfter) => {
     const r = await db.runAsync(
-      'INSERT INTO ledger (epoch, party_id, bill_no, type, kind, amount, balance_after, chain) VALUES (?, ?, NULL, ?, ?, ?, ?, ?)',
+      'INSERT INTO ledger (epoch, party_id, bill_no, type, kind, amount, balance_after, chain, detail) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?)',
       now,
       partyId,
       type,
       kind,
       amount,
       balanceAfter,
-      chain
+      chain,
+      detail
     )
     written.push(r.lastInsertRowId)
   }
   if (cashP) {
-    newCash += sign * cashP
-    await add('cash', sign * cashP, newCash)
+    newCash += cashP
+    await add('cash', cashP, newCash)
   }
   if (metalMg) {
-    newMetal += sign * metalMg
-    await add('metal', sign * metalMg, newMetal)
+    newMetal += metalMg
+    await add('metal', metalMg, newMetal)
   }
+  if (written.length === 0) throw new Error('Nothing to record')
   if (chain == null) {
     await db.runAsync(`UPDATE ledger SET chain = ? WHERE tno IN (${written.map(() => '?').join(',')})`, written[0], ...written)
   }
   await db.runAsync('UPDATE party SET cash = ?, metal = ? WHERE id = ?', newCash, newMetal, partyId)
 }
 
-export async function addTransaction({ partyId, direction, cash, metal }) {
-  if (direction !== 'in' && direction !== 'out') throw new Error('Invalid transaction type')
-  const { cashP, metalMg } = checkTxnAmounts(cash, metal)
+// fields: { partyId, direction, cash, rows: [{wt, tunch}], katnaWt, rate }
+// (`metal`, plain grams, is still accepted when there are no rows).
+export async function addTransaction({ partyId, ...fields }) {
+  const { cashP, metalMg, detail } = checkTxn(fields)
   const db = await getDb()
   await db.withTransactionAsync(async () => {
-    await writeTxnRows(db, partyId, direction, cashP, metalMg, Date.now())
+    await writeTxnRows(db, partyId, fields.direction, cashP, metalMg, Date.now(), null, detail)
   })
 }
 
@@ -542,6 +563,23 @@ async function txnRows(db, tno) {
   )
 }
 
+// A Transaction In/Out as typed (`detail`); older ones, saved before detail was
+// kept, are rebuilt from their ledger rows.
+function detailOf(rows) {
+  const stored = rows.find((r) => r.detail)?.detail
+  if (stored) return JSON.parse(stored)
+  const cashRow = rows.find((r) => r.type === 'cash')
+  const metalRow = rows.find((r) => r.type === 'metal')
+  const g = metalRow ? Math.abs(fromMg(metalRow.amount)) : 0
+  return {
+    cash: cashRow ? Math.abs(fromPaise(cashRow.amount)) : 0,
+    rows: g ? [{ wt: g, tunch: 100 }] : [],
+    metal: 0,
+    katnaWt: 0,
+    rate: 0,
+  }
+}
+
 export async function getTransaction(tno) {
   const db = await getDb()
   const rows = await txnRows(db, tno)
@@ -556,6 +594,7 @@ export async function getTransaction(tno) {
     voided: rows.some((r) => r.voided !== 0),
     cash: cashRow ? Math.abs(fromPaise(cashRow.amount)) : 0,
     metal: metalRow ? Math.abs(fromMg(metalRow.amount)) : 0,
+    detail: detailOf(rows),
   }
 }
 
@@ -590,15 +629,16 @@ async function voidTxnRows(db, rows, reversalKind, now, chain) {
   await db.runAsync('UPDATE party SET cash = ?, metal = ? WHERE id = ?', cash, metal, partyId)
 }
 
-export async function updateTransaction(tno, { cash, metal }) {
-  const { cashP, metalMg } = checkTxnAmounts(cash, metal)
+export async function updateTransaction(tno, fields) {
   const db = await getDb()
   await db.withTransactionAsync(async () => {
     const rows = await txnRows(db, tno)
+    const direction = rows[0].kind === 'txn_in' ? 'in' : 'out'
+    const { cashP, metalMg, detail } = checkTxn({ ...fields, direction })
     const chain = rows[0].chain ?? rows[0].tno
     const now = Date.now()
     await voidTxnRows(db, rows, 'txn_edit_reversal', now, chain)
-    await writeTxnRows(db, rows[0].party_id, rows[0].kind === 'txn_in' ? 'in' : 'out', cashP, metalMg, now, chain)
+    await writeTxnRows(db, rows[0].party_id, direction, cashP, metalMg, now, chain, detail)
   })
 }
 
@@ -647,7 +687,7 @@ export async function getStatement({ partyId, from, to } = {}) {
   for (const e of await getTransactions({ partyId, from, to })) {
     if (e.voided || !['txn_in', 'txn_out', 'opening'].includes(e.kind)) continue
     const rows = await db.getAllAsync(
-      'SELECT tno FROM ledger WHERE party_id = ? AND epoch = ? AND kind = ? AND bill_no IS NULL ORDER BY tno',
+      'SELECT * FROM ledger WHERE party_id = ? AND epoch = ? AND kind = ? AND bill_no IS NULL ORDER BY tno',
       e.partyId,
       e.ts,
       e.kind
@@ -660,6 +700,7 @@ export async function getStatement({ partyId, from, to } = {}) {
       partyName: e.partyName,
       cash: e.cash,
       metal: e.metal,
+      detail: e.kind === 'opening' ? null : detailOf(rows),
       cashBefore: fromPaise(await balanceAt(e.partyId, 'cash', first, false)),
       cashAfter: fromPaise(await balanceAt(e.partyId, 'cash', last, true)),
       metalBefore: fromMg(await balanceAt(e.partyId, 'metal', first, false)),
@@ -814,6 +855,7 @@ export async function getTransactionLog(tno) {
         : null,
       cash: fromPaise(amount(list, live, 'cash')),
       metal: fromMg(amount(list, live, 'metal')),
+      detail: detailOf(list.filter((r) => live.includes(r.kind))),
     })
   }
   return log.sort((a, b) => a.ts - b.ts)

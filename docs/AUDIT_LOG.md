@@ -2950,3 +2950,14 @@ Before pushing anything I'm checking the folder layout, what's already under git
 Found the target repo `hardik-cb/ERP` is **public** and empty, `erp-mobile` already contained an Expo-template git repo, and no git identity was configured. Created one repository rooted at `~/playground` with an allow-list `.gitignore` (only `erp/`, `erp-mobile/`, `docs/`, `CLAUDE.md`, `README.md`), moved the template repo aside (`~/playground/erp-mobile-template-git-backup`), used the GitHub noreply address for commits, and pushed two commits to `main`: the code (95 files — no database, APK, keystore, `android/`, `ios/`, `node_modules`) and the docs. Wrote `CLAUDE.md` (rules: dated changelog entry for every change, append-only audit log, keep web and mobile in sync, never lose user data), `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md` (reconstructed by date from the session) and this audit log generated from the transcript, with customer names/e-mails redacted because the repo is public. Warned that `android/app/debug.keystore` is deliberately not pushed and must be backed up separately, or tablet updates would require wiping its data.
 
 ---
+## 2026-11-03 18:00 — Request 109
+
+**User:**
+
+> [image attached: the sale Metal popup] in transaction in and transaction out the cash is ok but metal I want the popup where you can add the wt, tunch + a bhav katna which you can set the amount of metal directly and the bhav and the customer pays it. Idea: there is 100g metal left with the customer; the customer comes and says "I would like to give the money for the 20g only", so while paying, metal will be deducted and, if not paid, it is added to cash.
+
+**Agent:**
+
+Replaced the plain Metal (g) box of Transaction In/Out with a Metal popup (web + mobile): rows of weight × tunch (fine) and a Bhav katna toggle with the katna weight and the bhav. Rule: *In* — fine metal and the katna grams are deducted from the metal owed; the katna grams' value is added to the cash owed unless the customer also pays it as Cash in the same transaction (100 g owed, pays for 20 g: metal −20 g, cash +value; entering the value as Cash cancels it). *Out* is the mirror. Added `ledger.detail` (what was typed) so a saved transaction can be viewed and edited, and the statement voucher and edit log describe it. Tested on web with a throwaway party (balances checked after katna unpaid / paid, metal rows, Out, edit); mobile compiles and a new APK was built, not run on the tablet. Docs updated per the new rule.
+
+---

@@ -164,3 +164,20 @@ export function katnaRow({ settlement, weightTotal, labourTotal }) {
   const rate = Math.round(Number(settlement.rate) || 0).toLocaleString('en-IN')
   return { label: `Bhav katna ${v}g @ Rs ${rate}/kg`, amount: Math.round(m.metalValue) }
 }
+
+// Transaction In / Out. 'in': the party pays or hands over (what they owe falls);
+// 'out': the shop pays or hands over (it rises). Metal can be handed over as
+// rows (weight x tunch = fine) and/or priced with bhav katna: `katnaWt` grams of
+// the metal owed are settled at `rate` (Rs per kg) and the value of those grams
+// moves to the cash side - it is added to what the party owes in cash unless the
+// same transaction also pays it as `cash`.
+// Returns the signed change to what the party owes (+ owes more): cashDelta in
+// rupees, metalDelta in grams.
+export function transactionEffect({ direction, cash, rows, metal, katnaWt, rate }) {
+  const sign = direction === 'in' ? -1 : 1
+  const fine = rows && rows.length ? rows.reduce((sum, r) => sum + metalRowNetWeight(r), 0) : Math.max(Number(metal) || 0, 0)
+  const katna = Math.max(Number(katnaWt) || 0, 0)
+  const value = katna ? ((Number(rate) || 0) * katna) / 1000 : 0
+  const cashPaid = Math.max(Number(cash) || 0, 0)
+  return { fine, katna, value, cashPaid, cashDelta: sign * (cashPaid - value), metalDelta: sign * (fine + katna) }
+}
