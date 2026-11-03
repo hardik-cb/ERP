@@ -72,5 +72,8 @@ Feature: a Transaction In/Out can settle metal the way a sale does — metal row
 - DB: new column `ledger.detail` (JSON `{cash, rows, metal, katnaWt, rate}`) on a transaction's rows so it can be viewed/edited; the ledger rows still carry the net cash and metal change. `addTransaction` / `updateTransaction` take `{cash, rows, katnaWt, rate}` (plain `metal` grams still accepted); `getTransaction` returns `detail` (rebuilt from the rows for older transactions); `getStatement` and `getTransactionLog` include it. Migration is additive.
 - Statement voucher now lists the lines (Cash received/given, Metal received/given (fine), Bhav katna … = cash value + metal grams) between Prev Bal and Final Balance; the edit log describes a transaction as typed ("Rs 4,560 cash · 46g fine · bhav katna 20g @ Rs 2,28,000/kg"). (`txn.js describeDetail`, `txnLines`)
 
+## 2026-11-03 — Transaction In/Out form shows the party's cash and metal
+- The form now shows the party's **current cash and metal** (Naam/Jama) in two boxes under the party name, and, while entering or editing, an **After:** line with what they become once this transaction is saved (edit: the saved version's effect is taken back first). Uses `getPartyDues` and `transactionEffect`. (W `TransactionForm.jsx` + `App.css`, M `TransactionForm.js`)
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

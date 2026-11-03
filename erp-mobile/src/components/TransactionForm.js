@@ -3,11 +3,12 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import PageHeader, { pageTopPadding } from './PageHeader'
 import EditLog from './EditLog'
 import TxnMetalPopup from './TxnMetalPopup'
-import { addTransaction, deleteTransaction, getTransaction, getTransactionLog, updateTransaction } from '../db'
+import { addTransaction, deleteTransaction, getPartyDues, getTransaction, getTransactionLog, updateTransaction } from '../db'
 import { transactionEffect } from '../calc'
 import { LIVE_METAL_RATE } from '../data'
 import { createId } from '../id'
 import { useTheme } from '../theme'
+import { gramsText, money, sideText } from '../txn'
 
 const isNumber = (v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0)
 const round = (n) => Math.round(Number(n) || 0)
@@ -41,11 +42,25 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
   const title = isIn ? 'Transaction In' : 'Transaction Out'
   const summary = metalSummary(metal, direction)
 
+  // The party's cash and metal right now, and (while editing) what they become after this transaction.
+  const [dues, setDues] = useState(null)
+  const [saved, setSaved] = useState({ cash: 0, metal: 0 }) // effect of the saved version, when editing
+  useEffect(() => {
+    getPartyDues(party.id).then(setDues).catch(() => {})
+  }, [party.id])
+  const fx = transactionEffect({ direction, cash, rows: metal.rows, katnaWt: metal.katnaOn ? metal.katnaWt : 0, rate: metal.rate })
+  const after =
+    dues && !readOnly && (fx.cashPaid || fx.fine || fx.katna)
+      ? { cash: dues.rs - saved.cash + fx.cashDelta, metal: dues.metal - saved.metal + fx.metalDelta }
+      : null
+
   const load = async () => {
     const t = await getTransaction(txnId)
     const d = t.detail
     const rows = (d.rows || []).map((r) => ({ id: createId('metalrow'), wt: String(r.wt), tunch: String(r.tunch) }))
     if (!rows.length && d.metal) rows.push({ id: createId('metalrow'), wt: String(d.metal), tunch: '100' })
+    const e = transactionEffect({ direction, cash: d.cash, rows: d.rows, metal: d.metal, katnaWt: d.katnaWt, rate: d.rate })
+    setSaved({ cash: e.cashDelta, metal: e.metalDelta })
     setCash(d.cash ? String(d.cash) : '')
     setMetal({ rows, katnaOn: d.katnaWt > 0, katnaWt: d.katnaWt ? String(d.katnaWt) : '', rate: d.rate || LIVE_METAL_RATE })
   }
@@ -134,6 +149,18 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
             <Text style={styles.label}>Party name</Text>
             <TextInput style={[styles.input, styles.readonly]} value={party.name} editable={false} />
           </View>
+          <View style={styles.dues}>
+            <View style={styles.due}>
+              <Text style={styles.dueLabel}>Current cash</Text>
+              <Text style={styles.dueValue}>{dues ? `Rs ${money(dues.rs)} (${sideText(dues.rs)})` : '…'}</Text>
+              {after && <Text style={styles.dueAfter}>After: Rs {money(after.cash)} ({sideText(after.cash)})</Text>}
+            </View>
+            <View style={styles.due}>
+              <Text style={styles.dueLabel}>Current metal</Text>
+              <Text style={styles.dueValue}>{dues ? `${gramsText(dues.metal)} (${sideText(dues.metal)})` : '…'}</Text>
+              {after && <Text style={styles.dueAfter}>After: {gramsText(after.metal)} ({sideText(after.metal)})</Text>}
+            </View>
+          </View>
           <View style={styles.field}>
             <Text style={styles.label}>Cash (Rs)</Text>
             <TextInput
@@ -216,6 +243,20 @@ function makeStyles(theme) {
       color: theme.ink,
     },
     readonly: { opacity: 0.7 },
+    dues: { flexDirection: 'row', gap: 10 },
+    due: {
+      flex: 1,
+      gap: 2,
+      backgroundColor: theme.chipBg,
+      borderWidth: 1,
+      borderColor: theme.borderStrong,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+    },
+    dueLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, color: theme.inkSoft, textTransform: 'uppercase' },
+    dueValue: { fontSize: 16, fontWeight: '600', color: theme.ink },
+    dueAfter: { fontSize: 12, color: theme.inkSoft },
     metalBtn: { borderStyle: 'dashed' },
     metalBtnText: { fontSize: 15, color: theme.ink },
     metalBtnEmpty: { color: theme.inkSoft },

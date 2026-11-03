@@ -2961,3 +2961,14 @@ Found the target repo `hardik-cb/ERP` is **public** and empty, `erp-mobile` alre
 Replaced the plain Metal (g) box of Transaction In/Out with a Metal popup (web + mobile): rows of weight × tunch (fine) and a Bhav katna toggle with the katna weight and the bhav. Rule: *In* — fine metal and the katna grams are deducted from the metal owed; the katna grams' value is added to the cash owed unless the customer also pays it as Cash in the same transaction (100 g owed, pays for 20 g: metal −20 g, cash +value; entering the value as Cash cancels it). *Out* is the mirror. Added `ledger.detail` (what was typed) so a saved transaction can be viewed and edited, and the statement voucher and edit log describe it. Tested on web with a throwaway party (balances checked after katna unpaid / paid, metal rows, Out, edit); mobile compiles and a new APK was built, not run on the tablet. Docs updated per the new rule.
 
 ---
+## 2026-11-03 18:12 — Request 110
+
+**User:**
+
+> [image attached: the Transaction In form] here the metal and cash of the party must be visible
+
+**Agent:**
+
+Added two boxes to the Transaction In/Out form (web + mobile) showing the party's current cash and metal in Naam/Jama, plus an "After:" line that previews the balances once the typed transaction is saved (when editing, the saved version's effect is taken back first). Verified on web with a real party without saving anything; mobile compiles, new APK built, not run on the tablet.
+
+---

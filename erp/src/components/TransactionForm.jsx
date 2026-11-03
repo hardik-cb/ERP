@@ -3,10 +3,11 @@ import PageHeader from './PageHeader'
 import EditLog from './EditLog'
 import TxnMetalPopup from './TxnMetalPopup'
 import { askConfirm } from './ConfirmHost'
-import { addTransaction, deleteTransaction, getTransaction, getTransactionLog, updateTransaction } from '../api'
+import { addTransaction, deleteTransaction, getPartyDues, getTransaction, getTransactionLog, updateTransaction } from '../api'
 import { transactionEffect } from '../calc'
 import { createId } from '../id'
 import { LIVE_METAL_RATE } from '../data'
+import { gramsText, money, sideText } from '../txn'
 
 const isNumber = (v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0)
 const round = (n) => Math.round(Number(n) || 0)
@@ -38,11 +39,25 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
   const [editLog, setEditLog] = useState([])
   const summary = metalSummary(metal, direction)
 
+  // The party's cash and metal right now, and (while editing) what they become after this transaction.
+  const [dues, setDues] = useState(null)
+  const [saved, setSaved] = useState({ cash: 0, metal: 0 }) // effect of the saved version, when editing
+  useEffect(() => {
+    getPartyDues(party.id).then(setDues).catch(() => {})
+  }, [party.id])
+  const fx = transactionEffect({ direction, cash, rows: metal.rows, katnaWt: metal.katnaOn ? metal.katnaWt : 0, rate: metal.rate })
+  const after =
+    dues && !readOnly && (fx.cashPaid || fx.fine || fx.katna)
+      ? { cash: dues.rs - saved.cash + fx.cashDelta, metal: dues.metal - saved.metal + fx.metalDelta }
+      : null
+
   const load = async () => {
     const t = await getTransaction(txnId)
     const d = t.detail
     const rows = (d.rows || []).map((r) => ({ id: createId('metalrow'), wt: String(r.wt), tunch: String(r.tunch) }))
     if (!rows.length && d.metal) rows.push({ id: createId('metalrow'), wt: String(d.metal), tunch: '100' })
+    const e = transactionEffect({ direction, cash: d.cash, rows: d.rows, metal: d.metal, katnaWt: d.katnaWt, rate: d.rate })
+    setSaved({ cash: e.cashDelta, metal: e.metalDelta })
     setCash(d.cash ? String(d.cash) : '')
     setMetal({ rows, katnaOn: d.katnaWt > 0, katnaWt: d.katnaWt ? String(d.katnaWt) : '', rate: d.rate || LIVE_METAL_RATE })
   }
@@ -122,6 +137,18 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
           <span>Party name</span>
           <input value={party.name} readOnly />
         </label>
+        <div className="txn-totals txn-form-dues">
+          <div className="txn-total">
+            <span>Current cash</span>
+            <b>{dues ? `Rs ${money(dues.rs)} (${sideText(dues.rs)})` : '…'}</b>
+            {after && <small>After: Rs {money(after.cash)} ({sideText(after.cash)})</small>}
+          </div>
+          <div className="txn-total">
+            <span>Current metal</span>
+            <b>{dues ? `${gramsText(dues.metal)} (${sideText(dues.metal)})` : '…'}</b>
+            {after && <small>After: {gramsText(after.metal)} ({sideText(after.metal)})</small>}
+          </div>
+        </div>
         <label className="form-field">
           <span>Cash (Rs)</span>
           <input
