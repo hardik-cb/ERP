@@ -1,5 +1,5 @@
 import { SHOP_NAME } from '../data'
-import { itemTotals, katnaRow, paymentLines } from '../calc'
+import { itemTotals, katnaRow, paymentLines, labourRows } from '../calc'
 
 const pad = (n) => String(n).padStart(2, '0')
 export const fmtDate = (ts) => {
@@ -23,10 +23,17 @@ function packingText(item) {
   return rows.length ? `Box :${rows.map((p) => `${wt(p.qnt)}x${wt(p.wtG)},`).join(' ')}` : ''
 }
 
-function labourText(l) {
-  if (!l) return ''
-  if (l.mode === 'piece') return `${num(l.rate)}/pc`
-  return `${num(l.ratePerKg)}/kg`
+// Labour column: every charge of the item, e.g. "1,000/kg" and "10/pc".
+function labourText(item) {
+  return labourRows(item)
+    .map((l) => (l.mode === 'piece' ? `${num(l.rate)}/pc` : `${num(l.ratePerKg)}/kg`))
+    .join(', ')
+}
+
+// Pc column: the pieces of the per-piece labour charges.
+const pieces = (item) => {
+  const rows = labourRows(item).filter((l) => l.mode === 'piece')
+  return rows.length ? rows.reduce((sum, l) => sum + (Number(l.qty) || 0), 0) : ''
 }
 
 // The body of the printed estimate for one bill. showShop: with the shop name
@@ -40,7 +47,7 @@ export default function EstimateSheet({ bill, showShop = true }) {
       less: t.packWt,
       net: Math.round(t.netWt),
       pct: Number(item.pct) || 0,
-      pc: item.labour?.mode === 'piece' ? Number(item.labour.qty) || 0 : '',
+      pc: pieces(item),
       // Rounded per item so the totals below add up exactly.
       silver: Math.round(t.finalNetWt),
       amount: Math.round(t.labour),
@@ -112,7 +119,7 @@ export default function EstimateSheet({ bill, showShop = true }) {
             <td className="est-n">{wt(r.net)}</td>
             <td className="est-n">{wt(r.pct)}</td>
             <td className="est-n">{r.pc}</td>
-            <td className="est-n">{labourText(r.item.labour)}</td>
+            <td className="est-n">{labourText(r.item)}</td>
             <td className="est-n">{num(r.silver)}</td>
             <td className="est-n">{num(r.amount)}</td>
           </tr>

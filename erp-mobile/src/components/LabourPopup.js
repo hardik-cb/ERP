@@ -1,83 +1,92 @@
 import { useState } from 'react'
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { labourRowCharge } from '../calc'
+import { createId } from '../id'
 import { useTheme } from '../theme'
 
-const DEFAULT_LABOUR = { mode: 'weight', rate: '', qty: '', ratePerKg: '' }
+const newRow = () => ({ id: createId('labour'), mode: 'weight', rate: '', qty: '', ratePerKg: '' })
+const round = (n) => Math.round(Number(n) || 0)
 
-export default function LabourPopup({ visible, initial, onSave, onClose }) {
+// Several labour charges per item, each per kg (on net weight) or per piece.
+// "+" adds a row, like packaging. netWt: the item's net weight, for the amounts.
+export default function LabourPopup({ visible, initial, netWt, onSave, onClose }) {
   const theme = useTheme()
-  const [labour, setLabour] = useState({ ...DEFAULT_LABOUR, ...initial })
   const styles = makeStyles(theme)
+  const [rows, setRows] = useState(() => (initial && initial.length ? initial : [newRow()]))
 
-  const setMode = (mode) => setLabour((l) => ({ ...l, mode }))
-  const update = (field, value) => setLabour((l) => ({ ...l, [field]: value }))
+  const update = (id, field, value) => setRows((r) => r.map((row) => (row.id === id ? { ...row, [field]: value } : row)))
+  const toggleMode = (id) =>
+    setRows((r) => r.map((row) => (row.id === id ? { ...row, mode: row.mode === 'piece' ? 'weight' : 'piece' } : row)))
+  const removeRow = (id) => setRows((r) => r.filter((row) => row.id !== id))
+  const total = rows.reduce((sum, row) => sum + labourRowCharge(row, netWt), 0)
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.card} onPress={() => {}}>
-          <Text style={styles.header}>LABOUR CHARGE</Text>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+            <Text style={styles.header}>LABOUR CHARGE</Text>
 
-          <View style={styles.row}>
-            <TextInput
-              style={[styles.input, labour.mode !== 'piece' && styles.inputDisabled]}
-              placeholder="Rs"
-              placeholderTextColor={theme.inkSoft}
-              keyboardType="numeric"
-              editable={labour.mode === 'piece'}
-              value={String(labour.rate)}
-              onChangeText={(t) => update('rate', t)}
-            />
-            <TextInput
-              style={[styles.input, labour.mode !== 'piece' && styles.inputDisabled]}
-              placeholder="pc"
-              placeholderTextColor={theme.inkSoft}
-              keyboardType="numeric"
-              editable={labour.mode === 'piece'}
-              value={String(labour.qty)}
-              onChangeText={(t) => update('qty', t)}
-            />
-          </View>
+            <View style={styles.tableRow}>
+              <Text style={[styles.headText, styles.colRate]}>Rs</Text>
+              <Text style={[styles.headText, styles.colMode]}>Per</Text>
+              <Text style={[styles.headText, styles.colQty]}>pc</Text>
+              <Text style={[styles.headText, styles.colAmt]}>Amt</Text>
+              <View style={styles.colRemove} />
+            </View>
+            {rows.map((row) => (
+              <View style={styles.tableRow} key={row.id}>
+                <TextInput
+                  style={[styles.cellInput, styles.colRate]}
+                  keyboardType="numeric"
+                  placeholder={row.mode === 'piece' ? 'Rs/pc' : 'Rs/kg'}
+                  placeholderTextColor={theme.inkSoft}
+                  value={String(row.mode === 'piece' ? row.rate : row.ratePerKg)}
+                  onChangeText={(t) => update(row.id, row.mode === 'piece' ? 'rate' : 'ratePerKg', t)}
+                />
+                <Pressable style={[styles.modeBtn, styles.colMode]} onPress={() => toggleMode(row.id)}>
+                  <Text style={styles.modeText}>{row.mode === 'piece' ? 'pc' : 'kg'}</Text>
+                </Pressable>
+                {row.mode === 'piece' ? (
+                  <TextInput
+                    style={[styles.cellInput, styles.colQty]}
+                    keyboardType="numeric"
+                    placeholder="pc"
+                    placeholderTextColor={theme.inkSoft}
+                    value={String(row.qty)}
+                    onChangeText={(t) => update(row.id, 'qty', t)}
+                  />
+                ) : (
+                  <Text style={[styles.cellText, styles.colQty, styles.center]}>—</Text>
+                )}
+                <Text style={[styles.cellText, styles.colAmt]}>Rs{round(labourRowCharge(row, netWt))}</Text>
+                <Pressable style={styles.colRemove} onPress={() => removeRow(row.id)} hitSlop={8}>
+                  <Text style={styles.removeText}>×</Text>
+                </Pressable>
+              </View>
+            ))}
 
-          <TextInput
-            style={[styles.input, styles.inputWide, labour.mode !== 'weight' && styles.inputDisabled]}
-            placeholder="Rs per Kg"
-            placeholderTextColor={theme.inkSoft}
-            keyboardType="numeric"
-            editable={labour.mode === 'weight'}
-            value={String(labour.ratePerKg)}
-            onChangeText={(t) => update('ratePerKg', t)}
-          />
+            <Pressable style={styles.plusBtn} onPress={() => setRows((r) => [...r, newRow()])}>
+              <Text style={styles.plusBtnText}>+</Text>
+            </Pressable>
+            <Text style={styles.note}>Total labour: Rs {round(total)}</Text>
 
-          <View style={styles.row}>
-            <Pressable
-              style={[styles.toggleBtn, labour.mode === 'piece' && styles.toggleBtnActive]}
-              onPress={() => setMode('piece')}
-            >
-              <Text style={[styles.toggleText, labour.mode === 'piece' && styles.toggleTextActive]}>Piece</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.toggleBtn, labour.mode === 'weight' && styles.toggleBtnActive]}
-              onPress={() => setMode('weight')}
-            >
-              <Text style={[styles.toggleText, labour.mode === 'weight' && styles.toggleTextActive]}>Weight</Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.actions}>
-            <Pressable style={styles.ghostBtn} onPress={onClose}>
-              <Text style={styles.ghostBtnText}>Cancel</Text>
-            </Pressable>
-            <Pressable
-              style={styles.primaryBtn}
-              onPress={() => {
-                onSave(labour)
-                onClose()
-              }}
-            >
-              <Text style={styles.primaryBtnText}>SAVE</Text>
-            </Pressable>
-          </View>
+            <View style={styles.actions}>
+              <Pressable style={styles.ghostBtn} onPress={onClose}>
+                <Text style={styles.ghostBtnText}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                style={styles.primaryBtn}
+                onPress={() => {
+                  // Rows without a rate are dropped.
+                  onSave(rows.filter((r) => Number(r.mode === 'piece' ? r.rate : r.ratePerKg) > 0))
+                  onClose()
+                }}
+              >
+                <Text style={styles.primaryBtnText}>SAVE</Text>
+              </Pressable>
+            </View>
+          </ScrollView>
         </Pressable>
       </Pressable>
     </Modal>
@@ -100,9 +109,42 @@ function makeStyles(theme) {
       borderWidth: 1,
       borderColor: theme.border,
       borderRadius: 16,
-      padding: 16,
-      gap: 10,
+      maxHeight: '88%',
     },
+    content: { padding: 16, gap: 10 },
+    tableRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    headText: { fontSize: 11, fontWeight: '700', color: theme.inkSoft, textTransform: 'uppercase' },
+    colRate: { flex: 1.3 },
+    colMode: { width: 40 },
+    colQty: { flex: 0.9 },
+    colAmt: { flex: 1 },
+    colRemove: { width: 20 },
+    center: { textAlign: 'center' },
+    cellInput: {
+      borderWidth: 1,
+      borderColor: theme.borderStrong,
+      borderRadius: 6,
+      paddingVertical: 5,
+      paddingHorizontal: 6,
+      fontSize: 13,
+      color: theme.ink,
+    },
+    cellText: { fontSize: 12, color: theme.ink },
+    modeBtn: { borderWidth: 1, borderColor: theme.accent, borderRadius: 6, paddingVertical: 6, alignItems: 'center' },
+    modeText: { fontSize: 12, fontWeight: '600', color: theme.accent },
+    removeText: { fontSize: 14, color: theme.inkSoft },
+    plusBtn: {
+      alignSelf: 'center',
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: theme.borderStrong,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    plusBtnText: { fontSize: 16, color: theme.ink },
+    note: { fontSize: 12, color: theme.inkSoft, textAlign: 'center' },
     header: {
       fontWeight: '700',
       fontSize: 14,

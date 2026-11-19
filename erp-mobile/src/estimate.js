@@ -2,7 +2,7 @@ import { File, Paths } from 'expo-file-system'
 import * as Print from 'expo-print'
 import * as Sharing from 'expo-sharing'
 import { SHOP_NAME } from './data'
-import { itemTotals, katnaRow, paymentLines } from './calc'
+import { itemTotals, katnaRow, paymentLines, labourRows } from './calc'
 import { getBill } from './db'
 
 
@@ -32,9 +32,17 @@ function packingText(item) {
   return rows.length ? `Box :${rows.map((p) => `${wt(p.qnt)}x${wt(p.wtG)},`).join(' ')}` : ''
 }
 
-function labourText(l) {
-  if (!l) return ''
-  return l.mode === 'piece' ? `${num(l.rate)}/pc` : `${num(l.ratePerKg)}/kg`
+// Labour column: every charge of the item, e.g. "1,000/kg" and "10/pc".
+function labourText(item) {
+  return labourRows(item)
+    .map((l) => (l.mode === 'piece' ? `${num(l.rate)}/pc` : `${num(l.ratePerKg)}/kg`))
+    .join(', ')
+}
+
+// Pc column: the pieces of the per-piece labour charges.
+const pieces = (item) => {
+  const rows = labourRows(item).filter((l) => l.mode === 'piece')
+  return rows.length ? rows.reduce((sum, l) => sum + (Number(l.qty) || 0), 0) : ''
 }
 
 // The body of the printed estimate for one bill. showShop: with the shop name
@@ -49,7 +57,7 @@ export function estimateSectionHtml(bill, { showShop = true } = {}) {
       less: t.packWt,
       net: Math.round(t.netWt),
       pct: Number(item.pct) || 0,
-      pc: item.labour?.mode === 'piece' ? Number(item.labour.qty) || 0 : '',
+      pc: pieces(item),
       // Rounded per item so the totals below add up exactly.
       silver: Math.round(t.finalNetWt),
       amount: Math.round(t.labour),
@@ -79,7 +87,7 @@ export function estimateSectionHtml(bill, { showShop = true } = {}) {
         <td class="d">${i + 1}. ${esc(r.item.name)}${packingText(r.item) ? `<div class="pk">${esc(packingText(r.item))}</div>` : ''
         }</td>
         <td class="n">${wt(r.gross)}</td><td class="n">${wt(r.less)}</td><td class="n">${wt(r.net)}</td>
-        <td class="n">${wt(r.pct)}</td><td class="n">${r.pc}</td><td class="n">${esc(labourText(r.item.labour))}</td>
+        <td class="n">${wt(r.pct)}</td><td class="n">${r.pc}</td><td class="n">${esc(labourText(r.item))}</td>
         <td class="n">${num(r.silver)}</td><td class="n">${num(r.amount)}</td></tr>`
     )
     .join('')

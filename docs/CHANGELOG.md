@@ -78,5 +78,11 @@ Feature: a Transaction In/Out can settle metal the way a sale does — metal row
 ## 2026-11-19 — Transactions list: one tile per sale
 - A sale that was billed and had cash received on it showed as two tiles (Sale #N and "Received on sale #N"). It is now **one tile**: Cash (billed), **Received**, Metal, with the balances after the sale. `getTransactions` groups every live ledger row of a sale by `bill_no` (kind `bill`) and returns a new `received` field (positive rupees); Transaction In/Out and opening entries are unchanged. (W+M `db.js`; W `Transactions.jsx`, M `Transactions.js`)
 
+## 2026-11-19 — Multiple labour charges per item; bottom pills fit phone screens
+- **Labour is a list** like packaging: the Labour popup has rows (Rs + per **kg**/**pc** toggle + pieces + amount) and a **+** to add more; rows without a rate are dropped on save. `item.labour` is now an array `[{id, mode, rate, qty, ratePerKg}]`; `calc.js` adds `labourRows(item)` (also accepts the old single object / null), `labourRowCharge`, `labourRowText`; `labourCharge` sums the rows (per-kg rows on net weight). Item button shows all charges joined with " + ". Item prefill creates a one-row list. (W+M `LabourPopup`, `ItemRow`, `App`)
+- DB: new column `bill_item.labour_json` (JSON of the rows); the old single-labour columns keep the first row. `getBill` reads `labour_json`, or the old columns for bills saved before (additive migration).
+- Estimate: Labour column lists every charge ("10/pc, 1,000/kg"); Pc column is the sum of the per-piece quantities. (W `EstimateSheet.jsx`, M `estimate.js`)
+- Phone-width layout: the bottom pills (Sale list and Transactions: Transaction In / Out / Add Sale) share the width and wrap long labels instead of running off both edges (W `App.css` media query ≤ 600 px; M `Transactions.js` pills `flex: 1`). Transactions date fields shrink so the print button stays on their row.
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

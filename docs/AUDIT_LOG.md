@@ -2983,3 +2983,14 @@ Added two boxes to the Transaction In/Out form (web + mobile) showing the party'
 Grouped all of a sale's ledger rows into one entry in `getTransactions`, so the Transactions list shows a single tile per sale with Cash (billed), Received and Metal plus the balance after. Tested on web with a throwaway party: a sale of Rs 1,000 with Rs 400 received showed one tile; after editing it to Rs 700 received it still showed one tile with Received Rs 700 and balance Rs 300. Test data removed. Mobile compiles, new APK built, not run on the tablet.
 
 ---
+## 2026-11-19 22:00 — Request 112
+
+**User:**
+
+> [image attached: Transaction In / Transaction Out / Add Sale pills running off the screen] labour charge can also be multiple so add + same as packing; also fix this broken in mobile view
+
+**Agent:**
+
+Made labour a list of charges per item (web + mobile): the Labour popup has rows with a per-kg / per-piece toggle and a + button like packaging; the item total is the sum; saved as `bill_item.labour_json` with old bills still readable; the estimate lists all charges and sums the pieces. Fixed the phone layout: bottom pills share the screen width and wrap their labels (web media query, mobile `flex: 1`), and the Transactions date fields shrink so the print button stays beside them. Tested on web (two charges: Rs 10 × 5 pc + Rs 1,000/kg on 200 g = Rs 250, saved and reloaded, estimate checked, old bill still reads; pills checked at 375 px width). Test data removed. Mobile compiles, new APK built, not run on the tablet.
+
+---

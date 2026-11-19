@@ -32,7 +32,7 @@ import PackagingPopup from './src/components/PackagingPopup'
 import PasePopup from './src/components/PasePopup'
 import MetalPopup from './src/components/MetalPopup'
 import SettlementSection from './src/components/SettlementSection'
-import { grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement } from './src/calc'
+import { grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './src/calc'
 import { createId } from './src/id'
 import EditLog from './src/components/EditLog'
 import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, saveBill, updateBill } from './src/db'
@@ -192,10 +192,10 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
   const addItem = (master) => {
     const labour =
       master.rate == null
-        ? null
+        ? []
         : master.rateMode === 'piece'
-          ? { mode: 'piece', rate: master.rate, qty: '', ratePerKg: '' }
-          : { mode: 'weight', rate: '', qty: '', ratePerKg: master.rate }
+          ? [{ id: createId('labour'), mode: 'piece', rate: master.rate, qty: '', ratePerKg: '' }]
+          : [{ id: createId('labour'), mode: 'weight', rate: '', qty: '', ratePerKg: master.rate }]
     setItems((list) => [
       ...list,
       { id: createId('item'), name: master.name, qty: '', pct: master.pct ?? 100, packaging: [], labour },
@@ -341,7 +341,8 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
       {popup?.kind === 'labour' && activeItem && (
         <LabourPopup
           visible
-          initial={activeItem.labour}
+          initial={labourRows(activeItem)}
+          netWt={itemTotals(activeItem).netWt}
           onSave={(labour) => updateItem(activeItem.id, { ...activeItem, labour })}
           onClose={closePopup}
         />

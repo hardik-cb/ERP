@@ -21,16 +21,29 @@ export function finalNetWeight(item) {
   return netWeight(item) * (pct / 100)
 }
 
-export function labourCharge(item) {
-  const labour = item.labour
-  if (!labour) return 0
-  if (labour.mode === 'piece') {
-    return (Number(labour.rate) || 0) * (Number(labour.qty) || 0)
-  }
-  if (labour.mode === 'weight') {
-    return ((Number(labour.ratePerKg) || 0) / 1000) * netWeight(item)
-  }
+// An item can carry several labour charges, each per piece or per kg:
+// item.labour = [{ id, mode: 'piece'|'weight', rate, qty, ratePerKg }].
+// Older items stored a single object (or null); this always returns an array.
+export function labourRows(item) {
+  const l = item?.labour
+  if (!l) return []
+  return Array.isArray(l) ? l : [l]
+}
+
+export function labourRowCharge(row, netWt) {
+  if (row.mode === 'piece') return (Number(row.rate) || 0) * (Number(row.qty) || 0)
+  if (row.mode === 'weight') return ((Number(row.ratePerKg) || 0) / 1000) * (Number(netWt) || 0)
   return 0
+}
+
+// "Rs10 x 5pc" / "Rs1000/kg" for one labour row.
+export function labourRowText(row) {
+  return row.mode === 'piece' ? `Rs${row.rate || 0} x ${row.qty || 0}pc` : `Rs${row.ratePerKg || 0}/kg`
+}
+
+export function labourCharge(item) {
+  const net = netWeight(item)
+  return labourRows(item).reduce((sum, row) => sum + labourRowCharge(row, net), 0)
 }
 
 export function itemTotals(item) {

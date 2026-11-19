@@ -1,6 +1,6 @@
 import * as SQLite from 'expo-sqlite'
 import { createId } from './id'
-import { itemTotals, metalRowNetWeight, transactionEffect } from './calc'
+import { itemTotals, labourRows, metalRowNetWeight, transactionEffect } from './calc'
 
 // Storage units: money in paise, weight in milligrams, time in epoch ms.
 // Integers only, so balances never drift with floating point.
@@ -163,6 +163,13 @@ async function init() {
   // on its ledger rows, so it can be viewed and edited. NULL on older rows.
   if (!ledgerCols.some((c) => c.name === 'detail')) {
     await db.execAsync('ALTER TABLE ledger ADD COLUMN detail TEXT;')
+  }
+
+  // Several labour charges per sale line, as JSON. The single-labour columns
+  // stay filled with the first charge; NULL here means "read those columns".
+  const billItemCols = await db.getAllAsync('PRAGMA table_info(bill_item)')
+  if (!billItemCols.some((c) => c.name === 'labour_json')) {
+    await db.execAsync('ALTER TABLE bill_item ADD COLUMN labour_json TEXT;')
   }
 
   // Party/item descriptions and item defaults arrived later than the tables.
@@ -871,11 +878,12 @@ async function writeBillBody(db, billId, items, settlement) {
   for (let i = 0; i < items.length; i++) {
     const it = items[i]
     const t = itemTotals(it)
-    const l = it.labour
+    const labours = labourRows(it)
+    const l = labours[0]
     await db.runAsync(
       `INSERT INTO bill_item (bill_id, line_no, item_name, qty, pct, pack_wt, net_wt, final_net_wt,
-         labour_mode, labour_rate, labour_qty, labour_rate_per_kg, labour_amount, packaging_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         labour_mode, labour_rate, labour_qty, labour_rate_per_kg, labour_amount, packaging_json, labour_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       billId,
       i + 1,
       it.name,
@@ -889,7 +897,8 @@ async function writeBillBody(db, billId, items, settlement) {
       l && l.mode === 'piece' ? Number(l.qty) || 0 : null,
       l && l.mode === 'weight' ? toPaise(l.ratePerKg) : null,
       toPaise(t.labour),
-      JSON.stringify((it.packaging || []).map(({ wtG, qnt }) => ({ wtG, qnt })))
+      JSON.stringify((it.packaging || []).map(({ wtG, qnt }) => ({ wtG, qnt }))),
+      JSON.stringify(labours.map(({ mode, rate, qty, ratePerKg }) => ({ mode, rate, qty, ratePerKg })))
     )
   }
 
@@ -1022,12 +1031,13 @@ export async function getBill(billNo) {
     qty: fromMg(r.qty),
     pct: r.pct,
     packaging: JSON.parse(r.packaging_json || '[]').map((p) => ({ id: createId('pkgrow'), ...p })),
-    labour:
-      r.labour_mode === 'piece'
-        ? { mode: 'piece', rate: fromPaise(r.labour_rate), qty: r.labour_qty, ratePerKg: '' }
+    labour: r.labour_json
+      ? JSON.parse(r.labour_json).map((l) => ({ id: createId('labour'), ...l }))
+      : r.labour_mode === 'piece'
+        ? [{ id: createId('labour'), mode: 'piece', rate: fromPaise(r.labour_rate), qty: r.labour_qty, ratePerKg: '' }]
         : r.labour_mode === 'weight'
-          ? { mode: 'weight', rate: '', qty: '', ratePerKg: fromPaise(r.labour_rate_per_kg) }
-          : null,
+          ? [{ id: createId('labour'), mode: 'weight', rate: '', qty: '', ratePerKg: fromPaise(r.labour_rate_per_kg) }]
+          : [],
   }))
 
   let settlement = null

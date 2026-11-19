@@ -1,4 +1,4 @@
-import { itemTotals } from '../calc'
+import { itemTotals, labourRows, labourRowText } from '../calc'
 
 export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPackaging, onRemove, readOnly }) {
   const totals = itemTotals(item)
@@ -46,15 +46,11 @@ export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPac
             {totals.packWt > 0 ? `${round(totals.packWt)}g` : '📦'}
           </button>
           <button type="button" className="add-labour-btn" onClick={onOpenLabour} disabled={readOnly}>
-            {item.labour
-              ? item.labour.mode === 'piece'
-                ? `Rs${item.labour.rate || 0} x ${item.labour.qty || 0}pc`
-                : `Rs${item.labour.ratePerKg || 0}/kg`
-              : 'ADD LABOUR'}
+            {labourRows(item).length ? labourRows(item).map(labourRowText).join(' + ') : 'ADD LABOUR'}
           </button>
         </div>
         <div className="net-group">
-          {item.labour && (
+          {labourRows(item).length > 0 && (
             <span className="labour-amount" title="Labour amount">Rs{round(totals.labour)}</span>
           )}
           <span className="net-wt-final" title="Final net weight">{round(totals.finalNetWt)}g</span>
