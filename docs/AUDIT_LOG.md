@@ -2972,3 +2972,14 @@ Replaced the plain Metal (g) box of Transaction In/Out with a Metal popup (web +
 Added two boxes to the Transaction In/Out form (web + mobile) showing the party's current cash and metal in Naam/Jama, plus an "After:" line that previews the balances once the typed transaction is saved (when editing, the saved version's effect is taken back first). Verified on web with a real party without saving anything; mobile compiles, new APK built, not run on the tablet.
 
 ---
+## 2026-11-19 21:55 — Request 111
+
+**User:**
+
+> in transaction view if one sale is created and in same something is received in same sale it creates 2 tiles it must be shown as one
+
+**Agent:**
+
+Grouped all of a sale's ledger rows into one entry in `getTransactions`, so the Transactions list shows a single tile per sale with Cash (billed), Received and Metal plus the balance after. Tested on web with a throwaway party: a sale of Rs 1,000 with Rs 400 received showed one tile; after editing it to Rs 700 received it still showed one tile with Received Rs 700 and balance Rs 300. Test data removed. Mobile compiles, new APK built, not run on the tablet.
+
+---

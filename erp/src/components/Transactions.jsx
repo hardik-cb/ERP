@@ -192,6 +192,13 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
                 <div className="txn-amount">
                   <span>Cash</span>
                   <b className={t.cash > 0 ? 'txn-up' : 'txn-down'}>{signed(t.cash, `Rs ${group(t.cash)}`)}</b>
+                  {t.received == null && <small>Balance Rs {Math.round(t.cashAfter).toLocaleString('en-IN')}</small>}
+                </div>
+              )}
+              {t.received != null && (
+                <div className="txn-amount">
+                  <span>Received</span>
+                  <b className="txn-down">Rs {group(t.received)}</b>
                   <small>Balance Rs {Math.round(t.cashAfter).toLocaleString('en-IN')}</small>
                 </div>
               )}

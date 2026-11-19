@@ -75,5 +75,8 @@ Feature: a Transaction In/Out can settle metal the way a sale does — metal row
 ## 2026-11-03 — Transaction In/Out form shows the party's cash and metal
 - The form now shows the party's **current cash and metal** (Naam/Jama) in two boxes under the party name, and, while entering or editing, an **After:** line with what they become once this transaction is saved (edit: the saved version's effect is taken back first). Uses `getPartyDues` and `transactionEffect`. (W `TransactionForm.jsx` + `App.css`, M `TransactionForm.js`)
 
+## 2026-11-19 — Transactions list: one tile per sale
+- A sale that was billed and had cash received on it showed as two tiles (Sale #N and "Received on sale #N"). It is now **one tile**: Cash (billed), **Received**, Metal, with the balances after the sale. `getTransactions` groups every live ledger row of a sale by `bill_no` (kind `bill`) and returns a new `received` field (positive rupees); Transaction In/Out and opening entries are unchanged. (W+M `db.js`; W `Transactions.jsx`, M `Transactions.js`)
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

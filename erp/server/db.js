@@ -764,23 +764,28 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
     ...args
   )
 
-  // An entry is the cash and metal rows written together; an edited sale's
-  // current rows count as plain 'bill' / 'received'.
+  // An entry is the cash and metal rows written together. A sale is one entry:
+  // its billed cash, the cash received on it (`received`, positive) and its
+  // metal, with the balances after its last row. Rows come newest first, so the
+  // first row seen of an entry carries its balance after.
   const entries = new Map()
   for (const r of rows) {
-    const kind = r.kind === 'edit_bill' ? 'bill' : r.kind === 'edit_received' ? 'received' : r.kind
-    const key = `${r.epoch}|${r.party_id}|${kind}|${r.bill_no}`
+    const sale = r.bill_no != null
+    const kind = sale ? 'bill' : r.kind
+    const key = sale ? `sale|${r.bill_no}` : `${r.epoch}|${r.party_id}|${kind}`
     let entry = entries.get(key)
     if (!entry) {
-      entry = { id: r.tno, ts: r.when_ts, partyId: r.party_id, partyName: r.party_name, kind, billNo: r.bill_no, billDeleted: false, voided: false, cash: null, metal: null, cashAfter: null, metalAfter: null }
+      entry = { id: r.tno, ts: r.when_ts, partyId: r.party_id, partyName: r.party_name, kind, billNo: r.bill_no, billDeleted: false, voided: false, cash: null, received: null, metal: null, cashAfter: null, metalAfter: null }
       entries.set(key, entry)
     }
+    const isReceived = r.kind === 'received' || r.kind === 'edit_received'
     if (r.type === 'cash') {
-      entry.cash = fromPaise(r.amount)
-      entry.cashAfter = fromPaise(r.balance_after)
+      if (isReceived) entry.received = (entry.received || 0) + fromPaise(-r.amount)
+      else entry.cash = (entry.cash || 0) + fromPaise(r.amount)
+      if (entry.cashAfter == null) entry.cashAfter = fromPaise(r.balance_after)
     } else {
-      entry.metal = fromMg(r.amount)
-      entry.metalAfter = fromMg(r.balance_after)
+      entry.metal = (entry.metal || 0) + fromMg(r.amount)
+      if (entry.metalAfter == null) entry.metalAfter = fromMg(r.balance_after)
     }
   }
   // Latest first (insertion order is already newest row first within a date).

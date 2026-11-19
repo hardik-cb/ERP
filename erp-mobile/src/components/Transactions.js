@@ -204,6 +204,15 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
                   <Text style={[styles.amount, t.cash > 0 ? styles.up : styles.down]}>
                     {signed(t.cash, `Rs ${group(t.cash)}`)}
                   </Text>
+                  {t.received == null && (
+                    <Text style={styles.amountLabel}>Balance Rs {Math.round(t.cashAfter).toLocaleString('en-IN')}</Text>
+                  )}
+                </View>
+              )}
+              {t.received != null && (
+                <View>
+                  <Text style={styles.amountLabel}>Received</Text>
+                  <Text style={[styles.amount, styles.down]}>Rs {group(t.received)}</Text>
                   <Text style={styles.amountLabel}>Balance Rs {Math.round(t.cashAfter).toLocaleString('en-IN')}</Text>
                 </View>
               )}
