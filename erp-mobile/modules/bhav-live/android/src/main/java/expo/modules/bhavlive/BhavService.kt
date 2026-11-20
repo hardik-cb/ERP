@@ -159,6 +159,7 @@ class BhavService : Service() {
       this, 1, Intent(this, BhavService::class.java).setAction(ACTION_STOP),
       PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
+    if (canUseLiveUpdate()) return liveUpdate(r, text, open, stopIntent)
     // Small table: Silver 99.99 and Gold 99.50, Ask and Buy (expanded adds the status).
     val small = RemoteViews(packageName, R.layout.bhav_notification).also { fill(it, r, null) }
     val big = RemoteViews(packageName, R.layout.bhav_notification_big).also { fill(it, r, text) }
@@ -180,6 +181,42 @@ class BhavService : Service() {
       .setContentIntent(open)
       .addAction(0, "Stop", stopIntent)
       .build()
+  }
+
+  // Android 16+ (Samsung One UI 8 Now Bar / lock-screen pill, Pixel status-bar chip):
+  // Live Updates are only given to standard notifications (no custom layout), and only
+  // while the user allows them for this app. Otherwise the small table is used.
+  private fun canUseLiveUpdate(): Boolean =
+    Build.VERSION.SDK_INT >= 36 &&
+      try {
+        getSystemService(NotificationManager::class.java).canPostPromotedNotifications()
+      } catch (e: Throwable) {
+        false
+      }
+
+  private fun liveUpdate(r: Rates, status: String, open: PendingIntent?, stop: PendingIntent): Notification {
+    fun f(x: Double?) = if (x != null) "₹ ${BhavState.format(x)}" else "—"
+    val title = "Silver ${f(r.silverAsk)} · Gold ${f(r.goldAsk)}"
+    val lines = "Silver 99.99   Ask ${f(r.silverAsk)}   Buy ${f(r.silverBuy)}\n" +
+      "Gold 99.50   Ask ${f(r.goldAsk)}   Buy ${f(r.goldBuy)}\n" + status
+    val b = Notification.Builder(this, CHANNEL)
+      .setSmallIcon(R.drawable.ic_bhav)
+      .setContentTitle(title)
+      .setContentText("Buy: Silver ${f(r.silverBuy)} · Gold ${f(r.goldBuy)} · $status")
+      .setStyle(Notification.BigTextStyle().bigText(lines))
+      .setOngoing(true)
+      .setOnlyAlertOnce(true)
+      .setShowWhen(false)
+      .setVisibility(Notification.VISIBILITY_PUBLIC)
+      .setCategory(Notification.CATEGORY_STATUS)
+      // The pill / chip text: the Silver 99.99 bhav.
+      .setShortCriticalText(if (r.silverAsk != null) BhavState.format(r.silverAsk) else "…")
+      // Ask for promotion: Android 16.0 reads the flag, 16 QPR+ the extra; set both.
+      .setFlag(Notification.FLAG_PROMOTED_ONGOING, true)
+      .addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
+      .addAction(Notification.Action.Builder(null, "Stop", stop).build())
+    if (open != null) b.setContentIntent(open)
+    return b.build()
   }
 
   private fun fill(v: RemoteViews, r: Rates, status: String?) {

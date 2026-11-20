@@ -124,5 +124,9 @@ Feature (M only — Android; the web has no equivalent): the Silver 99.99 ask st
 - The service now parses `Rates(silverAsk, silverBuy, goldAsk, goldBuy)` from the feed (`parseRates`) and stores all four in `BhavState`; the widget still shows only the Silver 99.99 ask.
 - Trade-off: Android 16 promotes only standard notifications to Live Updates, so the custom layout replaces the status-bar chip promotion (removed, with `POST_PROMOTED_NOTIFICATIONS`). The notification is still shown in full on the lock screen.
 
+## 2026-11-20 — Live bhav as a Samsung Now Bar / lock-screen pill (Android 16 Live Update)
+- On Android 16+ (Samsung One UI 8 Now Bar / lock-screen pill, Pixel status-bar chip), when the user allows Live Updates for the app (`canPostPromotedNotifications()`), the live-bhav notification is a **standard promotable** one: pill/chip text = Silver 99.99 ask (`setShortCriticalText`), title "Silver ₹ … · Gold ₹ …", expanded `BigTextStyle` with both metals' Ask and Buy and the status, promotion requested via `FLAG_PROMOTED_ONGOING` + `android.requestPromotedOngoing`; `POST_PROMOTED_NOTIFICATIONS` added back. Older Android (or Live Updates turned off) keeps the small custom table. (M `BhavService.kt` `canUseLiveUpdate` / `liveUpdate`)
+- Samsung One UI 7's Now Bar only shows Samsung-allowlisted apps, so there the normal lock-screen notification is shown.
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

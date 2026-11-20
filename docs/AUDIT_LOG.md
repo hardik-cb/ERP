@@ -3074,3 +3074,14 @@ Implemented it on the background live-bhav notification: it now shows in full on
 Turned the live-bhav notification into a small custom table: Silver 99.99 and Gold 99.50 with Ask and Buy (collapsed: two rows; expanded: header, larger rows and the live/fallback status). The service now reads all four values from the feed; the widget still shows only the Silver 99.99 ask. Explained the trade-off: Android 16 promotes only standard notifications to Live Updates, so the custom layout replaces the status-bar chip promotion; the notification still shows on the lock screen. Built the APK; not run on the tablet (disconnected).
 
 ---
+## 2026-11-20 — Request 121
+
+**User:**
+
+> on Samsung devices the live activity pill is visible on the lock screen
+
+**Agent:**
+
+Samsung's lock-screen pill is the Now Bar, which on One UI 8 (Android 16) shows Android's standard Live Updates; custom layouts are not promoted. Made the notification switch on Android 16+ (when Live Updates are allowed for the app) to a standard promotable notification with the Silver 99.99 bhav as the pill text and both metals' ask/buy in the expanded text; older Android keeps the small table. Noted One UI 7 only shows Samsung-allowlisted apps. Built the APK (verified the new code is in it); not run on the tablet (disconnected).
+
+---
