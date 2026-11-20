@@ -3041,3 +3041,25 @@ Inspected both endpoints: the WebSocket works over `wss://` only (the given `ws:
 Removed the hard-coded 228000 rate. The Pase, Metal (bhav katna) and Transaction metal popups now show the live Silver 99.99 ask from one shared feed connection, with a "Use live" button right of the bhav field that copies it in; new settlements start with an empty field. Added Indian comma grouping to the bhav field and the rate lines. Moved the Live Bhav page to a "Bhav" button left of the search icon on the Sale list (hidden while searching) and removed it from the + menu. Web: Bhav button, page and menu checked in the browser; the popup's Use live button was not exercised because the user was using the browser pane at the time. Mobile compiles; APK not built (user asked for web only).
 
 ---
+## 2026-11-20 — Request 118
+
+**User:**
+
+> can you also make a live Android widget along with this; idea: this widget will always run (also when the app is closed) and only show this exact bhav
+
+**Agent:**
+
+Asked how live it must be when the app is closed (Android lets widgets self-refresh only ~every 30 min); the user chose **always live** (background service + permanent notification). Built a local Expo module `modules/bhav-live` (Kotlin): a foreground service holding the WebSocket with REST fallback, a permanent notification with the Silver 99.99 ask and a Stop button, a home-screen widget redrawn on every change, and a boot receiver; JS bridge to start/stop it, auto-started when the app opens, with an on/off switch on the Live Bhav page. Android only.
+
+---
+## 2026-11-20 — Request 119
+
+**User:**
+
+> new Android gives support for live activity on the lock screen, can you implement something like it
+
+**Agent:**
+
+Implemented it on the background live-bhav notification: it now shows in full on the lock screen on all Android versions (visible-but-silent channel, public visibility), and on Android 16+ it requests promotion as a Live Update with the bhav as the status-bar chip text (`setShortCriticalText`, `FLAG_PROMOTED_ONGOING` + the newer request extra, `POST_PROMOTED_NOTIFICATIONS`). Built the APK with the widget and live-update changes; the merged manifest has the service, widget, boot receiver and permissions. Not run on the tablet (disconnected), so whether the device shows it as a Live Update depends on its Android version.
+
+---

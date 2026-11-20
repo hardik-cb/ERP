@@ -1,0 +1,7 @@
+{
+  "name": "bhav-live",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android: background live bhav (Silver 99.99 ask) in a permanent notification and a home-screen widget",
+  "main": "index.js"
+}

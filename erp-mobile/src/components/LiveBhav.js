@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-nat
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { LIVE_WS_URL, subscribeLiveRates } from '../liveRates'
 import { useTheme } from '../theme'
+import { bhavLiveAvailable, isBhavLiveEnabled, startBhavLive, stopBhavLive } from '../../modules/bhav-live'
 
 // Temporary test page for the live bhav feed: shows everything the feed returns,
 // which transport delivered it (WebSocket, or REST fallback), and lets you force
@@ -67,6 +68,13 @@ export default function LiveBhav({ onBack }) {
   const [data, setData] = useState(null)
   const [forceRest, setForceRest] = useState(false)
   const [showRaw, setShowRaw] = useState(false)
+  // Background live bhav (permanent notification + home-screen widget).
+  const [background, setBackground] = useState(() => isBhavLiveEnabled())
+  const toggleBackground = async (on) => {
+    setBackground(on)
+    if (on) await startBhavLive()
+    else stopBhavLive()
+  }
 
   useEffect(() => {
     setData(null)
@@ -94,6 +102,12 @@ export default function LiveBhav({ onBack }) {
             <Switch value={forceRest} onValueChange={setForceRest} />
             <Text style={styles.meta}>Test REST fallback</Text>
           </View>
+          {bhavLiveAvailable && (
+            <View style={styles.statusRow}>
+              <Switch value={background} onValueChange={toggleBackground} />
+              <Text style={styles.meta}>Live bhav in background (notification + home-screen widget)</Text>
+            </View>
+          )}
         </View>
 
         {!data?.rates && !data?.coins && <Text style={styles.empty}>Waiting for data…</Text>}

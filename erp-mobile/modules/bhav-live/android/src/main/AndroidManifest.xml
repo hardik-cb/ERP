@@ -1,0 +1,44 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <!-- Android 16 Live Updates (promoted ongoing notification on the lock screen / status bar). -->
+  <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
+  <application>
+    <!-- Keeps the live bhav stream open while the app is closed. -->
+    <service
+      android:name="expo.modules.bhavlive.BhavService"
+      android:exported="false"
+      android:foregroundServiceType="specialUse">
+      <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="Live metal rate (bhav) ticker shown in a notification and a home-screen widget" />
+    </service>
+
+    <!-- Home-screen widget showing the Silver 99.99 bhav. -->
+    <receiver
+      android:name="expo.modules.bhavlive.BhavWidgetProvider"
+      android:exported="false"
+      android:label="Silver bhav">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/bhav_widget_info" />
+    </receiver>
+
+    <!-- Restarts the live bhav after a reboot or an app update, if it was on. -->
+    <receiver
+      android:name="expo.modules.bhavlive.BhavBootReceiver"
+      android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

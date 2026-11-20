@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- updatePeriodMillis only redraws the last known bhav; live updates come from BhavService. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  android:description="@string/bhav_widget_description"
+  android:initialLayout="@layout/bhav_widget"
+  android:minWidth="180dp"
+  android:minHeight="70dp"
+  android:previewLayout="@layout/bhav_widget"
+  android:resizeMode="horizontal|vertical"
+  android:targetCellWidth="3"
+  android:targetCellHeight="1"
+  android:updatePeriodMillis="1800000"
+  android:widgetCategory="home_screen" />

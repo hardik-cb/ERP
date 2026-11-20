@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/bhav_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/bhav_widget_bg"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:padding="12dp">
+
+  <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:text="SILVER 99.99 · BHAV"
+    android:textColor="#9A9DA6"
+    android:textSize="11sp"
+    android:textStyle="bold" />
+
+  <TextView
+    android:id="@+id/bhav_value"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="2dp"
+    android:maxLines="1"
+    android:text="—"
+    android:textColor="#EDEEF1"
+    android:textSize="26sp"
+    android:textStyle="bold" />
+
+  <TextView
+    android:id="@+id/bhav_status"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="2dp"
+    android:maxLines="1"
+    android:text="Connecting…"
+    android:textColor="#1D9B6C"
+    android:textSize="11sp" />
+</LinearLayout>

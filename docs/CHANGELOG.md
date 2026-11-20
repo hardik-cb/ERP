@@ -104,5 +104,20 @@ Feature: a Transaction In/Out can settle metal the way a sale does — metal row
 - Bhav numbers show **Indian commas** (`groupIN` / `ungroup` in `calc.js`): in the field while typing (stored without commas) and in the "Rs … x … = Rs …" lines and the transaction metal summary. Web fields are `type="text" inputMode="decimal"`.
 - The Live Bhav page moved from the + menu to a **Bhav** button left of the search icon in the Sale list header (hidden while searching); its title is now "Live Bhav".
 
+## 2026-11-20 — Android: always-live bhav in a notification and a home-screen widget
+Feature (M only — Android; the web has no equivalent): the Silver 99.99 ask stays live even when the app is closed.
+- New local Expo module `erp-mobile/modules/bhav-live/` (auto-linked from `./modules`, its AndroidManifest merges into the app — no `expo prebuild` needed, `android/` and the keystore untouched):
+  - `BhavService` — foreground service (`specialUse` type) with OkHttp: WebSocket `wss://…/ws/stream` (reads `workerPublish` / `initialStore`), REST `/api/latest` polled every 5 s while the stream is down or silent 20 s, reconnect every 15 s (same rules as `src/liveRates.js`). Permanent low-priority notification "Silver 99.99 · ₹ 1,55,742 — Live · time" with a **Stop** action; redraws on value/source change or every 30 s.
+  - `BhavWidgetProvider` — home-screen widget "SILVER 99.99 · BHAV / ₹ 1,55,742 / ● Live · time" (3×1, resizable), redrawn by the service; shows the last value when stopped. Tap: opens the app, or restarts the live bhav when stopped.
+  - `BhavBootReceiver` — restarts it after reboot / app update if it was on. `BhavState` (SharedPreferences): enabled flag (default on), last value/source/time, Indian number format.
+  - `BhavLiveModule` — JS bridge `start` / `stop` / `isEnabled`; `index.js` exposes `startBhavLive` (asks the Android 13+ notification permission), `stopBhavLive`, `isBhavLiveEnabled`, `resumeBhavLive`. No-op on web / Expo Go.
+- `App.js` calls `resumeBhavLive()` on start; the Live Bhav page has a switch "Live bhav in background (notification + home-screen widget)".
+- Permissions added: FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE, POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED. Uses some battery/data while running (user's choice: always live).
+- Build note: Gradle calls `node` for autolinking; while Homebrew's `node` is broken, build with `PATH=/opt/homebrew/opt/node@22/bin:$PATH`.
+
+## 2026-11-20 — Android: live bhav on the lock screen (Live Updates)
+- The live bhav notification is now shown in full on the **lock screen** on every Android version: new channel `bhav_live_v2` (IMPORTANCE_DEFAULT but silent — no sound/vibration, lock-screen visibility public; the old low-importance `bhav_live` channel is deleted, because Android hides "silent" notifications on the lock screen), `VISIBILITY_PUBLIC`.
+- **Android 16+ Live Updates**: the notification requests promotion (`setFlag(FLAG_PROMOTED_ONGOING)` and the `android.requestPromotedOngoing` extra for 16 QPR+) and sets `setShortCriticalText("1,55,742")`, so it can be pinned on the lock screen / always-on display with the bhav as a status-bar chip. Permission `POST_PROMOTED_NOTIFICATIONS` added. The user can turn Live Updates off per app in system settings; older Android shows the normal lock-screen notification. (M `modules/bhav-live/…/BhavService.kt`, `AndroidManifest.xml`)
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

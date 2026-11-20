@@ -1,0 +1,292 @@
+package expo.modules.bhavlive
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+// Foreground service: keeps the live bhav WebSocket open (REST polling while the
+// stream is down or silent - same rules as src/liveRates.js) and shows the
+// Silver 99.99 ask in a permanent notification and in every home-screen widget.
+class BhavService : Service() {
+  companion object {
+    private const val WS_URL = "wss://scapedws-production.up.railway.app/ws/stream"
+    private const val REST_URL = "https://scapedws-production.up.railway.app/api/latest"
+    // A visible-but-silent channel: Android hides low-importance ("silent")
+    // notifications on the lock screen, and Live Updates need a non-minimal channel.
+    private const val CHANNEL = "bhav_live_v2"
+    private const val OLD_CHANNEL = "bhav_live"
+    private const val NOTIF_ID = 4511
+    private const val REST_INTERVAL_MS = 5_000L
+    private const val WS_RETRY_MS = 15_000L
+    private const val WS_STALE_MS = 20_000L
+    const val ACTION_START = "expo.modules.bhavlive.START"
+    const val ACTION_STOP = "expo.modules.bhavlive.STOP"
+
+    fun start(ctx: Context) {
+      BhavState.setEnabled(ctx, true)
+      ContextCompat.startForegroundService(ctx, Intent(ctx, BhavService::class.java).setAction(ACTION_START))
+    }
+
+    fun stop(ctx: Context) {
+      BhavState.setEnabled(ctx, false)
+      ctx.stopService(Intent(ctx, BhavService::class.java))
+      BhavWidgetProvider.refreshAll(ctx)
+    }
+
+    // The bhav the app uses: the "Silver 99.99" ask, or null.
+    fun silverAsk(products: JSONArray?): Double? {
+      if (products == null) return null
+      for (i in 0 until products.length()) {
+        val p = products.optJSONObject(i) ?: continue
+        if (p.optString("name").trim().equals("silver 99.99", ignoreCase = true)) {
+          return p.optString("ask").replace(",", "").toDoubleOrNull()?.takeIf { it > 0 }
+        }
+      }
+      return null
+    }
+  }
+
+  private val main = Handler(Looper.getMainLooper())
+  private val client = OkHttpClient.Builder()
+    .readTimeout(0, TimeUnit.MILLISECONDS)
+    .connectTimeout(10, TimeUnit.SECONDS)
+    .pingInterval(20, TimeUnit.SECONDS)
+    .build()
+  private var ws: WebSocket? = null
+  private var wsLive = false
+  private var lastMessageAt = 0L
+  private var polling = false
+  private var running = false
+  private var shownValue: Double? = null
+  private var shownSource = ""
+  private var shownAt = 0L
+
+  override fun onBind(intent: Intent?): IBinder? = null
+
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    if (intent?.action == ACTION_STOP) {
+      stop(this)
+      stopSelf()
+      return START_NOT_STICKY
+    }
+    startInForeground()
+    if (!running) {
+      running = true
+      connect()
+      main.postDelayed(staleCheck, 5_000L)
+      // Show REST data quickly if the stream is slow to deliver.
+      main.postDelayed({ if (!wsLive) startPolling() }, 5_000L)
+    }
+    return START_STICKY
+  }
+
+  override fun onDestroy() {
+    running = false
+    main.removeCallbacksAndMessages(null)
+    ws?.cancel()
+    ws = null
+    client.dispatcher.executorService.shutdown()
+    BhavWidgetProvider.refreshAll(this)
+    super.onDestroy()
+  }
+
+  // ---- notification ----
+  private fun startInForeground() {
+    val nm = getSystemService(NotificationManager::class.java)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm.getNotificationChannel(CHANNEL) == null) {
+      nm.deleteNotificationChannel(OLD_CHANNEL)
+      nm.createNotificationChannel(
+        NotificationChannel(CHANNEL, "Live bhav", NotificationManager.IMPORTANCE_DEFAULT).apply {
+          description = "Live Silver 99.99 bhav (lock screen and status bar)"
+          setShowBadge(false)
+          setSound(null, null)
+          enableVibration(false)
+          lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        }
+      )
+    }
+    val n = buildNotification()
+    if (Build.VERSION.SDK_INT >= 34) {
+      startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+    } else {
+      startForeground(NOTIF_ID, n)
+    }
+  }
+
+  private fun buildNotification(): Notification {
+    val value = BhavState.value(this)
+    val title = if (value != null) "Silver 99.99 · ₹ ${BhavState.format(value)}" else "Silver 99.99 · connecting…"
+    val src = BhavState.source(this)
+    val text = when {
+      value == null -> "Waiting for the live bhav"
+      src == "rest" -> "REST fallback · ${BhavState.clock(BhavState.at(this))}"
+      else -> "Live · ${BhavState.clock(BhavState.at(this))}"
+    }
+    val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
+      PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+    val stopIntent = PendingIntent.getService(
+      this, 1, Intent(this, BhavService::class.java).setAction(ACTION_STOP),
+      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
+    val notification = NotificationCompat.Builder(this, CHANNEL)
+      .setSmallIcon(R.drawable.ic_bhav)
+      .setContentTitle(title)
+      .setContentText(text)
+      .setOngoing(true)
+      .setOnlyAlertOnce(true)
+      .setSilent(true)
+      .setShowWhen(false)
+      // Show the full bhav on the lock screen (not "Contents hidden").
+      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+      .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+      .setCategory(NotificationCompat.CATEGORY_STATUS)
+      .setContentIntent(open)
+      .addAction(0, "Stop", stopIntent)
+      .build()
+    return asLiveUpdate(notification, value)
+  }
+
+  // Android 16+ "Live Updates": ask for the notification to be promoted (pinned on
+  // the lock screen / always-on display, chip in the status bar) and give the chip
+  // the bhav as its short text. Older Android shows the normal lock-screen notification.
+  private fun asLiveUpdate(n: Notification, value: Double?): Notification {
+    if (Build.VERSION.SDK_INT < 36) return n
+    return try {
+      Notification.Builder.recoverBuilder(this, n)
+        .setShortCriticalText(if (value != null) BhavState.format(value) else "…")
+        // Android 16.0 reads the flag, 16 QPR+ the "requestPromotedOngoing" extra; set both.
+        .setFlag(Notification.FLAG_PROMOTED_ONGOING, true)
+        .addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
+        .build()
+    } catch (e: Throwable) {
+      n
+    }
+  }
+
+  // Called on the main thread with every new bhav.
+  private fun publish(value: Double, source: String) {
+    if (!running) return
+    BhavState.save(this, value, source)
+    val now = System.currentTimeMillis()
+    // Redraw when the value or the source changes, else at most every 30 s (for the time shown).
+    if (value != shownValue || source != shownSource || now - shownAt > 30_000L) {
+      shownValue = value
+      shownSource = source
+      shownAt = now
+      getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification())
+      BhavWidgetProvider.refreshAll(this)
+    }
+  }
+
+  // ---- WebSocket ----
+  private fun connect() {
+    if (!running) return
+    ws = client.newWebSocket(Request.Builder().url(WS_URL).build(), object : WebSocketListener() {
+      override fun onMessage(webSocket: WebSocket, text: String) {
+        val value = try {
+          val msg = JSONObject(text)
+          val data = msg.optJSONObject("data")
+          when (msg.optString("target")) {
+            "workerPublish" -> silverAsk(data?.optJSONArray("products"))
+            "initialStore" -> silverAsk(data?.optJSONObject("liveRates")?.optJSONArray("products"))
+            else -> null
+          }
+        } catch (e: Exception) {
+          null
+        }
+        main.post {
+          if (ws !== webSocket) return@post
+          lastMessageAt = System.currentTimeMillis()
+          wsLive = true
+          stopPolling()
+          if (value != null) publish(value, "ws")
+        }
+      }
+
+      override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+        main.post { if (ws === webSocket) onStreamDown() }
+      }
+
+      override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+        main.post { if (ws === webSocket) onStreamDown() }
+      }
+    })
+  }
+
+  private fun onStreamDown() {
+    ws = null
+    wsLive = false
+    if (!running) return
+    startPolling()
+    main.postDelayed({ if (running && ws == null) connect() }, WS_RETRY_MS)
+  }
+
+  private val staleCheck = object : Runnable {
+    override fun run() {
+      if (!running) return
+      val w = ws
+      if (w != null && wsLive && System.currentTimeMillis() - lastMessageAt > WS_STALE_MS) {
+        w.cancel() // -> onFailure -> REST fallback + reconnect
+      }
+      main.postDelayed(this, 5_000L)
+    }
+  }
+
+  // ---- REST fallback ----
+  private val poll = object : Runnable {
+    override fun run() {
+      if (!running || !polling) return
+      client.newCall(Request.Builder().url(REST_URL).build()).enqueue(object : Callback {
+        override fun onFailure(call: Call, e: IOException) {}
+
+        override fun onResponse(call: Call, response: Response) {
+          val value = response.use {
+            try {
+              val body = JSONObject(it.body?.string() ?: "{}")
+              val latest = body.optJSONObject("latest") ?: body
+              silverAsk(latest.optJSONObject("rates")?.optJSONArray("products"))
+            } catch (e: Exception) {
+              null
+            }
+          }
+          main.post { if (polling && !wsLive && value != null) publish(value, "rest") }
+        }
+      })
+      main.postDelayed(this, REST_INTERVAL_MS)
+    }
+  }
+
+  private fun startPolling() {
+    if (polling || !running) return
+    polling = true
+    main.post(poll)
+  }
+
+  private fun stopPolling() {
+    polling = false
+    main.removeCallbacks(poll)
+  }
+}

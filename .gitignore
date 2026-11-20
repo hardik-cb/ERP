@@ -22,3 +22,7 @@
 .env.*
 .DS_Store
 node_modules/
+
+# Gradle build output of local native modules
+**/android/build/
+**/android/.gradle/

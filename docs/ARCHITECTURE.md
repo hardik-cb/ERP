@@ -70,3 +70,4 @@ Sale list → bottom pills: **Add Sale**, a round **+** (pop-out: Alter Party / 
 ## Android specifics
 - The APK runs **edge-to-edge**: the window is not resized when the keyboard opens. Every mobile popup must use `PopupFrame` and every form screen must wrap its ScrollView in `KeyboardScreen` (both pad by the keyboard height), or inputs near the bottom get covered.
 - Icons on mobile come from `src/components/Icon.js` (react-native-svg). Do not use emoji or arrow characters as icons — Android draws emoji as colour pictures.
+- **Live bhav in the background** (`erp-mobile/modules/bhav-live/`, local Expo module, Kotlin): foreground service + home-screen widget + boot receiver. It re-implements the feed rules of `src/liveRates.js` natively (it must run without JS) — change both together. Add a widget/notification change there, not in `android/` (generated, git-ignored).

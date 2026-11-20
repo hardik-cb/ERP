@@ -38,6 +38,7 @@ import { createId } from './src/id'
 import EditLog from './src/components/EditLog'
 import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, saveBill, updateBill } from './src/db'
 import { useTheme } from './src/theme'
+import { resumeBhavLive } from './modules/bhav-live'
 
 // billNo given: opens that bill read-only, with an Edit button.
 function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint }) {
@@ -478,6 +479,12 @@ function makeStyles(theme) {
 }
 
 export default function App() {
+  // Android: keep the live bhav running in the background (notification + home-screen
+  // widget) unless the user turned it off.
+  useEffect(() => {
+    resumeBhavLive().catch(() => {})
+  }, [])
+
   // 'list' | 'new' | 'alterParty' | 'addParty' | 'alterItem' | 'addItem' | { billNo, edit? } to view (or edit) a bill
   const [screen, setScreen] = useState('list')
   // Party picked on the Transactions screen; kept while its sub-screens are open.
