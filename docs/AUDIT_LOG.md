@@ -3098,3 +3098,18 @@ Samsung's lock-screen pill is the Now Bar, which on One UI 8 (Android 16) shows 
 Phone is a Samsung SM-A276B on Android 17 / One UI 9.0. Installed the build (update, data kept) and checked with dumpsys/logcat/screenshots: the service, the live notification (flag PROMOTED_ONGOING, Silver/Gold ask+buy) and the widget work, and the service restarts after an update. The Now Bar / lock-screen pill does not appear because Samsung only allows its partner apps there (no "Live notifications" switch for this app; each promotion request is rejected by the `POST_PROMOTED_NOTIFICATIONS` app op; per-app Now Bar keys exist only for allowlisted packages). Fixed a widget bug (started from the widget it kept saying "Stopped"), shortened the notification rows, and added an in-app check/"Turn on" button for Live Updates. Did not change any system setting on the phone; mentioned the device test flag `enable_notification_nowbar_test` as something the user may try.
 
 ---
+## 2026-11-20 — Requests 124–126
+
+**User:**
+
+> there is a logo in erp-mobile, add that image as the app icon
+>
+> change the app name to DD jewellers; also the app icon is wrapped too tightly, make the icon small
+>
+> commit and push
+
+**Agent:**
+
+Used the logo in `erp-mobile/` as the launcher icon (adaptive icon on black, logo kept in the safe zone; legacy icon; Expo assets), then shrank it after feedback (logo ~52 % of the adaptive layer) and renamed the app to "DD Jewellers". Built and installed on the phone; the APK reports label "DD Jewellers". Pointed out that the logo shows the shop name and address and the repository is public; the user chose to commit and push.
+
+---
