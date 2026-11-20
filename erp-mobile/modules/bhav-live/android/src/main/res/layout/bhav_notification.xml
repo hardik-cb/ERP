@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Collapsed notification: Silver 99.99 and Gold 99.50 - ask and buy (fits the 48dp limit). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="vertical">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+      style="@style/TextAppearance.Compat.Notification.Info"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1.1"
+      android:maxLines="1"
+      android:text="Silver 99.99"
+      android:textSize="13sp" />
+
+    <TextView
+      android:id="@+id/silver_ask"
+      style="@style/TextAppearance.Compat.Notification.Title"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:gravity="end"
+      android:maxLines="1"
+      android:text="—"
+      android:textSize="14sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/silver_buy"
+      style="@style/TextAppearance.Compat.Notification.Info"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:gravity="end"
+      android:maxLines="1"
+      android:text="—"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:layout_marginTop="2dp">
+
+    <TextView
+      style="@style/TextAppearance.Compat.Notification.Info"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1.1"
+      android:maxLines="1"
+      android:text="Gold 99.50"
+      android:textSize="13sp" />
+
+    <TextView
+      android:id="@+id/gold_ask"
+      style="@style/TextAppearance.Compat.Notification.Title"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:gravity="end"
+      android:maxLines="1"
+      android:text="—"
+      android:textSize="14sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/gold_buy"
+      style="@style/TextAppearance.Compat.Notification.Info"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:gravity="end"
+      android:maxLines="1"
+      android:text="—"
+      android:textSize="13sp" />
+  </LinearLayout>
+</LinearLayout>

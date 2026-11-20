@@ -6,6 +6,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+// One reading of the feed: ask and buy (Rs per kg) of Silver 99.99 and Gold 99.50.
+data class Rates(val silverAsk: Double?, val silverBuy: Double?, val goldAsk: Double?, val goldBuy: Double?)
+
 // What the notification and the widget show, kept in SharedPreferences so the
 // widget can draw the last known bhav even while the service is not running.
 object BhavState {
@@ -18,14 +21,24 @@ object BhavState {
 
   fun setEnabled(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("enabled", on).apply()
 
-  fun save(ctx: Context, value: Double, source: String) =
-    prefs(ctx).edit()
-      .putFloat("value", value.toFloat())
-      .putString("source", source)
-      .putLong("at", System.currentTimeMillis())
-      .apply()
+  fun save(ctx: Context, r: Rates, source: String) {
+    val e = prefs(ctx).edit()
+    fun put(key: String, v: Double?) {
+      if (v != null) e.putFloat(key, v.toFloat()) else e.remove(key)
+    }
+    put("value", r.silverAsk) // the widget's bhav
+    put("silverBuy", r.silverBuy)
+    put("goldAsk", r.goldAsk)
+    put("goldBuy", r.goldBuy)
+    e.putString("source", source).putLong("at", System.currentTimeMillis()).apply()
+  }
 
-  fun value(ctx: Context): Double? = prefs(ctx).getFloat("value", -1f).takeIf { it > 0 }?.toDouble()
+  private fun get(ctx: Context, key: String): Double? = prefs(ctx).getFloat(key, -1f).takeIf { it > 0 }?.toDouble()
+
+  // Silver 99.99 ask (the widget's bhav).
+  fun value(ctx: Context): Double? = get(ctx, "value")
+
+  fun rates(ctx: Context) = Rates(get(ctx, "value"), get(ctx, "silverBuy"), get(ctx, "goldAsk"), get(ctx, "goldBuy"))
 
   fun source(ctx: Context): String = prefs(ctx).getString("source", "") ?: ""
 

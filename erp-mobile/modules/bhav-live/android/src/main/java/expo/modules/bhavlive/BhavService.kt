@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import okhttp3.Call
@@ -55,16 +56,22 @@ class BhavService : Service() {
       BhavWidgetProvider.refreshAll(ctx)
     }
 
-    // The bhav the app uses: the "Silver 99.99" ask, or null.
-    fun silverAsk(products: JSONArray?): Double? {
+    // Ask and buy of Silver 99.99 and Gold 99.50 from the feed's products, or null
+    // when Silver 99.99 (the app's bhav) is missing.
+    fun parseRates(products: JSONArray?): Rates? {
       if (products == null) return null
-      for (i in 0 until products.length()) {
-        val p = products.optJSONObject(i) ?: continue
-        if (p.optString("name").trim().equals("silver 99.99", ignoreCase = true)) {
-          return p.optString("ask").replace(",", "").toDoubleOrNull()?.takeIf { it > 0 }
+      fun find(name: String): JSONObject? {
+        for (i in 0 until products.length()) {
+          val p = products.optJSONObject(i) ?: continue
+          if (p.optString("name").trim().equals(name, ignoreCase = true)) return p
         }
+        return null
       }
-      return null
+      fun num(p: JSONObject?, key: String) = p?.optString(key)?.replace(",", "")?.toDoubleOrNull()?.takeIf { it > 0 }
+      val silver = find("silver 99.99")
+      val gold = find("gold 99.50")
+      val r = Rates(num(silver, "ask"), num(silver, "buy"), num(gold, "ask"), num(gold, "buy"))
+      return if (r.silverAsk != null) r else null
     }
   }
 
@@ -79,7 +86,7 @@ class BhavService : Service() {
   private var lastMessageAt = 0L
   private var polling = false
   private var running = false
-  private var shownValue: Double? = null
+  private var shownRates: Rates? = null
   private var shownSource = ""
   private var shownAt = 0L
 
@@ -136,7 +143,8 @@ class BhavService : Service() {
   }
 
   private fun buildNotification(): Notification {
-    val value = BhavState.value(this)
+    val r = BhavState.rates(this)
+    val value = r.silverAsk
     val title = if (value != null) "Silver 99.99 · ₹ ${BhavState.format(value)}" else "Silver 99.99 · connecting…"
     val src = BhavState.source(this)
     val text = when {
@@ -151,49 +159,46 @@ class BhavService : Service() {
       this, 1, Intent(this, BhavService::class.java).setAction(ACTION_STOP),
       PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
-    val notification = NotificationCompat.Builder(this, CHANNEL)
+    // Small table: Silver 99.99 and Gold 99.50, Ask and Buy (expanded adds the status).
+    val small = RemoteViews(packageName, R.layout.bhav_notification).also { fill(it, r, null) }
+    val big = RemoteViews(packageName, R.layout.bhav_notification_big).also { fill(it, r, text) }
+    return NotificationCompat.Builder(this, CHANNEL)
       .setSmallIcon(R.drawable.ic_bhav)
-      .setContentTitle(title)
+      .setContentTitle(title) // used where custom views are not shown
       .setContentText(text)
+      .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+      .setCustomContentView(small)
+      .setCustomBigContentView(big)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
       .setSilent(true)
       .setShowWhen(false)
-      // Show the full bhav on the lock screen (not "Contents hidden").
+      // Show the bhav on the lock screen (not "Contents hidden").
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
       .setPriority(NotificationCompat.PRIORITY_DEFAULT)
       .setCategory(NotificationCompat.CATEGORY_STATUS)
       .setContentIntent(open)
       .addAction(0, "Stop", stopIntent)
       .build()
-    return asLiveUpdate(notification, value)
   }
 
-  // Android 16+ "Live Updates": ask for the notification to be promoted (pinned on
-  // the lock screen / always-on display, chip in the status bar) and give the chip
-  // the bhav as its short text. Older Android shows the normal lock-screen notification.
-  private fun asLiveUpdate(n: Notification, value: Double?): Notification {
-    if (Build.VERSION.SDK_INT < 36) return n
-    return try {
-      Notification.Builder.recoverBuilder(this, n)
-        .setShortCriticalText(if (value != null) BhavState.format(value) else "…")
-        // Android 16.0 reads the flag, 16 QPR+ the "requestPromotedOngoing" extra; set both.
-        .setFlag(Notification.FLAG_PROMOTED_ONGOING, true)
-        .addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
-        .build()
-    } catch (e: Throwable) {
-      n
-    }
+  private fun fill(v: RemoteViews, r: Rates, status: String?) {
+    fun f(x: Double?) = if (x != null) "₹ ${BhavState.format(x)}" else "—"
+    v.setTextViewText(R.id.silver_ask, f(r.silverAsk))
+    v.setTextViewText(R.id.silver_buy, f(r.silverBuy))
+    v.setTextViewText(R.id.gold_ask, f(r.goldAsk))
+    v.setTextViewText(R.id.gold_buy, f(r.goldBuy))
+    if (status != null) v.setTextViewText(R.id.bhav_status, status)
   }
 
   // Called on the main thread with every new bhav.
-  private fun publish(value: Double, source: String) {
+  private fun publish(r: Rates, source: String) {
     if (!running) return
-    BhavState.save(this, value, source)
+    BhavState.save(this, r, source)
     val now = System.currentTimeMillis()
-    // Redraw when the value or the source changes, else at most every 30 s (for the time shown).
-    if (value != shownValue || source != shownSource || now - shownAt > 30_000L) {
-      shownValue = value
+    // Redraw when a rate or the source changes, else at most every 30 s (for the time shown).
+    if (r != shownRates || source != shownSource || now - shownAt > 30_000L) {
+      shownRates = r
       shownSource = source
       shownAt = now
       getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification())
@@ -210,8 +215,8 @@ class BhavService : Service() {
           val msg = JSONObject(text)
           val data = msg.optJSONObject("data")
           when (msg.optString("target")) {
-            "workerPublish" -> silverAsk(data?.optJSONArray("products"))
-            "initialStore" -> silverAsk(data?.optJSONObject("liveRates")?.optJSONArray("products"))
+            "workerPublish" -> parseRates(data?.optJSONArray("products"))
+            "initialStore" -> parseRates(data?.optJSONObject("liveRates")?.optJSONArray("products"))
             else -> null
           }
         } catch (e: Exception) {
@@ -267,7 +272,7 @@ class BhavService : Service() {
             try {
               val body = JSONObject(it.body?.string() ?: "{}")
               val latest = body.optJSONObject("latest") ?: body
-              silverAsk(latest.optJSONObject("rates")?.optJSONArray("products"))
+              parseRates(latest.optJSONObject("rates")?.optJSONArray("products"))
             } catch (e: Exception) {
               null
             }

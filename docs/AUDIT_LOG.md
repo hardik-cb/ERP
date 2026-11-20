@@ -3063,3 +3063,14 @@ Asked how live it must be when the app is closed (Android lets widgets self-refr
 Implemented it on the background live-bhav notification: it now shows in full on the lock screen on all Android versions (visible-but-silent channel, public visibility), and on Android 16+ it requests promotion as a Live Update with the bhav as the status-bar chip text (`setShortCriticalText`, `FLAG_PROMOTED_ONGOING` + the newer request extra, `POST_PROMOTED_NOTIFICATIONS`). Built the APK with the widget and live-update changes; the merged manifest has the service, widget, boot receiver and permissions. Not run on the tablet (disconnected), so whether the device shows it as a Live Update depends on its Android version.
 
 ---
+## 2026-11-20 — Request 120
+
+**User:**
+
+> [image: Rates table with Gold 99.50 and Silver 99.99 buy] and in the notification you created add Gold 99.50 ask and buy as well, and can you create a small UI in the notification
+
+**Agent:**
+
+Turned the live-bhav notification into a small custom table: Silver 99.99 and Gold 99.50 with Ask and Buy (collapsed: two rows; expanded: header, larger rows and the live/fallback status). The service now reads all four values from the feed; the widget still shows only the Silver 99.99 ask. Explained the trade-off: Android 16 promotes only standard notifications to Live Updates, so the custom layout replaces the status-bar chip promotion; the notification still shows on the lock screen. Built the APK; not run on the tablet (disconnected).
+
+---

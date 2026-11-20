@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Expanded notification: header, both metals (ask and buy) and the live / fallback status. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="vertical">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal">
+
+    <TextView
+      style="@style/TextAppearance.Compat.Notification.Info"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1.1"
+      android:text="LIVE BHAV"
+      android:textSize="10sp"
+      android:textStyle="bold" />
+
+    <TextView
+      style="@style/TextAppearance.Compat.Notification.Info"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:gravity="end"
+      android:text="ASK"
+      android:textSize="10sp"
+      android:textStyle="bold" />
+
+    <TextView
+      style="@style/TextAppearance.Compat.Notification.Info"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:gravity="end"
+      android:text="BUY"
+      android:textSize="10sp"
+      android:textStyle="bold" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:layout_marginTop="4dp">
+
+    <TextView
+      style="@style/TextAppearance.Compat.Notification.Info"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1.1"
+      android:maxLines="1"
+      android:text="Silver 99.99"
+      android:textSize="14sp" />
+
+    <TextView
+      android:id="@+id/silver_ask"
+      style="@style/TextAppearance.Compat.Notification.Title"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:gravity="end"
+      android:maxLines="1"
+      android:text="—"
+      android:textSize="17sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/silver_buy"
+      style="@style/TextAppearance.Compat.Notification.Info"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:gravity="end"
+      android:maxLines="1"
+      android:text="—"
+      android:textSize="14sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:layout_marginTop="4dp">
+
+    <TextView
+      style="@style/TextAppearance.Compat.Notification.Info"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1.1"
+      android:maxLines="1"
+      android:text="Gold 99.50"
+      android:textSize="14sp" />
+
+    <TextView
+      android:id="@+id/gold_ask"
+      style="@style/TextAppearance.Compat.Notification.Title"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:gravity="end"
+      android:maxLines="1"
+      android:text="—"
+      android:textSize="17sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/gold_buy"
+      style="@style/TextAppearance.Compat.Notification.Info"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:gravity="end"
+      android:maxLines="1"
+      android:text="—"
+      android:textSize="14sp" />
+  </LinearLayout>
+
+  <TextView
+    android:id="@+id/bhav_status"
+    style="@style/TextAppearance.Compat.Notification.Info"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="6dp"
+    android:text="Connecting…"
+    android:textSize="11sp" />
+</LinearLayout>
