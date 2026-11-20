@@ -3085,3 +3085,16 @@ Turned the live-bhav notification into a small custom table: Silver 99.99 and Go
 Samsung's lock-screen pill is the Now Bar, which on One UI 8 (Android 16) shows Android's standard Live Updates; custom layouts are not promoted. Made the notification switch on Android 16+ (when Live Updates are allowed for the app) to a standard promotable notification with the Silver 99.99 bhav as the pill text and both metals' ask/buy in the expanded text; older Android keeps the small table. Noted One UI 7 only shows Samsung-allowlisted apps. Built the APK (verified the new code is in it); not run on the tablet (disconnected).
 
 ---
+## 2026-11-20 — Requests 122–123
+
+**User:**
+
+> device connected, check compatibility
+>
+> I clicked it btw, I still can't see the Now Bar?
+
+**Agent:**
+
+Phone is a Samsung SM-A276B on Android 17 / One UI 9.0. Installed the build (update, data kept) and checked with dumpsys/logcat/screenshots: the service, the live notification (flag PROMOTED_ONGOING, Silver/Gold ask+buy) and the widget work, and the service restarts after an update. The Now Bar / lock-screen pill does not appear because Samsung only allows its partner apps there (no "Live notifications" switch for this app; each promotion request is rejected by the `POST_PROMOTED_NOTIFICATIONS` app op; per-app Now Bar keys exist only for allowlisted packages). Fixed a widget bug (started from the widget it kept saying "Stopped"), shortened the notification rows, and added an in-app check/"Turn on" button for Live Updates. Did not change any system setting on the phone; mentioned the device test flag `enable_notification_nowbar_test` as something the user may try.
+
+---

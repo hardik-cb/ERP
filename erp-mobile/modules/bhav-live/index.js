@@ -27,6 +27,16 @@ export function stopBhavLive() {
   if (Native) Native.stop()
 }
 
+// Android 16+: true / false = Live Updates (lock-screen pill) allowed or not for the app;
+// null = not available on this device.
+export function liveUpdateAllowed() {
+  return Native ? Native.liveUpdateAllowed() : null
+}
+
+export function openLiveUpdateSettings() {
+  if (Native) Native.openLiveUpdateSettings()
+}
+
 export function isBhavLiveEnabled() {
   return Native ? Native.isEnabled() : false
 }

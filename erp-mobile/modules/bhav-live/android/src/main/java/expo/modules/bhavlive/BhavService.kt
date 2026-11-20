@@ -98,6 +98,8 @@ class BhavService : Service() {
       stopSelf()
       return START_NOT_STICKY
     }
+    // Started from the widget or after a reboot: it is on again (the widget shows "Live").
+    BhavState.setEnabled(this, true)
     startInForeground()
     if (!running) {
       running = true
@@ -197,12 +199,14 @@ class BhavService : Service() {
   private fun liveUpdate(r: Rates, status: String, open: PendingIntent?, stop: PendingIntent): Notification {
     fun f(x: Double?) = if (x != null) "₹ ${BhavState.format(x)}" else "—"
     val title = "Silver ${f(r.silverAsk)} · Gold ${f(r.goldAsk)}"
-    val lines = "Silver 99.99   Ask ${f(r.silverAsk)}   Buy ${f(r.silverBuy)}\n" +
-      "Gold 99.50   Ask ${f(r.goldAsk)}   Buy ${f(r.goldBuy)}\n" + status
+    // Short rows (no ₹, the title has it) so each metal stays on one line on a phone.
+    fun n(x: Double?) = if (x != null) BhavState.format(x) else "—"
+    val lines = "Silver  Ask ${n(r.silverAsk)} · Buy ${n(r.silverBuy)}\n" +
+      "Gold     Ask ${n(r.goldAsk)} · Buy ${n(r.goldBuy)}\n" + status
     val b = Notification.Builder(this, CHANNEL)
       .setSmallIcon(R.drawable.ic_bhav)
       .setContentTitle(title)
-      .setContentText("Buy: Silver ${f(r.silverBuy)} · Gold ${f(r.goldBuy)} · $status")
+      .setContentText("Buy  Silver ${n(r.silverBuy)} · Gold ${n(r.goldBuy)}")
       .setStyle(Notification.BigTextStyle().bigText(lines))
       .setOngoing(true)
       .setOnlyAlertOnce(true)

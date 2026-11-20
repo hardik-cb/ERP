@@ -3,7 +3,15 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-nat
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { LIVE_WS_URL, subscribeLiveRates } from '../liveRates'
 import { useTheme } from '../theme'
-import { bhavLiveAvailable, isBhavLiveEnabled, startBhavLive, stopBhavLive } from '../../modules/bhav-live'
+import { AppState } from 'react-native'
+import {
+  bhavLiveAvailable,
+  isBhavLiveEnabled,
+  liveUpdateAllowed,
+  openLiveUpdateSettings,
+  startBhavLive,
+  stopBhavLive,
+} from '../../modules/bhav-live'
 
 // Temporary test page for the live bhav feed: shows everything the feed returns,
 // which transport delivered it (WebSocket, or REST fallback), and lets you force
@@ -70,6 +78,12 @@ export default function LiveBhav({ onBack }) {
   const [showRaw, setShowRaw] = useState(false)
   // Background live bhav (permanent notification + home-screen widget).
   const [background, setBackground] = useState(() => isBhavLiveEnabled())
+  // Lock-screen pill (Android 16+ Live Updates): re-checked when returning from Settings.
+  const [pillAllowed, setPillAllowed] = useState(() => liveUpdateAllowed())
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && setPillAllowed(liveUpdateAllowed()))
+    return () => sub.remove()
+  }, [])
   const toggleBackground = async (on) => {
     setBackground(on)
     if (on) await startBhavLive()
@@ -106,6 +120,18 @@ export default function LiveBhav({ onBack }) {
             <View style={styles.statusRow}>
               <Switch value={background} onValueChange={toggleBackground} />
               <Text style={styles.meta}>Live bhav in background (notification + home-screen widget)</Text>
+            </View>
+          )}
+          {bhavLiveAvailable && pillAllowed !== null && (
+            <View style={styles.statusRow}>
+              <Text style={[styles.meta, { flex: 1 }]}>
+                Lock-screen pill (Live notification): {pillAllowed ? 'on' : 'off — turn it on in Settings'}
+              </Text>
+              {!pillAllowed && (
+                <Pressable style={styles.rawBtn} onPress={openLiveUpdateSettings}>
+                  <Text style={styles.rawBtnText}>Turn on</Text>
+                </Pressable>
+              )}
             </View>
           )}
         </View>
