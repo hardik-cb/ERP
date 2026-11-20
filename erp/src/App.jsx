@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import TopBar from './components/TopBar'
 import ConfirmHost, { askConfirm } from './components/ConfirmHost'
+import LiveBhav from './components/LiveBhav'
 import Transactions from './components/Transactions'
 import TransactionForm from './components/TransactionForm'
 import Statement from './components/Statement'
@@ -383,6 +384,9 @@ function Screens() {
       />
     )
   }
+  if (screen === 'liveBhav') {
+    return <LiveBhav onBack={() => setScreen('list')} />
+  }
   if (screen === 'alterParty') {
     return (
       <AlterParty
@@ -421,6 +425,7 @@ function Screens() {
         onPaymentIn={() => setScreen({ txn: 'in', party: null })}
         onPaymentOut={() => setScreen({ txn: 'out', party: null })}
         onAlterParty={() => setScreen('alterParty')}
+        onLiveBhav={() => setScreen('liveBhav')}
         onAlterItem={() => setScreen('alterItem')}
         onAdd={() => setScreen('new')}
         onOpen={(billNo) => setScreen({ billNo })}

@@ -3017,3 +3017,14 @@ Added Payment In and Payment Out to the + pop-out (above Alter Party / Alter Ite
 Found the cause: the APK runs edge-to-edge, so Android does not resize the screen for the keyboard, and the forms only adjusted on iOS. Added `PopupFrame` (all popups: keyboard-avoiding, scrollable card) and `KeyboardScreen` (all form screens), and made the sale form pad on Android too. Replaced every emoji/arrow glyph with SVG line icons (`Icon.js`, react-native-svg — new native dependency) matching the web icons. Compiled and built a new APK; not run on the tablet (none connected), so the keyboard behaviour still needs checking on the device.
 
 ---
+## 2026-11-20 — Request 115
+
+**User:**
+
+> I want to add the bhav live functionality — can you add a temp page with all data returning, use the ws connection and a fallback to REST (API proxy: REST /api/latest, WebSocket ws://…/ws/stream)
+
+**Agent:**
+
+Inspected both endpoints: the WebSocket works over `wss://` only (the given `ws://` is refused) and sends `initialStore`, then `workerPublish` (~1/s) and `workerPublishCoin`; REST returns `{latest: {rates, coins, timestamp}}` without CORS headers. Wrote a shared client (`liveRates.js`) — WebSocket first, REST polling every 5 s whenever the stream is down or silent, automatic reconnect — plus a dev-server proxy `/api/live-latest` for the web, and a "Live Bhav (test)" page in the + menu (web + mobile) with status, all tables and the raw JSON. Tested on web: live over WebSocket; with the test switch it fell back to REST within ~1 s and kept updating, then returned to WebSocket. Mobile compiles; APK not built (user asked to run only web). The user's Homebrew `node` (26) broke during the session (simdjson was upgraded by a `node@22` install at 18:50); the web server was started with `node@22` as a workaround (`erp-dev-node22` in `.claude/launch.json`).
+
+---

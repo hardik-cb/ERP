@@ -1293,3 +1293,26 @@
   .txn-date { min-width: 0; }
   .txn-date input { min-width: 0; width: 100%; font-size: 13px; padding: 8px 6px; }
 }
+
+/* Live bhav test page */
+.live-page { width: 100%; max-width: 1000px; margin: 0 auto; padding: 14px 14px 60px; display: flex; flex-direction: column; gap: 16px; }
+.live-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--card-bg); color: var(--ink); }
+.live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-soft); }
+.live-ok { background: #1d9b6c; box-shadow: 0 0 0 4px rgba(29, 155, 108, 0.2); }
+.live-fallback { background: #d98a12; }
+.live-offline { background: #e2685f; }
+.live-meta { font-size: 13px; color: var(--ink-soft); }
+.live-error { font-size: 12px; color: var(--danger, #e2685f); }
+.live-toggle { margin-left: auto; font-size: 13px; color: var(--ink-soft); display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.live-section { display: flex; flex-direction: column; gap: 8px; }
+.live-section-title { font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--ink-soft); }
+.live-section-title small { font-weight: 400; }
+.live-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+.live-table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--ink); }
+.live-table th { text-align: right; padding: 8px 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--ink-soft); background: var(--card-bg); border-bottom: 1px solid var(--border); white-space: nowrap; }
+.live-table td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.live-table th:first-child, .live-table td.live-name { text-align: left; }
+.live-up { color: #1d9b6c; }
+.live-down { color: #e2685f; }
+.live-raw-btn { align-self: flex-start; flex: none; padding: 8px 14px; }
+.live-raw { margin: 0; max-height: 420px; overflow: auto; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card-bg); color: var(--ink); font-size: 12px; }

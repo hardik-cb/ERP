@@ -39,7 +39,7 @@ const rs = (n) => `₹ ${Math.round(n)}`
 const withMetal = (text, g) =>
   g > 0 ? `${text} + ${Math.round(g)}g` : g < 0 ? `${text} − ${Math.round(-g)}g` : text
 
-export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPaymentOut, onAlterParty, onAlterItem, onPrint, onTransactions }) {
+export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPaymentOut, onAlterParty, onAlterItem, onLiveBhav, onPrint, onTransactions }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [bills, setBills] = useState([])
@@ -245,6 +245,9 @@ export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPayment
           </Pressable>
           <Pressable style={styles.plusMenuItem} onPress={() => pick(onAlterItem)}>
             <Text style={styles.fabSecondaryText}>Alter Items</Text>
+          </Pressable>
+          <Pressable style={styles.plusMenuItem} onPress={() => pick(onLiveBhav)}>
+            <Text style={styles.fabSecondaryText}>Live Bhav (test)</Text>
           </Pressable>
         </Animated.View>
       )}

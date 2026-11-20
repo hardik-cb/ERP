@@ -14,6 +14,7 @@ import {
 } from 'react-native'
 import TopBar from './src/components/TopBar'
 import SaleList from './src/components/SaleList'
+import LiveBhav from './src/components/LiveBhav'
 import Transactions from './src/components/Transactions'
 import TransactionForm from './src/components/TransactionForm'
 import Statement from './src/components/Statement'
@@ -517,6 +518,7 @@ export default function App() {
         onPaymentIn={() => setScreen({ txn: 'in', party: null })}
         onPaymentOut={() => setScreen({ txn: 'out', party: null })}
         onAlterParty={() => setScreen('alterParty')}
+        onLiveBhav={() => setScreen('liveBhav')}
         onAlterItem={() => setScreen('alterItem')}
         onPrint={(billNo) => setScreen({ estimate: billNo })}
         onTransactions={() => setScreen('transactions')}
@@ -555,6 +557,9 @@ export default function App() {
   }
   if (screen.estimate) {
     return <Estimate billNo={screen.estimate} onBack={() => setScreen(screen.back || 'list')} />
+  }
+  if (screen === 'liveBhav') {
+    return <LiveBhav onBack={() => setScreen('list')} />
   }
   if (screen === 'alterParty') {
     return (

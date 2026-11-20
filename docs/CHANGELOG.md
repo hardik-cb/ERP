@@ -92,5 +92,11 @@ Feature: a Transaction In/Out can settle metal the way a sale does — metal row
 - **Icons (M only):** emoji / arrow glyphs (🖨 📦 🔍 ↗ ⋮ ← × ⌄) replaced by line icons drawn with **react-native-svg** (new dependency, native → needs a rebuilt APK) in `Icon.js`, same shapes as the web app's SVG icons.
 - Note: `erp-mobile/node_modules` had disappeared between sessions; restored with `npm ci` from the lockfile.
 
+## 2026-11-20 — Live bhav feed (test page)
+- New shared client `src/liveRates.js` (identical W/M): `subscribeLiveRates(onChange, { wsUrl, restUrl })` connects to the WebSocket stream `wss://scapedws-production.up.railway.app/ws/stream` (the `ws://` address is refused) and handles its messages `initialStore` (full snapshot: liveRates, workerPublishCoin, contact/reference details, lastUpdate), `workerPublish` (rates: products + refProduct, ~1/s) and `workerPublishCoin` (coins). **Fallback:** REST `GET /api/latest` polled every 5 s while the stream is not connected, errors, closes or is silent for 20 s, and for the first 5 s if no stream data has arrived; the stream is retried every 15 s and polling stops as soon as it delivers again.
+- The provider sends no CORS headers, so the web app's REST fallback goes through the dev server: `GET /api/live-latest` in `erp/server/api.js` (server-side fetch). The tablet calls the REST URL directly.
+- **Live Bhav (test)** page from the + menu (W `LiveBhav.jsx`, M `LiveBhav.js`): status (Live · WebSocket / REST fallback / Connecting / Offline), feed and received time, update count, last error, a *Test REST fallback* switch (points the stream at a refused address), tables of Rates (buy/sell/bid/ask/high/low/diff/time), Reference market (gold, silver, next, XAUUSD, XAGUSD, INR spot…) and Coins, and the raw JSON of everything returned. Not yet wired into the Pase/Metal bhav (still `LIVE_METAL_RATE`).
+- Mobile page compiles; the APK was not rebuilt this time.
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

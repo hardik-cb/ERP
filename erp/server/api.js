@@ -92,6 +92,15 @@ export function apiPlugin() {
         await deleteBill(Number(billMatch[1]))
         return send(res, 200, { billNo: Number(billMatch[1]) })
       }
+      // Live bhav REST fallback: the provider sends no CORS headers, so the browser
+      // asks the dev server, which fetches it.
+      if (req.method === 'GET' && url.pathname === '/api/live-latest') {
+        const upstream = await fetch('https://scapedws-production.up.railway.app/api/latest', { signal: AbortSignal.timeout(10000) })
+        res.statusCode = upstream.status
+        res.setHeader('Content-Type', 'application/json')
+        res.setHeader('Cache-Control', 'no-store')
+        return res.end(await upstream.text())
+      }
       if (req.method === 'GET' && url.pathname === '/api/statement') {
         const q = url.searchParams
         return send(
