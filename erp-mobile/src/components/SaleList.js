@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Animated, FlatList, Modal, Pressable, StatusBar, StyleSheet, Text, TextInput, View, Platform } from 'react-native'
+import Icon from './Icon'
 import { deleteBill, getBills } from '../db'
 import { shareEstimate } from '../estimate'
 import { useTheme } from '../theme'
@@ -38,7 +39,7 @@ const rs = (n) => `₹ ${Math.round(n)}`
 const withMetal = (text, g) =>
   g > 0 ? `${text} + ${Math.round(g)}g` : g < 0 ? `${text} − ${Math.round(-g)}g` : text
 
-export default function SaleList({ onAdd, onOpen, onEdit, onAlterParty, onAlterItem, onPrint, onTransactions }) {
+export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPaymentOut, onAlterParty, onAlterItem, onPrint, onTransactions }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [bills, setBills] = useState([])
@@ -113,7 +114,7 @@ export default function SaleList({ onAdd, onOpen, onEdit, onAlterParty, onAlterI
   return (
     <View style={styles.root}>
       <View style={styles.header}>
-        <Text style={styles.headerIcon}>←</Text>
+        <Icon name="back" size={22} color={theme.ink} />
         {searching ? (
           <TextInput
             style={styles.searchInput}
@@ -133,7 +134,7 @@ export default function SaleList({ onAdd, onOpen, onEdit, onAlterParty, onAlterI
             setQuery('')
           }}
         >
-          <Text style={styles.headerIcon}>🔍</Text>
+          <Icon name="search" size={18} color={theme.ink} />
         </Pressable>
       </View>
 
@@ -179,13 +180,13 @@ export default function SaleList({ onAdd, onOpen, onEdit, onAlterParty, onAlterI
                 </View>
                 <View style={styles.actions}>
                   <Pressable hitSlop={12} onPress={() => onPrint(b.billNo)}>
-                    <Text style={styles.action}>🖨</Text>
+                    <Icon name="print" size={20} color={theme.ink} />
                   </Pressable>
                   <Pressable hitSlop={12} onPress={() => share(b.billNo)}>
-                    <Text style={styles.action}>↗</Text>
+                    <Icon name="share" size={20} color={theme.ink} />
                   </Pressable>
                   <Pressable hitSlop={12} onPress={() => setMenuBill(b)}>
-                    <Text style={styles.action}>⋮</Text>
+                    <Icon name="more" size={20} color={theme.ink} />
                   </Pressable>
                 </View>
               </View>
@@ -233,6 +234,12 @@ export default function SaleList({ onAdd, onOpen, onEdit, onAlterParty, onAlterI
             },
           ]}
         >
+          <Pressable style={styles.plusMenuItem} onPress={() => pick(onPaymentIn)}>
+            <Text style={styles.fabSecondaryText}>Payment In</Text>
+          </Pressable>
+          <Pressable style={styles.plusMenuItem} onPress={() => pick(onPaymentOut)}>
+            <Text style={styles.fabSecondaryText}>Payment Out</Text>
+          </Pressable>
           <Pressable style={styles.plusMenuItem} onPress={() => pick(onAlterParty)}>
             <Text style={styles.fabSecondaryText}>Alter Party</Text>
           </Pressable>

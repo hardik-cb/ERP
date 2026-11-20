@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import Icon from './Icon'
+import PopupFrame from './PopupFrame'
 import { labourRowCharge } from '../calc'
 import { createId } from '../id'
 import { useTheme } from '../theme'
@@ -21,10 +23,7 @@ export default function LabourPopup({ visible, initial, netWt, onSave, onClose }
   const total = rows.reduce((sum, row) => sum + labourRowCharge(row, netWt), 0)
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.card} onPress={() => {}}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+    <PopupFrame visible={visible} onClose={onClose} maxWidth={340} contentStyle={{ gap: 10 }}>
             <Text style={styles.header}>LABOUR CHARGE</Text>
 
             <View style={styles.tableRow}>
@@ -61,7 +60,7 @@ export default function LabourPopup({ visible, initial, netWt, onSave, onClose }
                 )}
                 <Text style={[styles.cellText, styles.colAmt]}>Rs{round(labourRowCharge(row, netWt))}</Text>
                 <Pressable style={styles.colRemove} onPress={() => removeRow(row.id)} hitSlop={8}>
-                  <Text style={styles.removeText}>×</Text>
+                  <Icon name="close" size={16} color={theme.inkSoft} />
                 </Pressable>
               </View>
             ))}
@@ -86,32 +85,12 @@ export default function LabourPopup({ visible, initial, netWt, onSave, onClose }
                 <Text style={styles.primaryBtnText}>SAVE</Text>
               </Pressable>
             </View>
-          </ScrollView>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </PopupFrame>
   )
 }
 
 function makeStyles(theme) {
   return StyleSheet.create({
-    backdrop: {
-      flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.4)',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 20,
-    },
-    card: {
-      width: '100%',
-      maxWidth: 340,
-      backgroundColor: theme.cardBg,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 16,
-      maxHeight: '88%',
-    },
-    content: { padding: 16, gap: 10 },
     tableRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     headText: { fontSize: 11, fontWeight: '700', color: theme.inkSoft, textTransform: 'uppercase' },
     colRate: { flex: 1.3 },

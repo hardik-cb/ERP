@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import KeyboardScreen from './KeyboardScreen'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { addParty } from '../db'
 import { useTheme } from '../theme'
@@ -36,6 +37,7 @@ export default function AddParty({ onBack, onDone }) {
   return (
     <View style={styles.root}>
       <PageHeader title="Add Party" onBack={onBack} />
+      <KeyboardScreen>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Field styles={styles} theme={theme} label="Name" value={name} onChangeText={setName} autoFocus />
         <Field styles={styles} theme={theme} label="Description" value={description} onChangeText={setDescription} />
@@ -47,6 +49,7 @@ export default function AddParty({ onBack, onDone }) {
           <Text style={styles.saveText}>{saving ? 'SAVING…' : 'SAVE'}</Text>
         </Pressable>
       </ScrollView>
+      </KeyboardScreen>
     </View>
   )
 }

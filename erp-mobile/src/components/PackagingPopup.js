@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import Icon from './Icon'
+import PopupFrame from './PopupFrame'
 import { createId } from '../id'
 import { useTheme } from '../theme'
 
@@ -16,9 +18,7 @@ export default function PackagingPopup({ visible, initial, onSave, onClose }) {
   const totalWt = rows.reduce((sum, row) => sum + (Number(row.wtG) || 0) * (Number(row.qnt) || 0), 0)
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.card} onPress={() => {}}>
+    <PopupFrame visible={visible} onClose={onClose} maxWidth={340} contentStyle={{ gap: 8 }}>
           <Text style={styles.header}>ADD PACKAGING</Text>
 
           <View style={styles.tableHead}>
@@ -46,7 +46,7 @@ export default function PackagingPopup({ visible, initial, onSave, onClose }) {
                 {(Number(row.wtG) || 0) * (Number(row.qnt) || 0)}g
               </Text>
               <Pressable style={styles.colRemove} onPress={() => removeRow(row.id)} hitSlop={8}>
-                <Text style={styles.removeText}>×</Text>
+                <Icon name="close" size={16} color={theme.inkSoft} />
               </Pressable>
             </View>
           ))}
@@ -71,31 +71,12 @@ export default function PackagingPopup({ visible, initial, onSave, onClose }) {
               <Text style={styles.primaryBtnText}>SAVE</Text>
             </Pressable>
           </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </PopupFrame>
   )
 }
 
 function makeStyles(theme) {
   return StyleSheet.create({
-    backdrop: {
-      flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.4)',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 20,
-    },
-    card: {
-      width: '100%',
-      maxWidth: 340,
-      backgroundColor: theme.cardBg,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 16,
-      padding: 16,
-      gap: 8,
-    },
     header: {
       fontWeight: '700',
       fontSize: 14,

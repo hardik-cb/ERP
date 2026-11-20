@@ -37,7 +37,7 @@ const Icon = ({ children }) => (
   </svg>
 )
 
-export default function SaleList({ onAdd, onOpen, onEdit, onAlterParty, onAlterItem, onPrint, onTransactions }) {
+export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPaymentOut, onAlterParty, onAlterItem, onPrint, onTransactions }) {
   const [bills, setBills] = useState([])
   const [loaded, setLoaded] = useState(false)
   const [searching, setSearching] = useState(false)
@@ -188,6 +188,12 @@ export default function SaleList({ onAdd, onOpen, onEdit, onAlterParty, onAlterI
         <div className="fab-speed">
           {plusOpen && (
             <div className="fab-menu">
+              <button type="button" className="salelist-fab salelist-fab-secondary" onClick={onPaymentIn}>
+                Payment In
+              </button>
+              <button type="button" className="salelist-fab salelist-fab-secondary" onClick={onPaymentOut}>
+                Payment Out
+              </button>
               <button type="button" className="salelist-fab salelist-fab-secondary" onClick={onAlterParty}>
                 Alter Party
               </button>

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import KeyboardScreen from './KeyboardScreen'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import EditLog from './EditLog'
 import TxnMetalPopup from './TxnMetalPopup'
+import PartySearch from './PartySearch'
 import { addTransaction, deleteTransaction, getPartyDues, getTransaction, getTransactionLog, updateTransaction } from '../db'
 import { transactionEffect } from '../calc'
 import { LIVE_METAL_RATE } from '../data'
@@ -26,7 +28,11 @@ function metalSummary(m, direction) {
 // direction 'in': the party pays or hands over, so their balance is deducted.
 // direction 'out': the shop pays or hands over, so it is added to their balance.
 // With txnId it opens that saved transaction read-only, with Edit and Delete.
-export default function TransactionForm({ direction, party, txnId, onBack, onDone }) {
+export default function TransactionForm({ direction, party: fixedParty, txnId, onBack, onDone }) {
+  // Opened from a party's transactions the party is fixed; opened as Payment In/Out
+  // (fixedParty null) it is picked here.
+  const [picked, setPicked] = useState(null)
+  const party = fixedParty || picked
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [mode, setMode] = useState(txnId ? 'view' : 'new') // new | view | edit
@@ -46,8 +52,9 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
   const [dues, setDues] = useState(null)
   const [saved, setSaved] = useState({ cash: 0, metal: 0 }) // effect of the saved version, when editing
   useEffect(() => {
+    if (!party) return setDues(null)
     getPartyDues(party.id).then(setDues).catch(() => {})
-  }, [party.id])
+  }, [party?.id])
   const fx = transactionEffect({ direction, cash, rows: metal.rows, katnaWt: metal.katnaOn ? metal.katnaWt : 0, rate: metal.rate })
   const after =
     dues && !readOnly && (fx.cashPaid || fx.fine || fx.katna)
@@ -85,6 +92,7 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
   })
 
   const save = async () => {
+    if (!party) return setError('Select a party first.')
     if (!isNumber(cash)) return setError('Enter positive numbers only.')
     const fx = transactionEffect({ direction, cash, rows: metal.rows, katnaWt: metal.katnaOn ? metal.katnaWt : 0, rate: metal.rate })
     if (!fx.cashPaid && !fx.fine && !fx.katna) return setError('Enter a cash or metal amount.')
@@ -140,14 +148,19 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
 
   return (
     <View style={styles.root}>
-      <PageHeader title={title} onBack={onBack} />
+      <PageHeader title={fixedParty || txnId ? title : isIn ? 'Payment In' : 'Payment Out'} onBack={onBack} />
       {loading ? (
         <Text style={styles.loading}>Loading…</Text>
       ) : (
+        <KeyboardScreen>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <View style={styles.field}>
             <Text style={styles.label}>Party name</Text>
-            <TextInput style={[styles.input, styles.readonly]} value={party.name} editable={false} />
+            {fixedParty ? (
+              <TextInput style={[styles.input, styles.readonly]} value={fixedParty.name} editable={false} />
+            ) : (
+              <PartySearch value={picked?.name || ''} onSelect={setPicked} onEdit={() => setPicked(null)} />
+            )}
           </View>
           <View style={styles.dues}>
             <View style={styles.due}>
@@ -217,6 +230,7 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
 
           {mode === 'view' && <EditLog entries={editLog} />}
         </ScrollView>
+        </KeyboardScreen>
       )}
 
       {popup && <TxnMetalPopup direction={direction} initial={metal} onSave={setMetal} onClose={() => setPopup(false)} />}

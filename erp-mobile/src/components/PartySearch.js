@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import Icon from './Icon'
 import { createParty, getParties } from '../db'
 import { Alert } from 'react-native'
 import { useTheme } from '../theme'
@@ -57,7 +58,7 @@ export default function PartySearch({ value, onSelect, onEdit, readOnly }) {
             if (t !== value) onEdit?.()
           }}
         />
-        <Text style={styles.searchIcon}>🔍</Text>
+        <Icon name="search" size={18} color={theme.inkSoft} />
       </View>
 
       {open && (

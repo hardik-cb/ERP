@@ -84,5 +84,13 @@ Feature: a Transaction In/Out can settle metal the way a sale does — metal row
 - Estimate: Labour column lists every charge ("10/pc, 1,000/kg"); Pc column is the sum of the per-piece quantities. (W `EstimateSheet.jsx`, M `estimate.js`)
 - Phone-width layout: the bottom pills (Sale list and Transactions: Transaction In / Out / Add Sale) share the width and wrap long labels instead of running off both edges (W `App.css` media query ≤ 600 px; M `Transactions.js` pills `flex: 1`). Transactions date fields shrink so the print button stays on their row.
 
+## 2026-11-20 — Payment In / Payment Out in the + menu
+- The round **+** on the Sale list now pops out **Payment In** and **Payment Out** above Alter Party / Alter Items. They open the Transaction In/Out form without a party: the party is picked there with the usual party search (with `+ Add`), then cash / metal (popup) as before. Current cash/metal and the after-preview appear once a party is picked; saving without a party shows "Select a party first." Saved entries are ordinary Transaction In/Out (`txn_in` / `txn_out`) and show up in the Transactions list. Back/Save return to the Sale list. (W `SaleList.jsx`, `TransactionForm.jsx`, `App.jsx`; M `SaleList.js`, `TransactionForm.js`, `App.js`)
+
+## 2026-11-20 — Android: keyboard never covers inputs; SVG icons instead of emoji
+- **Keyboard (M only):** the app runs edge-to-edge (`edgeToEdgeEnabled=true`), where Android does not resize the screen for the keyboard, so popups and the bottom of forms were hidden behind it. New `PopupFrame` (Modal + `KeyboardAvoidingView` padding + scrollable card, used by the Packaging, Labour, Pase, Metal and transaction-metal popups) and `KeyboardScreen` (wraps the ScrollView of Add Party, Add Items, Party / Item detail and Transaction In/Out forms); the sale form's `KeyboardAvoidingView` now pads on Android too (it was iOS-only).
+- **Icons (M only):** emoji / arrow glyphs (🖨 📦 🔍 ↗ ⋮ ← × ⌄) replaced by line icons drawn with **react-native-svg** (new dependency, native → needs a rebuilt APK) in `Icon.js`, same shapes as the web app's SVG icons.
+- Note: `erp-mobile/node_modules` had disappeared between sessions; restored with `npm ci` from the lockfile.
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

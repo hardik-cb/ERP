@@ -65,3 +65,7 @@ Sale list → bottom pills: **Add Sale**, a round **+** (pop-out: Alter Party / 
 - Compile check without a device: `cd erp-mobile && npx expo export --platform android --output-dir <tmp>`.
 - **Keep the user's data on updates:** the APK is signed with `erp-mobile/android/app/debug.keystore`. An update only installs over the old app (keeping its SQLite data) if the **same key** signs it. `android/` is generated (git-ignored): do **not** run `expo prebuild --clean` or delete `debug.keystore`; **back the keystore up outside git**. Keep `applicationId com.hardikverma.erpmobile`. Migrations must stay additive.
 - Testing used throwaway rows named `ZZ …` in the web DB, deleted afterwards with `sqlite3`; never touch the user's real parties/bills. Web UI was driven in the browser pane; mobile is compile-checked, and verified on the tablet by the user.
+
+## Android specifics
+- The APK runs **edge-to-edge**: the window is not resized when the keyboard opens. Every mobile popup must use `PopupFrame` and every form screen must wrap its ScrollView in `KeyboardScreen` (both pad by the keyboard height), or inputs near the bottom get covered.
+- Icons on mobile come from `src/components/Icon.js` (react-native-svg). Do not use emoji or arrow characters as icons — Android draws emoji as colour pictures.

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import Icon from './Icon'
 import { itemTotals, labourRows, labourRowText } from '../calc'
 import { useTheme } from '../theme'
 
@@ -35,7 +36,7 @@ export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPac
           <View style={styles.removeSpacer} />
         ) : (
           <Pressable onPress={onRemove} hitSlop={8}>
-            <Text style={styles.removeText}>×</Text>
+            <Icon name="close" size={16} color={theme.inkSoft} />
           </Pressable>
         )}
       </View>
@@ -43,9 +44,11 @@ export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPac
       <View style={styles.subRow}>
         <View style={styles.actionsLeft}>
           <Pressable style={styles.packBtn} onPress={onOpenPackaging} disabled={readOnly}>
-            <Text style={styles.packBtnText}>
-              {totals.packWt > 0 ? `${round(totals.packWt)}g` : '📦'}
-            </Text>
+            {totals.packWt > 0 ? (
+              <Text style={styles.packBtnText}>{`${round(totals.packWt)}g`}</Text>
+            ) : (
+              <Icon name="package" size={18} color={theme.ink} />
+            )}
           </Pressable>
           <Pressable style={styles.labourBtn} onPress={onOpenLabour} disabled={readOnly}>
             <Text style={styles.labourBtnText}>

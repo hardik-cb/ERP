@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import PageHeader from './PageHeader'
 import EditLog from './EditLog'
 import TxnMetalPopup from './TxnMetalPopup'
+import PartySearch from './PartySearch'
 import { askConfirm } from './ConfirmHost'
 import { addTransaction, deleteTransaction, getPartyDues, getTransaction, getTransactionLog, updateTransaction } from '../api'
 import { transactionEffect } from '../calc'
@@ -26,7 +27,11 @@ function metalSummary(m, direction) {
 // direction 'out': the shop pays or hands over, so it is added to their balance.
 // Metal is entered in a popup (weight x tunch rows and/or Bhav katna).
 // With txnId it opens that saved transaction read-only, with Edit and Delete.
-export default function TransactionForm({ direction, party, txnId, onBack, onDone }) {
+export default function TransactionForm({ direction, party: fixedParty, txnId, onBack, onDone }) {
+  // Opened from a party's transactions the party is fixed; opened as Payment In/Out
+  // (fixedParty null) it is picked here.
+  const [picked, setPicked] = useState(null)
+  const party = fixedParty || picked
   const [mode, setMode] = useState(txnId ? 'view' : 'new') // new | view | edit
   const [loading, setLoading] = useState(Boolean(txnId))
   const [cash, setCash] = useState('')
@@ -43,8 +48,9 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
   const [dues, setDues] = useState(null)
   const [saved, setSaved] = useState({ cash: 0, metal: 0 }) // effect of the saved version, when editing
   useEffect(() => {
+    if (!party) return setDues(null)
     getPartyDues(party.id).then(setDues).catch(() => {})
-  }, [party.id])
+  }, [party?.id])
   const fx = transactionEffect({ direction, cash, rows: metal.rows, katnaWt: metal.katnaOn ? metal.katnaWt : 0, rate: metal.rate })
   const after =
     dues && !readOnly && (fx.cashPaid || fx.fine || fx.katna)
@@ -82,6 +88,7 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
   })
 
   const save = async () => {
+    if (!party) return setError('Select a party first.')
     if (!isNumber(cash)) return setError('Enter positive numbers only.')
     const fx = transactionEffect({ direction, cash, rows: metal.rows, katnaWt: metal.katnaOn ? metal.katnaWt : 0, rate: metal.rate })
     if (!fx.cashPaid && !fx.fine && !fx.katna) return setError('Enter a cash or metal amount.')
@@ -131,12 +138,19 @@ export default function TransactionForm({ direction, party, txnId, onBack, onDon
 
   return (
     <div className="salelist">
-      <PageHeader title={isIn ? 'Transaction In' : 'Transaction Out'} onBack={onBack} />
+      <PageHeader
+        title={fixedParty || txnId ? (isIn ? 'Transaction In' : 'Transaction Out') : isIn ? 'Payment In' : 'Payment Out'}
+        onBack={onBack}
+      />
       <div className="formpage">
-        <label className="form-field">
+        <div className="form-field">
           <span>Party name</span>
-          <input value={party.name} readOnly />
-        </label>
+          {fixedParty ? (
+            <input value={fixedParty.name} readOnly />
+          ) : (
+            <PartySearch value={picked?.name || ''} onSelect={setPicked} onEdit={() => setPicked(null)} />
+          )}
+        </div>
         <div className="txn-totals txn-form-dues">
           <div className="txn-total">
             <span>Current cash</span>

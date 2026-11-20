@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import KeyboardScreen from './KeyboardScreen'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { deleteItem, updateItem } from '../db'
 import { useTheme } from '../theme'
@@ -76,6 +77,7 @@ export default function ItemDetail({ item, onBack, onDone }) {
   return (
     <View style={styles.root}>
       <PageHeader title={readOnly ? item.name : `Edit ${item.name}`} onBack={onBack} />
+      <KeyboardScreen>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {field('Name', name, setName)}
         {field('Description', description, setDescription)}
@@ -118,6 +120,7 @@ export default function ItemDetail({ item, onBack, onDone }) {
           </View>
         )}
       </ScrollView>
+      </KeyboardScreen>
     </View>
   )
 }

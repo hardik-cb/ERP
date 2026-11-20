@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import Icon from './Icon'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { useTheme } from '../theme'
 
@@ -28,13 +29,13 @@ export default function TopBar({ readOnly, onBack, onPrint, invoiceNo, date, onD
     <View style={styles.topbar}>
       <View style={styles.header}>
         <Pressable style={styles.iconBtn} hitSlop={8} onPress={onBack}>
-          <Text style={styles.iconText}>←</Text>
+          <Icon name="back" size={22} color={theme.ink} />
         </Pressable>
         <Text style={styles.title}>Sale</Text>
         <View style={styles.headerActions}>
           {onPrint && (
             <Pressable style={styles.iconBtn} hitSlop={8} onPress={onPrint}>
-              <Text style={styles.iconText}>🖨</Text>
+              <Icon name="print" size={20} color={theme.ink} />
             </Pressable>
           )}
         </View>
@@ -45,7 +46,7 @@ export default function TopBar({ readOnly, onBack, onPrint, invoiceNo, date, onD
           <Text style={styles.fieldLabel}>Invoice No.</Text>
           <View style={styles.fieldValueRow}>
             <Text style={styles.fieldValue}>{invoiceNo}</Text>
-            <Text style={styles.chevron}> ⌄</Text>
+            <Icon name="chevronDown" size={14} color={theme.inkSoft} style={styles.chevron} />
           </View>
         </View>
 
@@ -55,7 +56,7 @@ export default function TopBar({ readOnly, onBack, onPrint, invoiceNo, date, onD
           <Text style={styles.fieldLabel}>Date</Text>
           <Pressable style={styles.fieldValueRow} onPress={() => setShowDate(true)} disabled={readOnly}>
             <Text style={styles.fieldValue}>{formatDateDMY(date)}</Text>
-            <Text style={styles.chevron}> ⌄</Text>
+            <Icon name="chevronDown" size={14} color={theme.inkSoft} style={styles.chevron} />
           </Pressable>
         </View>
 
@@ -65,7 +66,7 @@ export default function TopBar({ readOnly, onBack, onPrint, invoiceNo, date, onD
           <Text style={styles.fieldLabel}>Time</Text>
           <Pressable style={styles.fieldValueRow} onPress={() => setShowTime(true)} disabled={readOnly}>
             <Text style={styles.fieldValue}>{formatTime12h(time)}</Text>
-            <Text style={styles.chevron}> ⌄</Text>
+            <Icon name="chevronDown" size={14} color={theme.inkSoft} style={styles.chevron} />
           </Pressable>
         </View>
       </View>
@@ -124,7 +125,7 @@ function makeStyles(theme) {
     fieldLabel: { fontSize: 12, color: theme.inkSoft },
     fieldValueRow: { flexDirection: 'row', alignItems: 'center' },
     fieldValue: { fontSize: 15, fontWeight: '600', color: theme.ink },
-    chevron: { color: theme.inkSoft, fontSize: 13 },
+    chevron: { marginLeft: 4 },
     divider: { width: 1, backgroundColor: theme.border },
   })
 }

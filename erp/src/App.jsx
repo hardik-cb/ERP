@@ -378,8 +378,8 @@ function Screens() {
         direction={screen.txn}
         party={screen.party}
         txnId={screen.txnId}
-        onBack={() => setScreen('transactions')}
-        onDone={() => setScreen('transactions')}
+        onBack={() => setScreen(screen.party ? 'transactions' : 'list')}
+        onDone={() => setScreen(screen.party ? 'transactions' : 'list')}
       />
     )
   }
@@ -418,6 +418,8 @@ function Screens() {
   if (screen === 'list') {
     return (
       <SaleList
+        onPaymentIn={() => setScreen({ txn: 'in', party: null })}
+        onPaymentOut={() => setScreen({ txn: 'out', party: null })}
         onAlterParty={() => setScreen('alterParty')}
         onAlterItem={() => setScreen('alterItem')}
         onAdd={() => setScreen('new')}

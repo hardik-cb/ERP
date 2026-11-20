@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import Icon from './Icon'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { getBalances, getParties, getTransactions } from '../db'
@@ -97,7 +98,7 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
         </Pressable>
         {value && (
           <Pressable hitSlop={8} onPress={() => (which === 'from' ? setFrom(null) : setTo(null))}>
-            <Text style={styles.clearText}>×</Text>
+            <Icon name="close" size={16} color={theme.inkSoft} />
           </Pressable>
         )}
       </View>
@@ -124,7 +125,7 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
           <View style={styles.partyChip}>
             <Text style={styles.partyChipText}>{party.name}</Text>
             <Pressable hitSlop={10} onPress={() => onPartyChange(null)}>
-              <Text style={styles.clearText}>×</Text>
+              <Icon name="close" size={16} color={theme.inkSoft} />
             </Pressable>
           </View>
         ) : (
@@ -159,7 +160,7 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
             onPress={onPrint}
             hitSlop={6}
           >
-            <Text style={styles.printIcon}>🖨</Text>
+            <Icon name="print" size={20} color={theme.ink} />
           </Pressable>
         </View>
       </View>

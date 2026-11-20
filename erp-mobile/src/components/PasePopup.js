@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import PopupFrame from './PopupFrame'
 import { paseAmount } from '../calc'
 import { LIVE_METAL_RATE } from '../data'
 import { useTheme } from '../theme'
@@ -12,9 +13,7 @@ export default function PasePopup({ visible, totals, initial, onSave, onClose })
   const { base, total } = paseAmount({ rate, weightTotal: totals.wt, labourTotal: totals.rs })
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.card} onPress={() => {}}>
+    <PopupFrame visible={visible} onClose={onClose} maxWidth={340} contentStyle={{ gap: 10 }}>
           <Text style={styles.header}>PASE</Text>
 
           <View style={styles.row}>
@@ -66,9 +65,7 @@ export default function PasePopup({ visible, totals, initial, onSave, onClose })
               <Text style={styles.primaryBtnText}>SAVE</Text>
             </Pressable>
           </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </PopupFrame>
   )
 }
 
@@ -82,23 +79,6 @@ function round4(n) {
 
 function makeStyles(theme) {
   return StyleSheet.create({
-    backdrop: {
-      flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.4)',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 20,
-    },
-    card: {
-      width: '100%',
-      maxWidth: 340,
-      backgroundColor: theme.cardBg,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 16,
-      padding: 16,
-      gap: 10,
-    },
     header: {
       fontWeight: '700',
       fontSize: 14,

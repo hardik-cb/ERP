@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import Icon from './Icon'
+import PopupFrame from './PopupFrame'
 import { metalRowNetWeight, metalSettlement } from '../calc'
 import { LIVE_METAL_RATE } from '../data'
 import { createId } from '../id'
@@ -29,9 +31,7 @@ export default function MetalPopup({ visible, totals, initial, onSave, onClose }
   const result = metalSettlement({ rate, rows, weightTotal: totals.wt, labourTotal: totals.rs, bhavKatna, katnaWt })
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.card} onPress={() => {}}>
+    <PopupFrame visible={visible} onClose={onClose} maxWidth={340} contentStyle={{ gap: 8 }}>
           <Text style={styles.header}>METAL</Text>
 
           <View style={styles.row}>
@@ -80,7 +80,7 @@ export default function MetalPopup({ visible, totals, initial, onSave, onClose }
               />
               <Text style={[styles.rowValue, styles.colNet]}>{round(metalRowNetWeight(row))}g</Text>
               <Pressable style={styles.colRemove} onPress={() => removeRow(row.id)} hitSlop={8}>
-                <Text style={styles.removeText}>×</Text>
+                <Icon name="close" size={16} color={theme.inkSoft} />
               </Pressable>
             </View>
           ))}
@@ -167,9 +167,7 @@ export default function MetalPopup({ visible, totals, initial, onSave, onClose }
               <Text style={styles.primaryBtnText}>SAVE</Text>
             </Pressable>
           </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </PopupFrame>
   )
 }
 
@@ -183,24 +181,6 @@ function round4(n) {
 
 function makeStyles(theme) {
   return StyleSheet.create({
-    backdrop: {
-      flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.4)',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 20,
-    },
-    card: {
-      width: '100%',
-      maxWidth: 340,
-      maxHeight: '85%',
-      backgroundColor: theme.cardBg,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 16,
-      padding: 16,
-      gap: 8,
-    },
     header: {
       fontWeight: '700',
       fontSize: 14,

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import Icon from './Icon'
 import { useTheme } from '../theme'
 
 export default function SettlementSection({
@@ -32,7 +33,7 @@ export default function SettlementSection({
           </Pressable>
           {!readOnly && (
             <Pressable style={styles.clearBtn} onPress={onClearSettlement}>
-              <Text style={styles.clearBtnText}>×</Text>
+              <Icon name="close" size={16} color={theme.inkSoft} />
             </Pressable>
           )}
         </View>

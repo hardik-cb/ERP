@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import Icon from './Icon'
+import PopupFrame from './PopupFrame'
 import { metalRowNetWeight, transactionEffect } from '../calc'
 import { LIVE_METAL_RATE } from '../data'
 import { createId } from '../id'
@@ -27,10 +29,7 @@ export default function TxnMetalPopup({ direction, initial, onSave, onClose }) {
   const fx = transactionEffect({ direction, rows, katnaWt: katnaOn ? katnaWt : 0, rate })
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.card} onPress={() => {}}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+    <PopupFrame onClose={onClose} maxWidth={360} contentStyle={{ gap: 8 }}>
             <Text style={styles.header}>METAL · {isIn ? 'RECEIVED' : 'GIVEN'}</Text>
 
             <View style={styles.tableHead}>
@@ -45,7 +44,7 @@ export default function TxnMetalPopup({ direction, initial, onSave, onClose }) {
                 <TextInput style={[styles.rowInput, styles.col]} keyboardType="numeric" value={String(row.tunch)} onChangeText={(t) => updateRow(row.id, 'tunch', t)} />
                 <Text style={[styles.rowValue, styles.col]}>{round(metalRowNetWeight(row))}g</Text>
                 <Pressable style={styles.colRemove} onPress={() => removeRow(row.id)} hitSlop={8}>
-                  <Text style={styles.removeText}>×</Text>
+                  <Icon name="close" size={16} color={theme.inkSoft} />
                 </Pressable>
               </View>
             ))}
@@ -107,26 +106,12 @@ export default function TxnMetalPopup({ direction, initial, onSave, onClose }) {
                 <Text style={styles.primaryBtnText}>SAVE</Text>
               </Pressable>
             </View>
-          </ScrollView>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </PopupFrame>
   )
 }
 
 function makeStyles(theme) {
   return StyleSheet.create({
-    backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center', padding: 20 },
-    card: {
-      width: '100%',
-      maxWidth: 360,
-      maxHeight: '88%',
-      backgroundColor: theme.cardBg,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 16,
-    },
-    content: { padding: 16, gap: 8 },
     header: {
       fontWeight: '700',
       fontSize: 14,

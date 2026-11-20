@@ -1,4 +1,5 @@
 import { Platform, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native'
+import Icon from './Icon'
 import { useTheme } from '../theme'
 
 export default function PageHeader({ title, onBack }) {
@@ -7,7 +8,7 @@ export default function PageHeader({ title, onBack }) {
   return (
     <View style={styles.header}>
       <Pressable hitSlop={12} onPress={onBack}>
-        <Text style={styles.icon}>←</Text>
+        <Icon name="back" size={22} color={theme.ink} />
       </Pressable>
       <Text style={styles.title}>{title}</Text>
     </View>

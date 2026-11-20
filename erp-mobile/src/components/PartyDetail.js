@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import KeyboardScreen from './KeyboardScreen'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { deleteParty, getParty, updateParty } from '../db'
 import { useTheme } from '../theme'
@@ -102,6 +103,7 @@ export default function PartyDetail({ partyId, onBack, onDone }) {
       {loading ? (
         <Text style={styles.loading}>{error || 'Loading…'}</Text>
       ) : (
+        <KeyboardScreen>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {field('Name', name, setName)}
           {field('Description', description, setDescription)}
@@ -142,6 +144,7 @@ export default function PartyDetail({ partyId, onBack, onDone }) {
             </View>
           )}
         </ScrollView>
+        </KeyboardScreen>
       )}
     </View>
   )

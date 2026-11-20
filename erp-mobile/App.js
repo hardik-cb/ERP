@@ -230,7 +230,8 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
 
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        // Edge-to-edge Android does not resize for the keyboard, so pad on both platforms.
+        behavior="padding"
       >
         <ScrollView
           style={styles.scroll}
@@ -494,7 +495,7 @@ export default function App() {
         return true
       }
       if (screen.txn || screen.newFor) {
-        setScreen('transactions')
+        setScreen(screen.txn && !screen.party ? 'list' : 'transactions')
         return true
       }
       if (screen !== 'list') {
@@ -513,6 +514,8 @@ export default function App() {
         onAdd={() => setScreen('new')}
         onOpen={(billNo) => setScreen({ billNo })}
         onEdit={(billNo) => setScreen({ billNo, edit: true })}
+        onPaymentIn={() => setScreen({ txn: 'in', party: null })}
+        onPaymentOut={() => setScreen({ txn: 'out', party: null })}
         onAlterParty={() => setScreen('alterParty')}
         onAlterItem={() => setScreen('alterItem')}
         onPrint={(billNo) => setScreen({ estimate: billNo })}
@@ -542,8 +545,8 @@ export default function App() {
         direction={screen.txn}
         party={screen.party}
         txnId={screen.txnId}
-        onBack={() => setScreen('transactions')}
-        onDone={() => setScreen('transactions')}
+        onBack={() => setScreen(screen.party ? 'transactions' : 'list')}
+        onDone={() => setScreen(screen.party ? 'transactions' : 'list')}
       />
     )
   }

@@ -2994,3 +2994,26 @@ Grouped all of a sale's ledger rows into one entry in `getTransactions`, so the 
 Made labour a list of charges per item (web + mobile): the Labour popup has rows with a per-kg / per-piece toggle and a + button like packaging; the item total is the sum; saved as `bill_item.labour_json` with old bills still readable; the estimate lists all charges and sums the pieces. Fixed the phone layout: bottom pills share the screen width and wrap their labels (web media query, mobile `flex: 1`), and the Transactions date fields shrink so the print button stays beside them. Tested on web (two charges: Rs 10 × 5 pc + Rs 1,000/kg on 200 g = Rs 250, saved and reloaded, estimate checked, old bill still reads; pills checked at 375 px width). Test data removed. Mobile compiles, new APK built, not run on the tablet.
 
 ---
+## 2026-11-20 — Request 113
+
+**User:**
+
+> add payment in payment out above alter party and alter item
+
+**Agent:**
+
+Added Payment In and Payment Out to the + pop-out (above Alter Party / Alter Items) on web and mobile. They open the Transaction In/Out form with a party picker (party search) instead of a fixed party; balances and the after-preview appear once a party is chosen, and saving without one is refused. Tested on web with a throwaway party (Rs 1,000 → Rs 600 after receiving Rs 400; recorded as a Transaction In); test data removed. While rebuilding the APK found `erp-mobile/node_modules` missing (not deleted by the agent) and restored it with `npm ci`.
+
+---
+
+## 2026-11-20 — Request 114
+
+**User:**
+
+> in various popups in mobile view in the actual app build the keyboard usually covers the popup or the area of the box where the details are entered, so check and make sure the keyboard never covers — slide the page up in cases where it covers (mostly happens at the bottom of the form); also on web the icons are OK but the Android build uses emojis which look bad
+
+**Agent:**
+
+Found the cause: the APK runs edge-to-edge, so Android does not resize the screen for the keyboard, and the forms only adjusted on iOS. Added `PopupFrame` (all popups: keyboard-avoiding, scrollable card) and `KeyboardScreen` (all form screens), and made the sale form pad on Android too. Replaced every emoji/arrow glyph with SVG line icons (`Icon.js`, react-native-svg — new native dependency) matching the web icons. Compiled and built a new APK; not run on the tablet (none connected), so the keyboard behaviour still needs checking on the device.
+
+---

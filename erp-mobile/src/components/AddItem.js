@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import KeyboardScreen from './KeyboardScreen'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { addItem } from '../db'
 import { useTheme } from '../theme'
@@ -41,6 +42,7 @@ export default function AddItem({ onBack, onDone }) {
   return (
     <View style={styles.root}>
       <PageHeader title="Add Items" onBack={onBack} />
+      <KeyboardScreen>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <View style={styles.field}>
           <Text style={styles.label}>Name</Text>
@@ -78,6 +80,7 @@ export default function AddItem({ onBack, onDone }) {
           <Text style={styles.saveText}>{saving ? 'SAVING…' : 'SAVE'}</Text>
         </Pressable>
       </ScrollView>
+      </KeyboardScreen>
     </View>
   )
 }
