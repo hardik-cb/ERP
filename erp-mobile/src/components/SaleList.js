@@ -127,6 +127,11 @@ export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPayment
         ) : (
           <Text style={styles.title}>Sale list</Text>
         )}
+        {!searching && (
+          <Pressable style={styles.bhavBtn} onPress={onLiveBhav} hitSlop={6}>
+            <Text style={styles.bhavBtnText}>Bhav</Text>
+          </Pressable>
+        )}
         <Pressable
           hitSlop={10}
           onPress={() => {
@@ -246,9 +251,6 @@ export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPayment
           <Pressable style={styles.plusMenuItem} onPress={() => pick(onAlterItem)}>
             <Text style={styles.fabSecondaryText}>Alter Items</Text>
           </Pressable>
-          <Pressable style={styles.plusMenuItem} onPress={() => pick(onLiveBhav)}>
-            <Text style={styles.fabSecondaryText}>Live Bhav (test)</Text>
-          </Pressable>
         </Animated.View>
       )}
 
@@ -297,6 +299,8 @@ function makeStyles(theme) {
       borderBottomWidth: 1,
       borderColor: theme.border,
     },
+    bhavBtn: { borderWidth: 1, borderColor: theme.accent, borderRadius: 16, paddingVertical: 5, paddingHorizontal: 14 },
+    bhavBtnText: { fontSize: 13, fontWeight: '600', color: theme.accent },
     headerIcon: { fontSize: 20, color: theme.ink },
     title: { flex: 1, fontSize: 22, color: theme.ink },
     searchInput: {

@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { metalSettlement, metalRowNetWeight } from '../calc'
-import { LIVE_METAL_RATE } from '../data'
+import { metalSettlement, metalRowNetWeight, groupIN } from '../calc'
+import RateField from './RateField'
 import { createId } from '../id'
 
 export default function MetalPopup({ side, totals, initial, onSave, onClose }) {
-  const [rate, setRate] = useState(initial?.rate ?? LIVE_METAL_RATE)
+  const [rate, setRate] = useState(initial?.rate ?? '')
   const [rows, setRows] = useState(() => (initial?.rows?.length ? initial.rows : []))
   // Off by default: any metal shortfall or excess stays as a metal balance.
   const [bhavKatna, setBhavKatna] = useState(initial?.bhavKatna ?? false)
@@ -34,16 +34,7 @@ export default function MetalPopup({ side, totals, initial, onSave, onClose }) {
       </div>
 
       {bhavKatna && (
-        <div className="popup-row">
-          <span className="chip" title="Live rate (placeholder — not from API yet)">LIVE {LIVE_METAL_RATE}</span>
-          <input
-            className="popup-input"
-            type="number"
-            value={rate}
-            onChange={(e) => setRate(e.target.value)}
-            autoComplete="off"
-          />
-        </div>
+        <RateField value={rate} onChange={setRate} />
       )}
 
       <div className="pkg-table">
@@ -108,7 +99,7 @@ export default function MetalPopup({ side, totals, initial, onSave, onClose }) {
             />
           </div>
           <div className="popup-note">
-            Rs {rate} x {round4(result.netPayableWeight / 1000)} = Rs {round(result.metalValue)}
+            Rs {groupIN(rate) || 0} x {round4(result.netPayableWeight / 1000)} = Rs {groupIN(round(result.metalValue))}
           </div>
         </>
       )}

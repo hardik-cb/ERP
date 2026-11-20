@@ -98,5 +98,11 @@ Feature: a Transaction In/Out can settle metal the way a sale does — metal row
 - **Live Bhav (test)** page from the + menu (W `LiveBhav.jsx`, M `LiveBhav.js`): status (Live · WebSocket / REST fallback / Connecting / Offline), feed and received time, update count, last error, a *Test REST fallback* switch (points the stream at a refused address), tables of Rates (buy/sell/bid/ask/high/low/diff/time), Reference market (gold, silver, next, XAUUSD, XAGUSD, INR spot…) and Coins, and the raw JSON of everything returned. Not yet wired into the Pase/Metal bhav (still `LIVE_METAL_RATE`).
 - Mobile page compiles; the APK was not rebuilt this time.
 
+## 2026-11-20 — Live bhav in the popups; Bhav button; Indian commas
+- The hard-coded `LIVE_METAL_RATE` (228000, `src/data.js`) is removed. The LIVE value in the Pase, Metal (bhav katna) and Transaction metal popups is now the live **Silver 99.99 ask** (Rs/kg) from the feed (`silverAsk` in `liveRates.js`), through one shared connection (`watchLiveRates`, closed 30 s after the last user; `useLiveBhav` hook per app — the web passes `/api/live-latest` as REST fallback).
+- New `RateField` (W `RateField.jsx`, M `RateField.js`): live bhav line (green dot = WebSocket, amber = REST fallback / delayed, "connecting…" when none yet), the bhav field the user types in, and a **Use live** button right of it that copies the live bhav into the field. New settlements start with an **empty** bhav field (was 228000); saved bills keep their rate.
+- Bhav numbers show **Indian commas** (`groupIN` / `ungroup` in `calc.js`): in the field while typing (stored without commas) and in the "Rs … x … = Rs …" lines and the transaction metal summary. Web fields are `type="text" inputMode="decimal"`.
+- The Live Bhav page moved from the + menu to a **Bhav** button left of the search icon in the Sale list header (hidden while searching); its title is now "Live Bhav".
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

@@ -92,6 +92,11 @@ export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPayment
         ) : (
           <span className="salelist-title">Sale list</span>
         )}
+        {!searching && (
+          <button type="button" className="bhav-btn" title="Live bhav" onClick={onLiveBhav}>
+            Bhav
+          </button>
+        )}
         <button
           type="button"
           className="topbar-icon-btn"
@@ -199,9 +204,6 @@ export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPayment
               </button>
               <button type="button" className="salelist-fab salelist-fab-secondary" onClick={onAlterItem}>
                 Alter Items
-              </button>
-              <button type="button" className="salelist-fab salelist-fab-secondary" onClick={onLiveBhav}>
-                Live Bhav (test)
               </button>
             </div>
           )}

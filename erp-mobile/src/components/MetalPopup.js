@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import Icon from './Icon'
 import PopupFrame from './PopupFrame'
-import { metalRowNetWeight, metalSettlement } from '../calc'
-import { LIVE_METAL_RATE } from '../data'
+import { metalRowNetWeight, metalSettlement, groupIN } from '../calc'
+import RateField from './RateField'
 import { createId } from '../id'
 import { useTheme } from '../theme'
 
 export default function MetalPopup({ visible, totals, initial, onSave, onClose }) {
   const theme = useTheme()
-  const [rate, setRate] = useState(initial?.rate ?? LIVE_METAL_RATE)
+  const [rate, setRate] = useState(initial?.rate ?? '')
   const [rows, setRows] = useState(() => (initial?.rows?.length ? initial.rows : []))
   // Off by default: any metal shortfall or excess stays as a metal balance.
   const [bhavKatna, setBhavKatna] = useState(initial?.bhavKatna ?? false)
@@ -44,17 +44,7 @@ export default function MetalPopup({ visible, totals, initial, onSave, onClose }
           </View>
 
           {bhavKatna && (
-            <View style={styles.row}>
-              <View style={styles.chip}>
-                <Text style={styles.chipText}>LIVE {LIVE_METAL_RATE}</Text>
-              </View>
-              <TextInput
-                style={styles.input}
-                keyboardType="numeric"
-                value={String(rate)}
-                onChangeText={setRate}
-              />
-            </View>
+            <RateField value={rate} onChange={setRate} />
           )}
 
           <View style={styles.tableHead}>
@@ -121,7 +111,7 @@ export default function MetalPopup({ visible, totals, initial, onSave, onClose }
                 />
               </View>
               <Text style={styles.note}>
-                Rs {rate} x {round4(result.netPayableWeight / 1000)} = Rs {round(result.metalValue)}
+                Rs {groupIN(rate) || 0} x {round4(result.netPayableWeight / 1000)} = Rs {groupIN(round(result.metalValue))}
               </Text>
             </>
           )}

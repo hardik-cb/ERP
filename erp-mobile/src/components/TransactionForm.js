@@ -6,22 +6,21 @@ import EditLog from './EditLog'
 import TxnMetalPopup from './TxnMetalPopup'
 import PartySearch from './PartySearch'
 import { addTransaction, deleteTransaction, getPartyDues, getTransaction, getTransactionLog, updateTransaction } from '../db'
-import { transactionEffect } from '../calc'
-import { LIVE_METAL_RATE } from '../data'
+import { transactionEffect, groupIN } from '../calc'
 import { createId } from '../id'
 import { useTheme } from '../theme'
 import { gramsText, money, sideText } from '../txn'
 
 const isNumber = (v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0)
 const round = (n) => Math.round(Number(n) || 0)
-const EMPTY_METAL = { rows: [], katnaOn: false, katnaWt: '', rate: LIVE_METAL_RATE }
+const EMPTY_METAL = { rows: [], katnaOn: false, katnaWt: '', rate: '' }
 
 // "100g fine · bhav katna 20g @ Rs 228000 = Rs 4,560", or '' when no metal was entered.
 function metalSummary(m, direction) {
   const fx = transactionEffect({ direction, rows: m.rows, katnaWt: m.katnaOn ? m.katnaWt : 0, rate: m.rate })
   const parts = []
   if (fx.fine) parts.push(`${round(fx.fine)}g fine`)
-  if (fx.katna) parts.push(`bhav katna ${fx.katna}g @ Rs ${round(m.rate)}/kg = Rs ${round(fx.value).toLocaleString('en-IN')}`)
+  if (fx.katna) parts.push(`bhav katna ${fx.katna}g @ Rs ${groupIN(round(m.rate))}/kg = Rs ${round(fx.value).toLocaleString('en-IN')}`)
   return parts.join(' · ')
 }
 
@@ -69,7 +68,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     const e = transactionEffect({ direction, cash: d.cash, rows: d.rows, metal: d.metal, katnaWt: d.katnaWt, rate: d.rate })
     setSaved({ cash: e.cashDelta, metal: e.metalDelta })
     setCash(d.cash ? String(d.cash) : '')
-    setMetal({ rows, katnaOn: d.katnaWt > 0, katnaWt: d.katnaWt ? String(d.katnaWt) : '', rate: d.rate || LIVE_METAL_RATE })
+    setMetal({ rows, katnaOn: d.katnaWt > 0, katnaWt: d.katnaWt ? String(d.katnaWt) : '', rate: d.rate || '' })
   }
 
   useEffect(() => {

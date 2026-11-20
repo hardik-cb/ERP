@@ -194,3 +194,18 @@ export function transactionEffect({ direction, cash, rows, metal, katnaWt, rate 
   const cashPaid = Math.max(Number(cash) || 0, 0)
   return { fine, katna, value, cashPaid, cashDelta: sign * (cashPaid - value), metalDelta: sign * (fine + katna) }
 }
+
+// Indian digit grouping for amounts typed or shown: "155742.5" -> "1,55,742.5".
+// Keeps a trailing "." / decimals while typing; '' stays ''.
+export function groupIN(v) {
+  if (v == null || v === '') return ''
+  const s = String(v).replace(/,/g, '')
+  const m = s.match(/^(-?)(\d*)(\.?\d*)$/)
+  if (!m) return s
+  const [, sign, int, dec] = m
+  const grouped = int.length > 3 ? int.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + int.slice(-3) : int
+  return sign + grouped + dec
+}
+
+// What the user typed in a grouped field, back to a plain number string.
+export const ungroup = (s) => String(s ?? '').replace(/[^\d.]/g, '')

@@ -157,3 +157,43 @@ export function subscribeLiveRates(onChange, { wsUrl = LIVE_WS_URL, restUrl = LI
     } catch {}
   }
 }
+
+// ---- One shared connection for the whole app ------------------------------
+// Popups and forms that need the live bhav call watchLiveRates(); the first
+// listener opens the connection, and it is closed 30 s after the last one
+// leaves (so reopening a popup does not reconnect every time).
+let shared = null
+
+export function watchLiveRates(listener, opts) {
+  if (!shared) {
+    shared = { state: null, listeners: new Set(), stopTimer: null }
+    const s = shared
+    s.stop = subscribeLiveRates((state) => {
+      s.state = state
+      s.listeners.forEach((l) => l(state))
+    }, opts)
+  }
+  const s = shared
+  clearTimeout(s.stopTimer)
+  s.listeners.add(listener)
+  if (s.state) listener(s.state)
+  return () => {
+    s.listeners.delete(listener)
+    if (s.listeners.size === 0) {
+      s.stopTimer = setTimeout(() => {
+        if (s.listeners.size === 0) {
+          s.stop()
+          if (shared === s) shared = null
+        }
+      }, 30000)
+    }
+  }
+}
+
+// The bhav the app uses: the "Silver 99.99" ask (Rs per kg), or null when the
+// feed has not delivered it.
+export function silverAsk(state) {
+  const p = state?.rates?.products?.find((x) => String(x.name).trim().toLowerCase() === 'silver 99.99')
+  const v = Number(String(p?.ask ?? '').replace(/,/g, ''))
+  return Number.isFinite(v) && v > 0 ? v : null
+}

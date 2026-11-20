@@ -3028,3 +3028,16 @@ Found the cause: the APK runs edge-to-edge, so Android does not resize the scree
 Inspected both endpoints: the WebSocket works over `wss://` only (the given `ws://` is refused) and sends `initialStore`, then `workerPublish` (~1/s) and `workerPublishCoin`; REST returns `{latest: {rates, coins, timestamp}}` without CORS headers. Wrote a shared client (`liveRates.js`) — WebSocket first, REST polling every 5 s whenever the stream is down or silent, automatic reconnect — plus a dev-server proxy `/api/live-latest` for the web, and a "Live Bhav (test)" page in the + menu (web + mobile) with status, all tables and the raw JSON. Tested on web: live over WebSocket; with the test switch it fell back to REST within ~1 s and kept updating, then returned to WebSocket. Mobile compiles; APK not built (user asked to run only web). The user's Homebrew `node` (26) broke during the session (simdjson was upgraded by a `node@22` install at 18:50); the web server was started with `node@22` as a workaround (`erp-dev-node22` in `.claude/launch.json`).
 
 ---
+## 2026-11-20 — Requests 116–117
+
+**User:**
+
+> for the live bhav in the app we hardcoded — use "Silver 99.99" ask in place of live running, and for the field which I told you to fill manually give a button just right of the field which will copy the current bhav into that field; also add commas, it currently looks uneasy to read
+>
+> continue, and add this page you created: this view will only be visible when the user presses a Bhav button which will be left of search in the normal view
+
+**Agent:**
+
+Removed the hard-coded 228000 rate. The Pase, Metal (bhav katna) and Transaction metal popups now show the live Silver 99.99 ask from one shared feed connection, with a "Use live" button right of the bhav field that copies it in; new settlements start with an empty field. Added Indian comma grouping to the bhav field and the rate lines. Moved the Live Bhav page to a "Bhav" button left of the search icon on the Sale list (hidden while searching) and removed it from the + menu. Web: Bhav button, page and menu checked in the browser; the popup's Use live button was not exercised because the user was using the browser pane at the time. Mobile compiles; APK not built (user asked for web only).
+
+---

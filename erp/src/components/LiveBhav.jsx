@@ -66,7 +66,7 @@ export default function LiveBhav({ onBack }) {
 
   return (
     <div className="salelist">
-      <PageHeader title="Live Bhav (test)" onBack={onBack} />
+      <PageHeader title="Live Bhav" onBack={onBack} />
       <div className="live-page">
         <div className="live-status">
           <span className={`live-dot ${st.cls}`} />

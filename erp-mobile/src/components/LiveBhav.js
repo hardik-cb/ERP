@@ -78,7 +78,7 @@ export default function LiveBhav({ onBack }) {
 
   return (
     <View style={styles.root}>
-      <PageHeader title="Live Bhav (test)" onBack={onBack} />
+      <PageHeader title="Live Bhav" onBack={onBack} />
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.status}>
           <View style={styles.statusRow}>

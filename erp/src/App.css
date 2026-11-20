@@ -1316,3 +1316,15 @@
 .live-down { color: #e2685f; }
 .live-raw-btn { align-self: flex-start; flex: none; padding: 8px 14px; }
 .live-raw { margin: 0; max-height: 420px; overflow: auto; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card-bg); color: var(--ink); font-size: 12px; }
+
+/* Bhav field with the live rate and a "Use live" button */
+.rate-live { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); }
+.rate-live b { font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rate-live small { margin-left: auto; font-size: 11px; }
+.rate-live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-soft); }
+.rate-live-dot.on { background: #1d9b6c; }
+.rate-live-dot.slow { background: #d98a12; }
+.rate-copy { flex: none; border: 1px solid var(--accent); border-radius: 8px; padding: 7px 10px; background: none; color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.rate-copy:disabled { opacity: 0.4; cursor: default; }
+
+.bhav-btn { flex: none; border: 1px solid var(--accent); border-radius: 16px; padding: 5px 14px; background: none; color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer; }

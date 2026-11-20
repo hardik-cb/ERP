@@ -31,6 +31,7 @@ The web app exists so features can be tested in a browser against a real SQLite 
 - Each item's labour and billed weight are **rounded per item**; totals are the sum of the rounded values (so printed columns add up).
 - Metal given row: net = `round(wt × tunch / 100)`.
 - **Pase**: `base = rate × weight / 1000`, total = base + labour.
+- **Bhav (rate)**: typed per settlement in `RateField`; the live value (Silver 99.99 ask, Rs/kg) comes from `liveRates.js` (WebSocket with REST fallback) and is only copied in when the user presses *Use live*.
 - **Metal**: `delta = metal fine − bill weight`. Bhav katna (optional) prices only the grams the user types (`katnaWt`, capped at |delta|; `undefined` = whole difference, how old bills were saved) at `rate/1000`; the unpriced remainder stays as a **metal balance** (grams). Total cash = priced value + labour.
 - A bill's effect on the party: cash `+settlement amount − received`; metal: all bill weight if no settlement, the metal balance for a Metal settlement, nothing for Pase.
 

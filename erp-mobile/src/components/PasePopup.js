@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import PopupFrame from './PopupFrame'
-import { paseAmount } from '../calc'
-import { LIVE_METAL_RATE } from '../data'
+import { paseAmount, groupIN } from '../calc'
+import RateField from './RateField'
 import { useTheme } from '../theme'
 
 export default function PasePopup({ visible, totals, initial, onSave, onClose }) {
   const theme = useTheme()
-  const [rate, setRate] = useState(initial?.rate ?? LIVE_METAL_RATE)
+  const [rate, setRate] = useState(initial?.rate ?? '')
   const styles = makeStyles(theme)
 
   const { base, total } = paseAmount({ rate, weightTotal: totals.wt, labourTotal: totals.rs })
@@ -25,20 +25,10 @@ export default function PasePopup({ visible, totals, initial, onSave, onClose })
             </View>
           </View>
 
-          <View style={styles.row}>
-            <View style={styles.chip}>
-              <Text style={styles.chipText}>LIVE {LIVE_METAL_RATE}</Text>
-            </View>
-            <TextInput
-              style={styles.input}
-              keyboardType="numeric"
-              value={String(rate)}
-              onChangeText={setRate}
-            />
-          </View>
+          <RateField value={rate} onChange={setRate} />
 
           <Text style={styles.note}>
-            Rs {rate} x {round4(totals.wt / 1000)} = Rs {round(base)}
+            Rs {groupIN(rate) || 0} x {round4(totals.wt / 1000)} = Rs {groupIN(round(base))}
           </Text>
 
           <View style={styles.line}>

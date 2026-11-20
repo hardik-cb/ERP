@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { metalRowNetWeight, transactionEffect } from '../calc'
-import { LIVE_METAL_RATE } from '../data'
+import { metalRowNetWeight, transactionEffect, groupIN } from '../calc'
+import RateField from './RateField'
 import { createId } from '../id'
 
 const round = (n) => Math.round(Number(n) || 0)
@@ -13,7 +13,7 @@ export default function TxnMetalPopup({ direction, initial, onSave, onClose }) {
   const [rows, setRows] = useState(() => initial?.rows ?? [])
   const [katnaOn, setKatnaOn] = useState(initial?.katnaOn ?? false)
   const [katnaWt, setKatnaWt] = useState(initial?.katnaWt ?? '')
-  const [rate, setRate] = useState(initial?.rate || LIVE_METAL_RATE)
+  const [rate, setRate] = useState(initial?.rate || '')
   const isIn = direction === 'in'
 
   const addRow = () => setRows((r) => [...r, { id: createId('metalrow'), wt: '', tunch: '' }])
@@ -65,12 +65,9 @@ export default function TxnMetalPopup({ direction, initial, onSave, onClose }) {
               <span className="chip">Katna wt (g)</span>
               <input className="popup-input" type="number" min="0" value={katnaWt} onChange={(e) => setKatnaWt(e.target.value)} autoComplete="off" />
             </div>
-            <div className="popup-row">
-              <span className="chip" title="Live rate (placeholder — not from API yet)">LIVE {LIVE_METAL_RATE}</span>
-              <input className="popup-input" type="number" min="0" value={rate} onChange={(e) => setRate(e.target.value)} autoComplete="off" />
-            </div>
+            <RateField value={rate} onChange={setRate} />
             <div className="popup-note">
-              Rs {rate || 0} x {round4(fx.katna / 1000)} = Rs {round(fx.value)}
+              Rs {groupIN(rate) || 0} x {round4(fx.katna / 1000)} = Rs {groupIN(round(fx.value))}
             </div>
           </>
         )}

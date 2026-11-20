@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { paseAmount } from '../calc'
-import { LIVE_METAL_RATE } from '../data'
+import { paseAmount, groupIN } from '../calc'
+import RateField from './RateField'
 
 export default function PasePopup({ side, totals, initial, onSave, onClose }) {
-  const [rate, setRate] = useState(initial?.rate ?? LIVE_METAL_RATE)
+  const [rate, setRate] = useState(initial?.rate ?? '')
 
   const { base, total } = paseAmount({ rate, weightTotal: totals.wt, labourTotal: totals.rs })
 
@@ -16,19 +16,10 @@ export default function PasePopup({ side, totals, initial, onSave, onClose }) {
         <span className="chip">{round(totals.wt)}g</span>
       </div>
 
-      <div className="popup-row">
-        <span className="chip" title="Live rate (placeholder — not from API yet)">LIVE {LIVE_METAL_RATE}</span>
-        <input
-          className="popup-input"
-          type="number"
-          value={rate}
-          onChange={(e) => setRate(e.target.value)}
-          autoComplete="off"
-        />
-      </div>
+      <RateField value={rate} onChange={setRate} />
 
       <div className="popup-note">
-        Rs {rate} x {round4(totals.wt / 1000)} = Rs {round(base)}
+        Rs {groupIN(rate) || 0} x {round4(totals.wt / 1000)} = Rs {groupIN(round(base))}
       </div>
 
       <div className="settlement-line">
