@@ -52,7 +52,7 @@ Sale list → bottom pills: **Add Sale**, a round **+** (pop-out: Alter Party / 
 - Web: React components (`EstimateSheet.jsx`, `Statement.jsx`) + browser print → "Save as PDF" (file name `<party>-<date>`). Mobile: HTML strings (`src/estimate.js`, `src/statement.js`) shown in a WebView with SAVE (system print dialog) and SHARE (`expo-print` → `expo-sharing`). **The two layouts are duplicated — change both.**
 
 ## Receipt printer
-- 80 mm ESC/POS thermal printer, raw TCP `192.168.1.14:9100` (`RECEIPT_PRINTER` in `src/data.js`). Receipt text comes from `src/receipt.js` (shared, 48 columns, ASCII only). Web sends through the dev server (`POST /api/print`); mobile through the native module `erp-mobile/modules/receipt-printer`. Keep the receipt in step with the estimate layout when either changes.
+- 80 mm ESC/POS thermal printer on raw TCP port 9100. Its IP is **discovered** (last working address, else a /24 scan for a device answering DLE EOT 1) and cached — `RECEIPT_PRINTER` in `src/data.js` is only the first-time guess. Mobile: `modules/receipt-printer` + `src/printer.js`; web: `server/printer.js` (cache `data/printer.json`). Receipt text comes from `src/receipt.js` (shared, 48 columns, ASCII only). Web sends through the dev server (`POST /api/print`); mobile through the native module `erp-mobile/modules/receipt-printer`. Keep the receipt in step with the estimate layout when either changes.
 
 ## Code that is duplicated on purpose (keep in sync)
 - `erp-mobile/src/db.js` is the **source of truth**. `erp/server/db.js` is generated from it:

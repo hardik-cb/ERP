@@ -92,5 +92,7 @@ export const deleteItem = (id) => request(`/api/items/${encodeURIComponent(id)}`
 export const getBillLog = (billNo) => request(`/api/bills/${billNo}/log`)
 export const getTransactionLog = (id) => request(`/api/transactions/${id}/log`)
 
-// Raw bytes (base64) to a network printer, through the dev server.
-export const printRaw = ({ host, port, data }) => post('/api/print', { host, port, data })
+// Receipt printer through the dev server: find it (cached address, else a network
+// scan) and print raw ESC/POS bytes (base64) on it.
+export const findPrinter = () => request('/api/printer')
+export const printRaw = (data) => post('/api/print', { data })

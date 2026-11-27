@@ -39,6 +39,7 @@ import EditLog from './src/components/EditLog'
 import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, saveBill, updateBill } from './src/db'
 import { useTheme } from './src/theme'
 import { resumeBhavLive } from './modules/bhav-live'
+import { warmUpPrinter } from './src/printer'
 
 // billNo given: opens that bill read-only, with an Edit button.
 function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint }) {
@@ -483,6 +484,8 @@ export default function App() {
   // widget) unless the user turned it off.
   useEffect(() => {
     resumeBhavLive().catch(() => {})
+    // Look for the receipt printer in the background, so Print is instant later.
+    warmUpPrinter()
   }, [])
 
   // 'list' | 'new' | 'alterParty' | 'addParty' | 'alterItem' | 'addItem' | { billNo, edit? } to view (or edit) a bill

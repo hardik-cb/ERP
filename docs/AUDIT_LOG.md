@@ -3163,3 +3163,14 @@ Replaced the dotted ":" column dividers with "|" lines and the ". . ." between i
 Test-printed the phone bill view as a 576-dot 1-bit image (borders, Hindi heading and Rs intact, ~98 mm) — the user discarded the image approach. Removed the "|" column dividers (back to right-aligned, space-separated columns; the line between items stays) and rebuilt the app.
 
 ---
+## 2026-11-27 — Request 135
+
+**User:**
+
+> since the port number (IP) can change: when the app opens, automatically scan for this printer and cache it; next time first try the last known IP, then scan; when pressing Print, if you have the IP just print on it, if you don't, show loading "finding printer" until the printer is found and printed
+
+**Agent:**
+
+Implemented printer discovery on both apps: cached last-known address first, else a /24 scan on port 9100 accepting only devices that answer the ESC/POS status query; warm-up on app start; Print prints immediately when known, otherwise shows "Finding printer…" and keeps looking for up to a minute, rescanning if a known address fails. Android native `probe`/`scan`/cache in the receipt-printer module; web via `server/printer.js`. Verified the scan (found the printer in 81 ms), the stale-cache fallback, and that the phone contacts the printer on app start. Installed the new build on the phone.
+
+---

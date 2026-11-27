@@ -1,9 +1,28 @@
-import { printRaw } from './api'
-import { RECEIPT_PRINTER } from './data'
+import { findPrinter, printRaw } from './api'
 import { buildReceipt, toBase64 } from './receipt'
 
-// Prints the bill's estimate on the shop's 80 mm receipt printer (web: through the dev server).
-export async function printReceipt(bill) {
-  const bytes = buildReceipt(bill)
-  await printRaw({ ...RECEIPT_PRINTER, data: toBase64(bytes) })
+// Web: the dev server finds the receipt printer (last address that worked, else a
+// network scan; server/printer.js) and prints. Keeps looking for up to a minute.
+const GIVE_UP_MS = 60000
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// Called when the app opens: let the server look for the printer in the background.
+export function warmUpPrinter() {
+  findPrinter().catch(() => {})
+}
+
+// onStatus('finding' | 'printing') drives the Print button.
+export async function printReceipt(bill, onStatus = () => {}) {
+  const data = toBase64(buildReceipt(bill))
+  const deadline = Date.now() + GIVE_UP_MS
+  for (;;) {
+    onStatus('finding')
+    const p = await findPrinter().catch(() => null)
+    if (p) {
+      onStatus('printing')
+      return printRaw(data)
+    }
+    if (Date.now() > deadline) throw new Error('No receipt printer found on this network. Check that it is on and connected.')
+    await sleep(2000)
+  }
 }

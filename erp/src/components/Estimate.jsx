@@ -3,7 +3,6 @@ import { getBill } from '../api'
 import EstimateSheet, { fmtDate } from './EstimateSheet'
 import PageHeader from './PageHeader'
 import { printReceipt } from '../printer'
-import { RECEIPT_PRINTER } from '../data'
 
 const DownloadIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -21,7 +20,7 @@ const PrintIcon = () => (
 export default function Estimate({ billNo, onBack }) {
   const [bill, setBill] = useState(null)
   const [error, setError] = useState('')
-  const [printState, setPrintState] = useState('') // '' | 'printing' | 'done' | error text
+  const [printState, setPrintState] = useState('') // '' | 'finding' | 'printing' | 'done' | error text
 
   useEffect(() => {
     getBill(billNo)
@@ -41,7 +40,7 @@ export default function Estimate({ billNo, onBack }) {
   const print = async () => {
     setPrintState('printing')
     try {
-      await printReceipt(bill)
+      await printReceipt(bill, setPrintState)
       setPrintState('done')
       setTimeout(() => setPrintState((s) => (s === 'done' ? '' : s)), 3000)
     } catch (e) {
@@ -63,13 +62,14 @@ export default function Estimate({ billNo, onBack }) {
           type="button"
           className="btn-primary est-btn"
           onClick={print}
-          disabled={printState === 'printing'}
-          title={`Print on the receipt printer ${RECEIPT_PRINTER.host}`}
+          disabled={printState === 'printing' || printState === 'finding'}
+          title="Print on the shop's receipt printer"
         >
-          <PrintIcon /> {printState === 'printing' ? 'Printing…' : printState === 'done' ? 'Printed' : 'Print'}
+          <PrintIcon />{' '}
+          {printState === 'finding' ? 'Finding printer…' : printState === 'printing' ? 'Printing…' : printState === 'done' ? 'Printed' : 'Print'}
         </button>
       </div>
-      {printState && printState !== 'printing' && printState !== 'done' && <div className="est-print-error">{printState}</div>}
+      {printState && !['finding', 'printing', 'done'].includes(printState) && <div className="est-print-error">{printState}</div>}
 
       <div className="est-sheet">
         <EstimateSheet bill={bill} />

@@ -1,4 +1,4 @@
-import net from 'node:net'
+import { findPrinter, sendRaw } from './printer.js'
 
 // Dev-server API so the web app can save to and read from data/erp.db.
 // Only runs under `vite` (dev/preview); a static build has no backend.
@@ -96,23 +96,28 @@ export function apiPlugin() {
       }
       // Live bhav REST fallback: the provider sends no CORS headers, so the browser
       // asks the dev server, which fetches it.
-      // Receipt printing: the browser cannot open a TCP socket, so it sends the
-      // ESC/POS bytes (base64) here and the dev server forwards them to the printer.
+      // Receipt printer: the browser cannot open sockets, so the dev server finds the
+      // printer on the network (server/printer.js) and forwards the ESC/POS bytes.
+      if (req.method === 'GET' && url.pathname === '/api/printer') {
+        const p = await findPrinter()
+        if (!p) return send(res, 404, { error: 'No receipt printer found on this network' })
+        return send(res, 200, p)
+      }
       if (req.method === 'POST' && url.pathname === '/api/print') {
-        const { host, port, data } = await readJson(req)
-        if (!host || !port || !data) throw new Error('host, port and data are required')
-        await new Promise((resolve, reject) => {
-          const sock = net.createConnection({ host, port: Number(port) })
-          sock.setTimeout(6000)
-          sock.on('connect', () => sock.end(Buffer.from(data, 'base64')))
-          sock.on('timeout', () => {
-            sock.destroy()
-            reject(new Error(`Printer ${host}:${port} did not answer`))
-          })
-          sock.on('error', (e) => reject(new Error(`Printer ${host}:${port}: ${e.message}`)))
-          sock.on('close', (hadError) => !hadError && resolve())
-        })
-        return send(res, 200, { ok: true })
+        const { data } = await readJson(req)
+        if (!data) throw new Error('data is required')
+        const bytes = Buffer.from(data, 'base64')
+        let p = await findPrinter()
+        if (!p) return send(res, 404, { error: 'No receipt printer found on this network' })
+        try {
+          await sendRaw(p.host, p.port, bytes)
+        } catch {
+          // The cached address stopped working mid-way: look again once.
+          p = await findPrinter()
+          if (!p) return send(res, 404, { error: 'No receipt printer found on this network' })
+          await sendRaw(p.host, p.port, bytes)
+        }
+        return send(res, 200, { ok: true, ...p })
       }
       if (req.method === 'GET' && url.pathname === '/api/live-latest') {
         const upstream = await fetch('https://scapedws-production.up.railway.app/api/latest', { signal: AbortSignal.timeout(10000) })

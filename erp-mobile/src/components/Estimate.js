@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { getBill } from '../db'
@@ -16,6 +16,7 @@ export default function Estimate({ billNo, onBack }) {
   const [bill, setBill] = useState(null)
   const [busy, setBusy] = useState(false)
   const [printed, setPrinted] = useState(false)
+  const [printStep, setPrintStep] = useState('') // '' | 'finding' | 'printing'
 
   useEffect(() => {
     getBill(billNo)
@@ -38,7 +39,11 @@ export default function Estimate({ billNo, onBack }) {
 
   const print = () =>
     run(async (b) => {
-      await printReceipt(b)
+      try {
+        await printReceipt(b, setPrintStep)
+      } finally {
+        setPrintStep('')
+      }
       setPrinted(true)
       setTimeout(() => setPrinted(false), 3000)
     }, 'Could not print')
@@ -61,6 +66,14 @@ export default function Estimate({ billNo, onBack }) {
           <Text style={styles.primaryText}>{busy ? '…' : printed ? 'Printed' : 'Print'}</Text>
         </Pressable>
       </View>
+      {!!printStep && (
+        <View style={styles.printBanner}>
+          <ActivityIndicator size="small" color={theme.accent} />
+          <Text style={styles.printBannerText}>
+            {printStep === 'finding' ? 'Finding printer on this Wi-Fi…' : 'Printing…'}
+          </Text>
+        </View>
+      )}
       {html ? (
         <WebView originWhitelist={['*']} source={{ html }} style={styles.web} />
       ) : (
@@ -85,6 +98,8 @@ function makeStyles(theme) {
     barTitle: { flex: 1 },
     btn: { borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
     ghost: { borderWidth: 1, borderColor: theme.borderStrong },
+    printBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: theme.chipBg, borderBottomWidth: 1, borderColor: theme.border },
+    printBannerText: { fontSize: 14, color: theme.ink },
     iconBtn: { width: 40, height: 40, borderRadius: 10, borderWidth: 1, borderColor: theme.borderStrong, alignItems: 'center', justifyContent: 'center' },
     printBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14 },
     ghostText: { fontSize: 13, fontWeight: '700', color: theme.ink },

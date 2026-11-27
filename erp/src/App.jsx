@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import TopBar from './components/TopBar'
+import { warmUpPrinter } from './printer'
 import ConfirmHost, { askConfirm } from './components/ConfirmHost'
 import LiveBhav from './components/LiveBhav'
 import Transactions from './components/Transactions'
@@ -455,6 +456,11 @@ function Screens() {
 }
 
 export default function App() {
+  // Look for the receipt printer in the background, so Print is instant later.
+  useEffect(() => {
+    warmUpPrinter()
+  }, [])
+
   return (
     <>
       <Screens />
