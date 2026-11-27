@@ -43,7 +43,7 @@ const lr = (l, r, w = RECEIPT_COLS) => {
 }
 
 // Item table: one numeric row per item under a header printed once, columns
-// divided by ":" (dotted) so the values are easy to tell apart.
+// divided by "|" lines so the values are easy to tell apart.
 const COLS = [
   { label: 'Gr.Wt', w: 7 },
   { label: 'L.Wt', w: 6 },
@@ -53,7 +53,7 @@ const COLS = [
   { label: 'Silver', w: 7 },
   { label: 'Amount', w: 9 },
 ] // 42 + 6 dividers = 48 columns
-const row = (values) => values.map((v, i) => right(ascii(v), COLS[i].w)).join(':')
+const row = (values) => values.map((v, i) => right(ascii(v), COLS[i].w)).join('|')
 
 // "ॐ भैरवाय नम" (SHOP_NAME in data.js) as a 576-dot-wide 1-bit picture: the
 // printer has no Devanagari, so the heading is printed as an image (ESC/POS
@@ -185,7 +185,7 @@ export function buildReceipt(bill, { shopName = 'DD JEWELLERS', banner, footer =
   b.rule()
 
   m.rows.forEach((r, i) => {
-    if (i > 0) b.line('. '.repeat(W / 2)) // dotted line between items
+    if (i > 0) b.rule() // line between items
     b.bold(true).line(`${i + 1}. ${r.item.name}`).bold(false)
     const details = [r.packing && `Box: ${r.packing}`, r.labour && `Lab: ${r.labour}`].filter(Boolean).join('  ')
     if (details) b.line(`   ${details}`)

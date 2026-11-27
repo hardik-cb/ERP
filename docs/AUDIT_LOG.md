@@ -3139,3 +3139,14 @@ Probed the printer: port 9100 open, it answers ESC/POS real-time status queries 
 The receipt printer has only ASCII, so the "ॐ भैरवाय नम" heading was left out. Rendered it once to a 576-dot 1-bit picture and print it as an ESC/POS raster image at the top of every receipt (verified byte-for-byte). Added ":" dividers between the number columns and a dotted line between items. Printed a test receipt (printer status normal) and rebuilt the app for the phone.
 
 ---
+## 2026-11-27 — Request 132
+
+**User:**
+
+> stop, dots look bad, add lines
+
+**Agent:**
+
+Replaced the dotted ":" column dividers with "|" lines and the ". . ." between items with a solid "-----" line; printed a test receipt and installed the rebuilt app on the phone.
+
+---
