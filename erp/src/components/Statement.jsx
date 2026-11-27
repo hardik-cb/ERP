@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getBalances, getStatement } from '../api'
 import { SHOP_NAME } from '../data'
+import { DD_LOGO } from '../logo'
 import { fmtClock, fmtDMY, gramsText, money, sideText, statementInfo, txnLines } from '../txn'
 import EstimateSheet from './EstimateSheet'
 import PageHeader from './PageHeader'
@@ -149,6 +150,7 @@ export default function Statement({ party, range, onBack }) {
       <div className="est-sheet">
         <div className="est-title">
           <div className="est-om">{SHOP_NAME}</div>
+          <img className="est-logo" src={DD_LOGO} alt="DD Jewellers" />
           <div className="est-heading">TRANSACTION STATEMENT</div>
         </div>
 

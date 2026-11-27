@@ -1,4 +1,5 @@
 import { SHOP_NAME } from '../data'
+import { DD_LOGO } from '../logo'
 import { itemTotals, katnaRow, paymentLines, labourRows } from '../calc'
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -70,7 +71,12 @@ export default function EstimateSheet({ bill, showShop = true }) {
   return (
     <>
     <div className="est-title">
-      {showShop && <div className="est-om">{SHOP_NAME}</div>}
+      {showShop && (
+        <>
+          <div className="est-om">{SHOP_NAME}</div>
+          <img className="est-logo" src={DD_LOGO} alt="DD Jewellers" />
+        </>
+      )}
       <div className="est-heading">ROUGH ESTIMATE</div>
     </div>
 

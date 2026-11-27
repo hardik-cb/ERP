@@ -1148,7 +1148,9 @@
   box-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
 }
 .est-title { text-align: center; margin-bottom: 14px; }
-.est-om { display: inline-block; font-size: 22px; font-weight: 700; border-bottom: 2px solid #111; padding: 0 28px 2px; }
+/* Header: Om heading (small, regular), DD Jewellers logo, then the title — same order as the receipt. */
+.est-om { display: inline-block; font-size: 13px; font-weight: 400; border-bottom: 1px solid #111; padding: 0 16px 1px; }
+.est-logo { display: block; width: 34%; margin: 2px auto 0; }
 .est-heading { margin-top: 6px; font-family: Georgia, serif; font-weight: 700; font-size: 17px; text-decoration: underline; }
 .est-box { border: 2px solid #111; }
 .est-head { display: flex; }
@@ -1224,7 +1226,7 @@
 .confirm-title { font-size: 17px; font-weight: 600; }
 .confirm-message { font-size: 14px; color: var(--ink-soft); white-space: pre-line; }
 .confirm-actions { display: flex; gap: 10px; margin-top: 8px; }
-.confirm-actions .btn-ghost, .confirm-actions .btn-danger { flex: 1; padding: 11px; font-size: 14px; }
+.confirm-actions .btn-ghost, .confirm-actions .btn-danger, .confirm-actions .btn-primary { flex: 1; padding: 11px; font-size: 14px; }
 
 .txn-print { flex: none; display: flex; align-items: center; justify-content: center; width: 46px; height: 41px; border: 1px solid var(--border-strong); border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; }
 .txn-print:disabled { opacity: 0.4; cursor: default; }

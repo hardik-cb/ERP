@@ -150,8 +150,7 @@ export function apiPlugin() {
         return send(res, 200, await getTransaction(Number(txnMatch[1])))
       }
       if (txnMatch && req.method === 'PUT') {
-        await updateTransaction(Number(txnMatch[1]), await readJson(req))
-        return send(res, 200, { ok: true })
+        return send(res, 200, { ok: true, ...(await updateTransaction(Number(txnMatch[1]), await readJson(req))) })
       }
       if (txnMatch && req.method === 'DELETE') {
         await deleteTransaction(Number(txnMatch[1]))
@@ -171,8 +170,7 @@ export function apiPlugin() {
         )
       }
       if (req.method === 'POST' && url.pathname === '/api/transactions') {
-        await addTransaction(await readJson(req))
-        return send(res, 200, { ok: true })
+        return send(res, 200, { ok: true, ...(await addTransaction(await readJson(req))) })
       }
       if (req.method === 'GET' && url.pathname === '/api/bills') {
         return send(res, 200, await getBills())

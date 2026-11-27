@@ -10,6 +10,7 @@ import { transactionEffect, groupIN } from '../calc'
 import { createId } from '../id'
 import { useTheme } from '../theme'
 import { gramsText, money, sideText } from '../txn'
+import { printTransaction } from '../printer'
 
 const isNumber = (v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0)
 const round = (n) => Math.round(Number(n) || 0)
@@ -44,6 +45,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
   const [saving, setSaving] = useState(false)
   const isIn = direction === 'in'
   const readOnly = mode === 'view'
+  const [printStep, setPrintStep] = useState('') // '' | 'finding' | 'printing' | 'done'
   const [editLog, setEditLog] = useState([])
   const title = isIn ? 'Transaction In' : 'Transaction Out'
   const summary = metalSummary(metal, direction)
@@ -101,20 +103,45 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     setError('')
     setSaving(true)
     try {
-      if (mode === 'edit') {
-        await updateTransaction(txnId, payload())
-        Alert.alert(title, 'Updated.')
-      } else {
-        await addTransaction({ partyId: party.id, direction, ...payload() })
-        Alert.alert(title, 'Saved.')
-      }
-      onDone()
+      const { id } =
+        mode === 'edit' ? await updateTransaction(txnId, payload()) : await addTransaction({ partyId: party.id, direction, ...payload() })
+      // Offer a receipt; leave the screen once answered (or printed).
+      Alert.alert(title, `${mode === 'edit' ? 'Updated' : 'Saved'}. Print a receipt on the shop's printer?`, [
+        { text: 'Done', style: 'cancel', onPress: onDone },
+        {
+          text: 'Print',
+          onPress: async () => {
+            try {
+              await print(id)
+            } catch (e) {
+              Alert.alert('Saved, but could not print', String(e?.message || e))
+            }
+            onDone()
+          },
+        },
+      ], { cancelable: false })
     } catch (e) {
       setError(String(e?.message || e))
     } finally {
       setSaving(false)
     }
   }
+
+  // Straight to the shop's receipt printer (80 mm), with the party's balance before and after.
+  const print = async (id) => {
+    try {
+      await printTransaction(await getTransaction(id), setPrintStep)
+      setPrintStep('done')
+      setTimeout(() => setPrintStep((s) => (s === 'done' ? '' : s)), 3000)
+    } catch (e) {
+      setPrintStep('')
+      throw e
+    }
+  }
+  const printSaved = () => print(txnId).catch((e) => Alert.alert('Could not print', String(e?.message || e)))
+  const printing = printStep === 'finding' || printStep === 'printing'
+  const printLabel =
+    printStep === 'finding' ? 'FINDING PRINTER…' : printStep === 'printing' ? 'PRINTING…' : printStep === 'done' ? 'PRINTED' : 'PRINT'
 
   const confirmDelete = () => {
     const what = [Number(cash) && `Rs ${cash}`, summary].filter(Boolean).join(' and ')
@@ -222,6 +249,9 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
 
           {mode === 'view' ? (
             <View style={styles.actions}>
+              <Pressable style={[styles.ghost, styles.flex, printing && styles.disabled]} onPress={printSaved} disabled={printing}>
+                <Text style={styles.ghostText} numberOfLines={1}>{printLabel}</Text>
+              </Pressable>
               <Pressable style={[styles.primary, styles.flex]} onPress={() => setMode('edit')}>
                 <Text style={styles.primaryText}>EDIT</Text>
               </Pressable>
@@ -237,7 +267,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
                 </Pressable>
               )}
               <Pressable style={[styles.primary, styles.flex, saving && styles.disabled]} onPress={save} disabled={saving}>
-                <Text style={styles.primaryText}>{saving ? 'SAVING…' : mode === 'edit' ? 'SAVE CHANGES' : 'SAVE'}</Text>
+                <Text style={styles.primaryText}>{printing ? printLabel : saving ? 'SAVING…' : mode === 'edit' ? 'SAVE CHANGES' : 'SAVE'}</Text>
               </Pressable>
             </View>
           )}

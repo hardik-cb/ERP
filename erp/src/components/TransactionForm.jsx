@@ -5,6 +5,7 @@ import TxnMetalPopup from './TxnMetalPopup'
 import PartySearch from './PartySearch'
 import { askConfirm } from './ConfirmHost'
 import { addTransaction, deleteTransaction, getPartyDues, getTransaction, getTransactionLog, updateTransaction } from '../api'
+import { printTransaction } from '../printer'
 import { transactionEffect, groupIN } from '../calc'
 import { createId } from '../id'
 import { gramsText, money, sideText } from '../txn'
@@ -39,6 +40,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
   const [popup, setPopup] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [printState, setPrintState] = useState('') // '' | 'finding' | 'printing' | 'done' | error text
   const isIn = direction === 'in'
   const readOnly = mode === 'view'
   const [editLog, setEditLog] = useState([])
@@ -97,12 +99,21 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     setError('')
     setSaving(true)
     try {
-      if (mode === 'edit') {
-        await updateTransaction(txnId, payload())
-        window.alert('Transaction updated.')
-      } else {
-        await addTransaction({ partyId: party.id, direction, ...payload() })
-        window.alert(`${isIn ? 'Transaction In' : 'Transaction Out'} saved.`)
+      const { id } =
+        mode === 'edit' ? await updateTransaction(txnId, payload()) : await addTransaction({ partyId: party.id, direction, ...payload() })
+      const wantPrint = await askConfirm({
+        title: mode === 'edit' ? 'Transaction updated' : `${isIn ? 'Transaction In' : 'Transaction Out'} saved`,
+        message: "Print a receipt on the shop's printer?",
+        confirmLabel: 'Print',
+        cancelLabel: 'Done',
+        tone: 'primary',
+      })
+      if (wantPrint && id) {
+        try {
+          await print(id)
+        } catch (e) {
+          window.alert(`Saved, but could not print: ${e.message}`)
+        }
       }
       onDone()
     } catch (e) {
@@ -129,6 +140,23 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
       setSaving(false)
     }
   }
+
+  // Straight to the shop's receipt printer (80 mm), with the party's balance before and after.
+  const print = async (id) => {
+    setPrintState('printing')
+    try {
+      await printTransaction(await getTransaction(id), setPrintState)
+      setPrintState('done')
+      setTimeout(() => setPrintState((s) => (s === 'done' ? '' : s)), 3000)
+    } catch (e) {
+      setPrintState('')
+      throw e
+    }
+  }
+  const printSaved = () => print(txnId).catch((e) => setError(e.message || 'Could not print'))
+  const printing = printState === 'finding' || printState === 'printing'
+  const printLabel =
+    printState === 'finding' ? 'FINDING PRINTER…' : printState === 'printing' ? 'PRINTING…' : printState === 'done' ? 'PRINTED' : 'PRINT'
 
   const cancelEdit = async () => {
     setError('')
@@ -198,6 +226,9 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
 
         {mode === 'view' ? (
           <div className="form-actions">
+            <button type="button" className="btn-ghost btn-save" onClick={printSaved} disabled={printing}>
+              {printLabel}
+            </button>
             <button type="button" className="btn-primary btn-save" onClick={() => setMode('edit')}>
               EDIT
             </button>
@@ -213,7 +244,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
               </button>
             )}
             <button type="button" className="btn-primary btn-save" onClick={save} disabled={saving}>
-              {saving ? 'SAVING…' : mode === 'edit' ? 'SAVE CHANGES' : 'SAVE'}
+              {printing ? printLabel : saving ? 'SAVING…' : mode === 'edit' ? 'SAVE CHANGES' : 'SAVE'}
             </button>
           </div>
         )}

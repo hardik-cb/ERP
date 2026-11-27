@@ -3215,3 +3215,30 @@ Added a Remark field to the Transaction In/Out form (also Payment In/Out), store
 Added a Print button to the Statement page (phone + web) that prints the whole filtered range on the receipt printer (`buildStatementReceipt`: header, every sale as its estimate, every Transaction In/Out as a voucher with Prev Bal / lines / Final Balance, current balance). Transaction In/Out vouchers (PDF and receipt) now show one line per metal row (`weight x tunch = fine`) plus bhav katna. Checked the web statement with a throwaway party and printed it on the real printer (party removed), compile-checked the phone app, built the APK and installed it on the phone.
 
 ---
+## 2026-11-27 — Requests 144–151
+
+**User:**
+
+> also while creating or seeing a transaction it never gives a button to print; also in desktop use that [image] as bill top logo, place on top the DD Jewellers logo, it must be big, show preview first
+>
+> no, the actual transformed image is in desktop
+>
+> build installed in phone? / no, do the printing first, didn't receive the output
+>
+> make the logo 50% smaller
+>
+> in desktop there is a new image with only DD's name, use it and print
+>
+> there is a gap between logo and Bhairav nama, fix it
+>
+> flow like this: Bhairavaye nama, then logo, then rough estimate — test print
+>
+> Bhairavaye nama must be 40% smaller, not bold, normal
+>
+> done, make changes, install, build, commit, push
+
+**Agent:**
+
+Added Print to Transaction In/Out (button on an opened transaction, and a Done/Print question after saving) with a voucher receipt showing balances before/after, cash, each metal row and bhav katna. Converted the user's black-and-white logo files from the Desktop into printer rasters and iterated with test prints (and on-screen previews): full width → half width → the "DD Jewellers" logo without address → no gap → order Om → logo → title → Om 40% smaller and regular weight. Applied the approved header to every receipt and to the A4 estimate/statement in both apps, checked on the web with a throwaway party (removed), built and installed the APK, committed and pushed. (An APK build started early was stopped by the user until the print was approved.)
+
+---

@@ -550,6 +550,7 @@ async function writeTxnRows(db, partyId, direction, cashP, metalMg, now, chain =
     await db.runAsync(`UPDATE ledger SET chain = ? WHERE tno IN (${written.map(() => '?').join(',')})`, written[0], ...written)
   }
   await db.runAsync('UPDATE party SET cash = ?, metal = ? WHERE id = ?', newCash, newMetal, partyId)
+  return written[0]
 }
 
 // fields: { partyId, direction, cash, rows: [{wt, tunch}], katnaWt, rate }
@@ -557,9 +558,11 @@ async function writeTxnRows(db, partyId, direction, cashP, metalMg, now, chain =
 export async function addTransaction({ partyId, ...fields }) {
   const { cashP, metalMg, detail } = checkTxn(fields)
   const db = await getDb()
+  let id
   await db.withTransactionAsync(async () => {
-    await writeTxnRows(db, partyId, fields.direction, cashP, metalMg, Date.now(), null, detail)
+    id = await writeTxnRows(db, partyId, fields.direction, cashP, metalMg, Date.now(), null, detail)
   })
+  return { id }
 }
 
 // The ledger rows of one Transaction In/Out (cash and metal are written together).
@@ -600,10 +603,19 @@ export async function getTransaction(tno) {
   const cashRow = rows.find((r) => r.type === 'cash')
   const metalRow = rows.find((r) => r.type === 'metal')
   const party = await db.getFirstAsync('SELECT id, name FROM party WHERE id = ?', rows[0].party_id)
+  const first = rows[0].tno
+  const last = rows[rows.length - 1].tno
   return {
     id: tno,
+    kind: rows[0].kind,
     direction: rows[0].kind === 'txn_in' ? 'in' : 'out',
     party,
+    partyName: party.name,
+    // The party's balances just before and after it (for the printed voucher).
+    cashBefore: fromPaise(await balanceAt(db, party.id, 'cash', first, false)),
+    cashAfter: fromPaise(await balanceAt(db, party.id, 'cash', last, true)),
+    metalBefore: fromMg(await balanceAt(db, party.id, 'metal', first, false)),
+    metalAfter: fromMg(await balanceAt(db, party.id, 'metal', last, true)),
     ts: rows[0].epoch,
     voided: rows.some((r) => r.voided !== 0),
     cash: cashRow ? Math.abs(fromPaise(cashRow.amount)) : 0,
@@ -645,6 +657,7 @@ async function voidTxnRows(db, rows, reversalKind, now, chain) {
 
 export async function updateTransaction(tno, fields) {
   const db = await getDb()
+  let id
   await db.withTransactionAsync(async () => {
     const rows = await txnRows(db, tno)
     const direction = rows[0].kind === 'txn_in' ? 'in' : 'out'
@@ -652,8 +665,9 @@ export async function updateTransaction(tno, fields) {
     const chain = rows[0].chain ?? rows[0].tno
     const now = Date.now()
     await voidTxnRows(db, rows, 'txn_edit_reversal', now, chain)
-    await writeTxnRows(db, rows[0].party_id, direction, cashP, metalMg, now, chain, detail)
+    id = await writeTxnRows(db, rows[0].party_id, direction, cashP, metalMg, now, chain, detail)
   })
+  return { id }
 }
 
 export async function deleteTransaction(tno) {
@@ -668,6 +682,17 @@ export async function deleteTransaction(tno) {
 // (by bill date, with its full bill) and each live Transaction In/Out and
 // opening balance, with the party's cash and metal balances just before and
 // after it. Optionally for one party and a from/to range (epoch ms).
+// The party's cash or metal balance after ledger row `tno` (inclusive) or just before it.
+async function balanceAt(db, partyId, type, tno, inclusive) {
+  const r = await db.getFirstAsync(
+    `SELECT balance_after FROM ledger WHERE party_id = ? AND type = ? AND tno ${inclusive ? '<=' : '<'} ? ORDER BY tno DESC LIMIT 1`,
+    partyId,
+    type,
+    tno
+  )
+  return r ? r.balance_after : 0
+}
+
 export async function getStatement({ partyId, from, to } = {}) {
   const db = await getDb()
   const items = []
@@ -689,15 +714,6 @@ export async function getStatement({ partyId, from, to } = {}) {
   const bills = await db.getAllAsync(`SELECT bill_no, bill_ts FROM bill WHERE ${where.join(' AND ')}`, ...args)
   for (const b of bills) items.push({ kind: 'sale', ts: b.bill_ts, bill: await getBill(b.bill_no) })
 
-  const balanceAt = async (pid, type, tno, inclusive) => {
-    const r = await db.getFirstAsync(
-      `SELECT balance_after FROM ledger WHERE party_id = ? AND type = ? AND tno ${inclusive ? '<=' : '<'} ? ORDER BY tno DESC LIMIT 1`,
-      pid,
-      type,
-      tno
-    )
-    return r ? r.balance_after : 0
-  }
   for (const e of await getTransactions({ partyId, from, to })) {
     if (e.voided || !['txn_in', 'txn_out', 'opening'].includes(e.kind)) continue
     const rows = await db.getAllAsync(
@@ -715,10 +731,10 @@ export async function getStatement({ partyId, from, to } = {}) {
       cash: e.cash,
       metal: e.metal,
       detail: e.kind === 'opening' ? null : detailOf(rows),
-      cashBefore: fromPaise(await balanceAt(e.partyId, 'cash', first, false)),
-      cashAfter: fromPaise(await balanceAt(e.partyId, 'cash', last, true)),
-      metalBefore: fromMg(await balanceAt(e.partyId, 'metal', first, false)),
-      metalAfter: fromMg(await balanceAt(e.partyId, 'metal', last, true)),
+      cashBefore: fromPaise(await balanceAt(db, e.partyId, 'cash', first, false)),
+      cashAfter: fromPaise(await balanceAt(db, e.partyId, 'cash', last, true)),
+      metalBefore: fromMg(await balanceAt(db, e.partyId, 'metal', first, false)),
+      metalAfter: fromMg(await balanceAt(db, e.partyId, 'metal', last, true)),
     })
   }
   return items.sort((a, b) => a.ts - b.ts)

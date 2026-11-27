@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 // without showing. Mount <ConfirmHost /> once, then `await askConfirm({...})`.
 let show = null
 
-export function askConfirm({ title, message, confirmLabel = 'Delete' }) {
+// tone 'primary' for a non-destructive question (e.g. "Print a receipt?").
+export function askConfirm({ title, message, confirmLabel = 'Delete', cancelLabel = 'Cancel', tone = 'danger' }) {
   if (!show) return Promise.resolve(window.confirm(`${title}\n\n${message}`))
-  return new Promise((resolve) => show({ title, message, confirmLabel, resolve }))
+  return new Promise((resolve) => show({ title, message, confirmLabel, cancelLabel, tone, resolve }))
 }
 
 export default function ConfirmHost() {
@@ -32,9 +33,9 @@ export default function ConfirmHost() {
         <div className="confirm-message">{req.message}</div>
         <div className="confirm-actions">
           <button type="button" className="btn-ghost" onClick={() => answer(false)}>
-            Cancel
+            {req.cancelLabel}
           </button>
-          <button type="button" className="btn-danger" onClick={() => answer(true)} autoFocus>
+          <button type="button" className={req.tone === 'primary' ? 'btn-primary' : 'btn-danger'} onClick={() => answer(true)} autoFocus>
             {req.confirmLabel}
           </button>
         </div>

@@ -2,6 +2,7 @@ import { File, Paths } from 'expo-file-system'
 import * as Print from 'expo-print'
 import * as Sharing from 'expo-sharing'
 import { SHOP_NAME } from './data'
+import { DD_LOGO } from './logo'
 import { itemTotals, katnaRow, paymentLines, labourRows } from './calc'
 import { getBill } from './db'
 
@@ -99,7 +100,7 @@ export function estimateSectionHtml(bill, { showShop = true } = {}) {
     <span class="bv"><b>${num(Math.abs(metal))} Gm</b><small>${side(metal)}</small></span>
     <span class="bv"><b>Rs. ${num(Math.abs(cash))}</b><small>${side(cash)}</small></span></div>`
 
-  return `    <div class="title">${showShop ? `<div class="om">${esc(SHOP_NAME)}</div>` : ''}<div class="h">ROUGH ESTIMATE</div></div>
+  return `    <div class="title">${showShop ? `<div class="om">${esc(SHOP_NAME)}</div><img class="logo" src="${DD_LOGO}" alt="DD Jewellers">` : ''}<div class="h">ROUGH ESTIMATE</div></div>
     <div class="box head">
       <div class="hl"><div><b>A/C of :</b> ${esc(bill.partyName)}</div><div style="margin-top:3px"><b>Remark :</b> ${esc(bill.remark)}</div></div>
       <div class="hr"><div><b>Voucher No. :</b> ${voucherNo(bill.billNo)}</div><div><b>Date :</b> ${fmtDate(bill.billTs)}</div></div>
@@ -123,7 +124,9 @@ export const documentCss = (preview) => `
     @page { size: A4 portrait; margin: 8mm; }
     body { font-family: Arial, Helvetica, sans-serif; font-size: ${preview ? 13 : 11}px; color: #111; margin: 0; ${preview ? 'padding: 10px; background: #fff;' : ''} }
     .title { text-align: center; margin-bottom: 10px; }
-    .om { display: inline-block; font-size: 20px; font-weight: 700; border-bottom: 2px solid #111; padding: 0 24px 2px; }
+    /* Header: Om heading (small, regular), DD Jewellers logo, then the title — same order as the receipt. */
+    .om { display: inline-block; font-size: 12px; font-weight: 400; border-bottom: 1px solid #111; padding: 0 14px 1px; }
+    .logo { display: block; width: ${preview ? 52 : 34}%; margin: 2px auto 0; }
     .h { margin-top: 6px; font-family: Georgia, serif; font-weight: 700; font-size: 17px; text-decoration: underline; }
     .box { border: 2px solid #111; }
     .head { display: flex; }

@@ -1,4 +1,5 @@
 import { SHOP_NAME } from './data'
+import { DD_LOGO } from './logo'
 import { estimateSectionHtml, savePdfHtml, sharePdfHtml, wrapDocument } from './estimate'
 import { fmtClock, fmtDMY, gramsText, money, sideText, statementInfo, txnLines } from './txn'
 
@@ -53,7 +54,7 @@ export function buildStatementHtml({ items, balances, party, from, to }, { previ
     .tr { display: flex; justify-content: space-between; gap: 12px; }
     tfoot td { font-weight: 700; }
   </style>
-    <div class="title"><div class="om">${esc(SHOP_NAME)}</div><div class="h">TRANSACTION STATEMENT</div></div>
+    <div class="title"><div class="om">${esc(SHOP_NAME)}</div><img class="logo" src="${DD_LOGO}" alt="DD Jewellers"><div class="h">TRANSACTION STATEMENT</div></div>
     <div class="box head">
       <div class="hl"><div><b>Party :</b> ${esc(info.who)}</div><div style="margin-top:3px"><b>Period :</b> ${esc(info.period)}</div></div>
       <div class="hr"><div><b>Printed :</b> ${fmtDMY(Date.now())}</div><div><b>Entries :</b> ${sales} sales, ${items.length - sales} transactions</div></div>
