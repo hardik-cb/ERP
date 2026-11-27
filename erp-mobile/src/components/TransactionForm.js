@@ -9,7 +9,8 @@ import { addTransaction, deleteTransaction, getPartyDues, getTransaction, getTra
 import { transactionEffect, groupIN } from '../calc'
 import { createId } from '../id'
 import { useTheme } from '../theme'
-import { gramsText, money, sideText } from '../txn'
+import DateTimePicker from '@react-native-community/datetimepicker'
+import { fmtDMY, gramsText, money, sideText, txnTimestamp } from '../txn'
 import { printTransaction } from '../printer'
 
 const isNumber = (v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0)
@@ -39,6 +40,9 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
   const [loading, setLoading] = useState(Boolean(txnId))
   const [cash, setCash] = useState('')
   const [remark, setRemark] = useState('')
+  const [day, setDay] = useState(() => new Date()) // the transaction's date
+  const [savedTs, setSavedTs] = useState(null) // its saved time, when editing
+  const [pickingDay, setPickingDay] = useState(false)
   const [metal, setMetal] = useState(EMPTY_METAL)
   const [popup, setPopup] = useState(false)
   const [error, setError] = useState('')
@@ -72,6 +76,8 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     setSaved({ cash: e.cashDelta, metal: e.metalDelta })
     setCash(d.cash ? String(d.cash) : '')
     setRemark(d.remark || '')
+    setDay(new Date(t.ts))
+    setSavedTs(t.ts)
     setMetal({ rows, katnaOn: d.katnaWt > 0, katnaWt: d.katnaWt ? String(d.katnaWt) : '', rate: d.rate || '' })
   }
 
@@ -93,6 +99,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     katnaWt: metal.katnaOn ? metal.katnaWt : '',
     rate: metal.katnaOn ? metal.rate : '',
     remark,
+    ts: txnTimestamp(day, savedTs),
   })
 
   const save = async () => {
@@ -191,6 +198,24 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
               <PartySearch value={picked?.name || ''} onSelect={setPicked} onEdit={() => setPicked(null)} />
             )}
           </View>
+          <View style={styles.field}>
+            <Text style={styles.label}>Date</Text>
+            <Pressable style={[styles.input, readOnly && styles.readonly]} onPress={() => setPickingDay(true)} disabled={readOnly}>
+              <Text style={styles.dateText}>{fmtDMY(day)}</Text>
+            </Pressable>
+          </View>
+          {pickingDay && (
+            <DateTimePicker
+              value={day}
+              mode="date"
+              display="default"
+              maximumDate={new Date()}
+              onChange={(event, selected) => {
+                setPickingDay(false)
+                if (event.type === 'set' && selected) setDay(selected)
+              }}
+            />
+          )}
           <View style={styles.dues}>
             <View style={styles.due}>
               <Text style={styles.dueLabel}>Current cash</Text>
@@ -301,6 +326,7 @@ function makeStyles(theme) {
       color: theme.ink,
     },
     readonly: { opacity: 0.7 },
+    dateText: { fontSize: 16, color: theme.ink },
     dues: { flexDirection: 'row', gap: 10 },
     due: {
       flex: 1,

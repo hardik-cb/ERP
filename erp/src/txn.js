@@ -32,6 +32,26 @@ export function kindLabel(t) {
   }
 }
 
+// ---- Transaction date -------------------------------------------------------
+
+const sameDay = (a, b) => {
+  const x = new Date(a)
+  const y = new Date(b)
+  return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate()
+}
+
+// The saved time of a Transaction In/Out for the day picked on its form: the
+// original time when the day was not changed (editing), now for today, else that
+// day at the current time of day (so entries of one day keep their order).
+export function txnTimestamp(day, originalTs) {
+  if (originalTs != null && sameDay(day, originalTs)) return originalTs
+  const now = new Date()
+  if (sameDay(day, now)) return now.getTime()
+  const d = new Date(day)
+  d.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds())
+  return d.getTime()
+}
+
 // ---- Printed statement ------------------------------------------------------
 
 const pad2 = (n) => String(n).padStart(2, '0')

@@ -176,5 +176,12 @@ Feature (M only — Android; the web has no equivalent): the Silver 99.99 ask st
 - The A4 estimate / statement (web view + PDF, phone preview + PDF) has the same order: small regular Om line, the logo (`src/logo.js`, a PNG data URI, identical in both apps), then the title.
 - Verified: web — PRINT button and after-save print prompt on a throwaway party (removed), transaction receipt text checked, A4 estimate header checked; final receipt bytes identical to the approved test print. Mobile compile-checked, APK built and installed.
 
+## 2026-11-27 — Date on Transaction In / Out (and Payment In / Out)
+- The Transaction In/Out form has a **Date** field under the party (W: date input; M: date picker), today by default, no future dates. It is saved as the transaction's date (`ledger.epoch` of its rows, no migration) and used by the list, date filter, statement, PDF and receipt. The time saved is: unchanged when editing and the day is kept, now for today, otherwise the picked day at the current time of day (`txnTimestamp` in `src/txn.js`, shared). The opened transaction shows its date.
+- `addTransaction` / `updateTransaction` take `ts` (`checkTxn` rejects invalid or future values). **Editing keeps the transaction's date** (before, an edit re-dated it to the moment of the edit). `writeTxnRows` moves the epoch on by 1 ms if the party already has a transaction row of that kind at that exact time, because a transaction's rows are found by (party, epoch, kind).
+- `getTransactionLog` now groups rows by the order they were written (first version, then each edit's reversal rows followed by the new version) instead of by epoch, since a new version is no longer dated at the edit time. Existing data gives the same log.
+- Caveat: "balance after" values come from the order entries were made, so for a back-dated entry the balances on the tile / voucher are those at the time it was entered.
+- Verified on the web with a throwaway party (removed): back-dated create, edits keeping and changing the date, future date rejected, edit log, list order, form field. Mobile compile-checked, APK built and installed.
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

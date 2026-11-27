@@ -494,8 +494,12 @@ export async function getPartyDues(partyId) {
 // rises. Metal can be given as rows (weight x tunch) and/or priced with bhav
 // katna (see calc.js transactionEffect). One ledger row per non-zero net
 // amount, with no bill number; what was typed is kept as JSON in `detail`.
-function checkTxn({ direction, cash, rows, metal, katnaWt, rate, remark }) {
+function checkTxn({ direction, cash, rows, metal, katnaWt, rate, remark, ts }) {
   if (direction !== 'in' && direction !== 'out') throw new Error('Invalid transaction type')
+  // ts: the transaction's date (picked on the form); not in the future.
+  if (ts != null && !(Number.isFinite(Number(ts)) && Number(ts) > 0 && Number(ts) <= Date.now() + 60000)) {
+    throw new Error('Pick a valid date (not in the future)')
+  }
   if ([cash, katnaWt, rate].some((v) => Number(v) < 0) || (rows || []).some((r) => Number(r.wt) < 0 || Number(r.tunch) < 0)) {
     throw new Error('Amounts cannot be negative')
   }
@@ -510,7 +514,7 @@ function checkTxn({ direction, cash, rows, metal, katnaWt, rate, remark }) {
     rate: fx.katna ? Number(rate) : 0,
     remark: String(remark || '').trim(),
   }
-  return { cashP: toPaise(fx.cashDelta), metalMg: toMg(fx.metalDelta), detail: JSON.stringify(detail) }
+  return { cashP: toPaise(fx.cashDelta), metalMg: toMg(fx.metalDelta), detail: JSON.stringify(detail), ts: ts == null ? null : Number(ts) }
 }
 
 // chain: the id linking this transaction's versions; null for a brand new one,
@@ -520,6 +524,10 @@ async function writeTxnRows(db, partyId, direction, cashP, metalMg, now, chain =
   const kind = direction === 'in' ? 'txn_in' : 'txn_out'
   const party = await db.getFirstAsync('SELECT cash, metal FROM party WHERE id = ?', partyId)
   if (!party) throw new Error('Party not found')
+  // A transaction's rows are found by (party, epoch, kind), so the epoch must not
+  // be shared with another transaction of the party (e.g. an older version of
+  // this one when an edit keeps its date): move it on by a millisecond.
+  while (await db.getFirstAsync('SELECT 1 FROM ledger WHERE party_id = ? AND epoch = ? AND kind = ? AND bill_no IS NULL', partyId, now, kind)) now++
   let newCash = party.cash
   let newMetal = party.metal
   const written = []
@@ -556,11 +564,11 @@ async function writeTxnRows(db, partyId, direction, cashP, metalMg, now, chain =
 // fields: { partyId, direction, cash, rows: [{wt, tunch}], katnaWt, rate }
 // (`metal`, plain grams, is still accepted when there are no rows).
 export async function addTransaction({ partyId, ...fields }) {
-  const { cashP, metalMg, detail } = checkTxn(fields)
+  const { cashP, metalMg, detail, ts } = checkTxn(fields)
   const db = await getDb()
   let id
   await db.withTransactionAsync(async () => {
-    id = await writeTxnRows(db, partyId, fields.direction, cashP, metalMg, Date.now(), null, detail)
+    id = await writeTxnRows(db, partyId, fields.direction, cashP, metalMg, ts ?? Date.now(), null, detail)
   })
   return { id }
 }
@@ -661,11 +669,12 @@ export async function updateTransaction(tno, fields) {
   await db.withTransactionAsync(async () => {
     const rows = await txnRows(db, tno)
     const direction = rows[0].kind === 'txn_in' ? 'in' : 'out'
-    const { cashP, metalMg, detail } = checkTxn({ ...fields, direction })
+    const { cashP, metalMg, detail, ts } = checkTxn({ ...fields, direction })
     const chain = rows[0].chain ?? rows[0].tno
     const now = Date.now()
     await voidTxnRows(db, rows, 'txn_edit_reversal', now, chain)
-    id = await writeTxnRows(db, rows[0].party_id, direction, cashP, metalMg, now, chain, detail)
+    // The new version keeps the transaction's date unless another was picked.
+    id = await writeTxnRows(db, rows[0].party_id, direction, cashP, metalMg, ts ?? rows[0].epoch, chain, detail)
   })
   return { id }
 }
@@ -880,29 +889,45 @@ export async function getTransactionLog(tno) {
     chain,
     ...rows.map((r) => r.tno)
   )
-  const byEpoch = new Map()
-  for (const r of all) {
-    if (!byEpoch.has(r.epoch)) byEpoch.set(r.epoch, [])
-    byEpoch.get(r.epoch).push(r)
+  // Rows in the order written: the first version's rows ("created"), then for
+  // each edit its reversal rows (dated when the edit was made) directly followed
+  // by the new version's rows (dated with the transaction's own date, which may
+  // differ, so they are grouped by order, not by date).
+  const live = ['txn_in', 'txn_out']
+  const amount = (list, type) => Math.abs(list.filter((r) => r.type === type).reduce((t, r) => t + r.amount, 0))
+  const takeGroup = (i, test) => {
+    const list = []
+    while (i + list.length < all.length) {
+      const r = all[i + list.length]
+      if (!test(r) || (list.length && r.epoch !== list[0].epoch)) break
+      list.push(r)
+    }
+    return list
   }
-  const amount = (list, kinds, type) =>
-    Math.abs(list.filter((r) => kinds.includes(r.kind) && r.type === type).reduce((t, r) => t + r.amount, 0))
   const log = []
-  for (const [ts, list] of byEpoch) {
-    const live = ['txn_in', 'txn_out']
-    const edited = list.some((r) => r.kind === 'txn_edit_reversal')
-    log.push({
-      ts,
-      kind: edited ? 'edited' : 'created',
-      previous: edited
-        ? { cash: fromPaise(amount(list, ['txn_edit_reversal'], 'cash')), metal: fromMg(amount(list, ['txn_edit_reversal'], 'metal')) }
-        : null,
-      cash: fromPaise(amount(list, live, 'cash')),
-      metal: fromMg(amount(list, live, 'metal')),
-      detail: detailOf(list.filter((r) => live.includes(r.kind))),
-    })
+  for (let i = 0; i < all.length; ) {
+    const r = all[i]
+    if (r.kind === 'txn_edit_reversal' || r.kind === 'txn_delete_reversal') {
+      const rev = takeGroup(i, (x) => x.kind === r.kind)
+      i += rev.length
+      if (r.kind === 'txn_delete_reversal') continue // a deleted transaction cannot be opened
+      const next = takeGroup(i, (x) => live.includes(x.kind))
+      i += next.length
+      log.push({
+        ts: r.epoch,
+        kind: 'edited',
+        previous: { cash: fromPaise(amount(rev, 'cash')), metal: fromMg(amount(rev, 'metal')) },
+        cash: fromPaise(amount(next, 'cash')),
+        metal: fromMg(amount(next, 'metal')),
+        detail: detailOf(next),
+      })
+    } else if (live.includes(r.kind)) {
+      const list = takeGroup(i, (x) => live.includes(x.kind))
+      i += list.length
+      log.push({ ts: r.epoch, kind: 'created', previous: null, cash: fromPaise(amount(list, 'cash')), metal: fromMg(amount(list, 'metal')), detail: detailOf(list) })
+    } else i++
   }
-  return log.sort((a, b) => a.ts - b.ts)
+  return log
 }
 
 // Inserts the bill's lines and, for a metal settlement, its metal rows.

@@ -3242,3 +3242,18 @@ Added a Print button to the Statement page (phone + web) that prints the whole f
 Added Print to Transaction In/Out (button on an opened transaction, and a Done/Print question after saving) with a voucher receipt showing balances before/after, cash, each metal row and bhav katna. Converted the user's black-and-white logo files from the Desktop into printer rasters and iterated with test prints (and on-screen previews): full width → half width → the "DD Jewellers" logo without address → no gap → order Om → logo → title → Om 40% smaller and regular weight. Applied the approved header to every receipt and to the A4 estimate/statement in both apps, checked on the web with a throwaway party (removed), built and installed the APK, committed and pushed. (An APK build started early was stopped by the user until the print was approved.)
 
 ---
+## 2026-11-27 — Requests 152–155
+
+**User:**
+
+> hindi is not supported in remark print, check?
+>
+> no, don't do the changes
+>
+> in In and Out add date
+
+**Agent:**
+
+Confirmed that Hindi in a remark (or a party / item name) prints as "????" on the receipt printer because the printer has no Devanagari font and the receipt code replaces non-ASCII characters; proposed printing such lines as pictures, but made no change as the user asked. For the date, asked whether it should be pickable or only shown; the user chose a pickable date. Added a Date field to Transaction In/Out (and Payment In/Out) in both apps, saved as the transaction's date (edits keep it), fixed the edit log to group by written order, tested on the web with a throwaway party (removed), built and installed the APK, committed locally.
+
+---
