@@ -3257,3 +3257,14 @@ Added Print to Transaction In/Out (button on an opened transaction, and a Done/P
 Confirmed that Hindi in a remark (or a party / item name) prints as "????" on the receipt printer because the printer has no Devanagari font and the receipt code replaces non-ASCII characters; proposed printing such lines as pictures, but made no change as the user asked. For the date, asked whether it should be pickable or only shown; the user chose a pickable date. Added a Date field to Transaction In/Out (and Payment In/Out) in both apps, saved as the transaction's date (edits keep it), fixed the edit log to group by written order, tested on the web with a throwaway party (removed), built and installed the APK, committed locally.
 
 ---
+## 2026-11-27 — Request 156
+
+**User:**
+
+> (installed the APK themselves with adb) commit, push and install; also there is a date but no time
+
+**Agent:**
+
+Added a Time field beside the Date on Transaction In/Out (and Payment In/Out) in both apps; the transaction is saved at the picked date and time. Checked the web form, built and installed the APK, committed and pushed (including the earlier date commit).
+
+---

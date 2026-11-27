@@ -10,7 +10,7 @@ import { transactionEffect, groupIN } from '../calc'
 import { createId } from '../id'
 import { useTheme } from '../theme'
 import DateTimePicker from '@react-native-community/datetimepicker'
-import { fmtDMY, gramsText, money, sideText, txnTimestamp } from '../txn'
+import { fmtClock, fmtDMY, gramsText, money, sideText } from '../txn'
 import { printTransaction } from '../printer'
 
 const isNumber = (v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0)
@@ -40,9 +40,8 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
   const [loading, setLoading] = useState(Boolean(txnId))
   const [cash, setCash] = useState('')
   const [remark, setRemark] = useState('')
-  const [day, setDay] = useState(() => new Date()) // the transaction's date
-  const [savedTs, setSavedTs] = useState(null) // its saved time, when editing
-  const [pickingDay, setPickingDay] = useState(false)
+  const [when, setWhen] = useState(() => new Date()) // the transaction's date and time
+  const [picking, setPicking] = useState(null) // 'date' | 'time' while its picker is open
   const [metal, setMetal] = useState(EMPTY_METAL)
   const [popup, setPopup] = useState(false)
   const [error, setError] = useState('')
@@ -76,8 +75,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     setSaved({ cash: e.cashDelta, metal: e.metalDelta })
     setCash(d.cash ? String(d.cash) : '')
     setRemark(d.remark || '')
-    setDay(new Date(t.ts))
-    setSavedTs(t.ts)
+    setWhen(new Date(t.ts))
     setMetal({ rows, katnaOn: d.katnaWt > 0, katnaWt: d.katnaWt ? String(d.katnaWt) : '', rate: d.rate || '' })
   }
 
@@ -99,11 +97,12 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     katnaWt: metal.katnaOn ? metal.katnaWt : '',
     rate: metal.katnaOn ? metal.rate : '',
     remark,
-    ts: txnTimestamp(day, savedTs),
+    ts: when.getTime(),
   })
 
   const save = async () => {
     if (!party) return setError('Select a party first.')
+    if (when > new Date()) return setError('Pick a date and time (not in the future).')
     if (!isNumber(cash)) return setError('Enter positive numbers only.')
     const fx = transactionEffect({ direction, cash, rows: metal.rows, katnaWt: metal.katnaOn ? metal.katnaWt : 0, rate: metal.rate })
     if (!fx.cashPaid && !fx.fine && !fx.katna) return setError('Enter a cash or metal amount.')
@@ -198,21 +197,34 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
               <PartySearch value={picked?.name || ''} onSelect={setPicked} onEdit={() => setPicked(null)} />
             )}
           </View>
-          <View style={styles.field}>
-            <Text style={styles.label}>Date</Text>
-            <Pressable style={[styles.input, readOnly && styles.readonly]} onPress={() => setPickingDay(true)} disabled={readOnly}>
-              <Text style={styles.dateText}>{fmtDMY(day)}</Text>
-            </Pressable>
+          <View style={styles.dues}>
+            <View style={[styles.field, styles.flex]}>
+              <Text style={styles.label}>Date</Text>
+              <Pressable style={[styles.input, readOnly && styles.readonly]} onPress={() => setPicking('date')} disabled={readOnly}>
+                <Text style={styles.dateText}>{fmtDMY(when)}</Text>
+              </Pressable>
+            </View>
+            <View style={[styles.field, styles.flex]}>
+              <Text style={styles.label}>Time</Text>
+              <Pressable style={[styles.input, readOnly && styles.readonly]} onPress={() => setPicking('time')} disabled={readOnly}>
+                <Text style={styles.dateText}>{fmtClock(when)}</Text>
+              </Pressable>
+            </View>
           </View>
-          {pickingDay && (
+          {picking && (
             <DateTimePicker
-              value={day}
-              mode="date"
+              value={when}
+              mode={picking}
               display="default"
-              maximumDate={new Date()}
+              maximumDate={picking === 'date' ? new Date() : undefined}
               onChange={(event, selected) => {
-                setPickingDay(false)
-                if (event.type === 'set' && selected) setDay(selected)
+                const which = picking
+                setPicking(null)
+                if (event.type !== 'set' || !selected) return
+                const x = new Date(when)
+                if (which === 'date') x.setFullYear(selected.getFullYear(), selected.getMonth(), selected.getDate())
+                else x.setHours(selected.getHours(), selected.getMinutes(), 0, 0)
+                setWhen(x)
               }}
             />
           )}

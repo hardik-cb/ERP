@@ -6,14 +6,22 @@ import PartySearch from './PartySearch'
 import { askConfirm } from './ConfirmHost'
 import { addTransaction, deleteTransaction, getPartyDues, getTransaction, getTransactionLog, updateTransaction } from '../api'
 import { printTransaction } from '../printer'
-import { txnTimestamp } from '../txn'
 
-// <input type=date> value (local date) <-> Date.
+// <input type=date> / <input type=time> values (local time) <-> Date.
 const pad2 = (n) => String(n).padStart(2, '0')
-const toInput = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
-const fromInput = (v) => {
-  const [y, m, d] = v.split('-').map(Number)
-  return new Date(y, m - 1, d)
+const dateInput = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+const timeInput = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+const withDate = (d, v) => {
+  const [y, m, day] = v.split('-').map(Number)
+  const x = new Date(d)
+  x.setFullYear(y, m - 1, day)
+  return x
+}
+const withTime = (d, v) => {
+  const [h, min] = v.split(':').map(Number)
+  const x = new Date(d)
+  x.setHours(h, min, 0, 0)
+  return x
 }
 import { transactionEffect, groupIN } from '../calc'
 import { createId } from '../id'
@@ -45,8 +53,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
   const [loading, setLoading] = useState(Boolean(txnId))
   const [cash, setCash] = useState('')
   const [remark, setRemark] = useState('')
-  const [day, setDay] = useState(() => toInput(new Date())) // the transaction's date
-  const [savedTs, setSavedTs] = useState(null) // its saved time, when editing
+  const [when, setWhen] = useState(() => new Date()) // the transaction's date and time
   const [metal, setMetal] = useState(EMPTY_METAL)
   const [popup, setPopup] = useState(false)
   const [error, setError] = useState('')
@@ -79,8 +86,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     setSaved({ cash: e.cashDelta, metal: e.metalDelta })
     setCash(d.cash ? String(d.cash) : '')
     setRemark(d.remark || '')
-    setDay(toInput(new Date(t.ts)))
-    setSavedTs(t.ts)
+    setWhen(new Date(t.ts))
     setMetal({ rows, katnaOn: d.katnaWt > 0, katnaWt: d.katnaWt ? String(d.katnaWt) : '', rate: d.rate || '' })
   }
 
@@ -102,12 +108,12 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     katnaWt: metal.katnaOn ? metal.katnaWt : '',
     rate: metal.katnaOn ? metal.rate : '',
     remark,
-    ts: txnTimestamp(fromInput(day), savedTs),
+    ts: when.getTime(),
   })
 
   const save = async () => {
     if (!party) return setError('Select a party first.')
-    if (!day || fromInput(day) > new Date()) return setError('Pick a date (not in the future).')
+    if (!(when.getTime() > 0) || when > new Date()) return setError('Pick a date and time (not in the future).')
     if (!isNumber(cash)) return setError('Enter positive numbers only.')
     const fx = transactionEffect({ direction, cash, rows: metal.rows, katnaWt: metal.katnaOn ? metal.katnaWt : 0, rate: metal.rate })
     if (!fx.cashPaid && !fx.fine && !fx.katna) return setError('Enter a cash or metal amount.')
@@ -196,10 +202,22 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
             <PartySearch value={picked?.name || ''} onSelect={setPicked} onEdit={() => setPicked(null)} />
           )}
         </div>
-        <label className="form-field">
-          <span>Date</span>
-          <input type="date" value={day} max={toInput(new Date())} onChange={(e) => setDay(e.target.value)} disabled={readOnly} />
-        </label>
+        <div className="txn-form-when">
+          <label className="form-field">
+            <span>Date</span>
+            <input
+              type="date"
+              value={dateInput(when)}
+              max={dateInput(new Date())}
+              onChange={(e) => e.target.value && setWhen(withDate(when, e.target.value))}
+              disabled={readOnly}
+            />
+          </label>
+          <label className="form-field">
+            <span>Time</span>
+            <input type="time" value={timeInput(when)} onChange={(e) => e.target.value && setWhen(withTime(when, e.target.value))} disabled={readOnly} />
+          </label>
+        </div>
         <div className="txn-totals txn-form-dues">
           <div className="txn-total">
             <span>Current cash</span>
