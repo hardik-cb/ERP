@@ -1,4 +1,4 @@
-import { transactionEffect } from './calc'
+import { metalRowNetWeight, transactionEffect } from './calc'
 
 // Shared wording for ledger entries (Transactions list and the printed statement).
 
@@ -94,7 +94,17 @@ export function txnLines(item) {
   const fx = transactionEffect({ direction, cash: d.cash, rows: d.rows, metal: d.metal, katnaWt: d.katnaWt, rate: d.rate })
   const lines = []
   if (fx.cashPaid) lines.push({ label: `Cash ${word}`, cash: sign * fx.cashPaid, metal: null })
-  if (fx.fine) lines.push({ label: `Metal ${word} (fine)`, cash: null, metal: sign * fx.fine })
+  // Each metal row as handed over: weight x tunch = fine.
+  const rows = (d.rows || []).filter((r) => Number(r.wt))
+  const n = (v) => String(Math.round((Number(v) || 0) * 100) / 100)
+  if (rows.length) {
+    for (const r of rows) {
+      const fine = metalRowNetWeight(r)
+      lines.push({ label: `Metal ${word} ${n(r.wt)}g x ${n(r.tunch)}% = ${n(fine)}g fine`, cash: null, metal: sign * fine })
+    }
+  } else if (fx.fine) {
+    lines.push({ label: `Metal ${word} (fine)`, cash: null, metal: sign * fx.fine })
+  }
   if (fx.katna) {
     lines.push({
       label: `Bhav katna ${gramsText(fx.katna)} @ Rs ${money(d.rate)}/kg`,

@@ -1,5 +1,5 @@
 import { findPrinter, printRaw } from './api'
-import { buildReceipt, toBase64 } from './receipt'
+import { buildReceipt, buildStatementReceipt, toBase64 } from './receipt'
 
 // Web: the dev server finds the receipt printer (last address that worked, else a
 // network scan; server/printer.js) and prints. Keeps looking for up to a minute.
@@ -12,8 +12,13 @@ export function warmUpPrinter() {
 }
 
 // onStatus('finding' | 'printing') drives the Print button.
-export async function printReceipt(bill, onStatus = () => {}) {
-  const data = toBase64(buildReceipt(bill))
+export const printReceipt = (bill, onStatus) => printBytes(buildReceipt(bill), onStatus)
+
+// The Transactions statement (party / date range) on the receipt printer.
+export const printStatement = (data, onStatus) => printBytes(buildStatementReceipt(data), onStatus)
+
+async function printBytes(bytes, onStatus = () => {}) {
+  const data = toBase64(bytes)
   const deadline = Date.now() + GIVE_UP_MS
   for (;;) {
     onStatus('finding')

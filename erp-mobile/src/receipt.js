@@ -4,6 +4,7 @@
 // The printer only has ASCII, so "₹" is printed as "Rs" and other non-ASCII
 // characters as "?".
 import { groupIN, itemTotals, katnaRow, labourRows, paymentLines } from './calc'
+import { kindLabel, statementInfo, txnLines } from './txn'
 
 export const RECEIPT_COLS = 48
 const ESC = 0x1b
@@ -190,16 +191,24 @@ export function estimateModel(bill) {
   }
 }
 
-// ESC/POS bytes for one estimate. shopName prints large on top; banner (e.g.
-// "TEST PRINT") prints above it when given.
-export function buildReceipt(bill, { shopName = 'DD JEWELLERS', banner, footer = 'PLEASE MAKE THE PAYMENT WITHIN 15 Days' } = {}) {
-  const m = estimateModel(bill)
-  const b = new Bytes().raw(ESC, 0x40) // initialise
-  const W = RECEIPT_COLS
+const FOOTER = 'PLEASE MAKE THE PAYMENT WITHIN 15 Days'
 
+// Om heading picture, shop name (large) and the document title.
+function writeHeader(b, title, { shopName = 'DD JEWELLERS', banner } = {}) {
   if (banner) b.align(1).bold(true).line(`*** ${banner} ***`).bold(false)
   b.align(0).raster(OM_HEADER).feed(1)
-  b.align(1).bold(true).size(2, 2).line(shopName).size(1, 1).line('ROUGH ESTIMATE').bold(false).align(0)
+  b.align(1).bold(true).size(2, 2).line(shopName).size(1, 1).line(title).bold(false).align(0)
+}
+
+function writeFooter(b, footer = FOOTER) {
+  if (footer) b.align(1).bold(true).line(footer).bold(false).align(0)
+  b.feed(2).cut()
+}
+
+// One estimate from the A/C line down to Final Balance (used alone and in statements).
+function writeEstimateBody(b, bill) {
+  const m = estimateModel(bill)
+  const W = RECEIPT_COLS
   b.rule('=')
   b.bold(true).line(lr(`A/C: ${bill.partyName}`, `Time: ${fmtTime(bill.billTs)}`)).bold(false)
   b.line(lr(`No: ${voucherNo(bill.billNo)}`, `Date: ${fmtDate(bill.billTs)}`))
@@ -238,9 +247,81 @@ export function buildReceipt(bill, { shopName = 'DD JEWELLERS', banner, footer =
   b.line(left('', 14) + right('Metal', 15) + right('Cash', 19))
   b.line(balance('Prev Bal', m.prev.metal, m.prev.cash))
   b.bold(true).line(balance('Final Balance', m.final.metal, m.final.cash)).bold(false)
+}
+
+// ESC/POS bytes for one estimate. banner (e.g. "TEST PRINT") prints above the heading.
+export function buildReceipt(bill, { shopName, banner, footer } = {}) {
+  const b = new Bytes().raw(ESC, 0x40) // initialise
+  writeHeader(b, 'ROUGH ESTIMATE', { shopName, banner })
+  writeEstimateBody(b, bill)
   b.rule('=')
-  if (footer) b.align(1).bold(true).line(footer).bold(false).align(0)
-  b.feed(2).cut()
+  writeFooter(b, footer)
+  return b.bytes()
+}
+
+// Transaction In / Out (or opening balance) voucher: Prev Bal, every line (cash,
+// each metal row, bhav katna) and Final Balance, in Cash / Metal columns.
+const cashCell = (v) => (v == null ? '-' : `Rs ${num(Math.abs(v))} ${side(v)}`)
+const metalCell = (v) => (v == null ? '-' : `${wt(Math.abs(Math.round(v * 100) / 100))}g ${side(v)}`)
+const VOUCHER = { label: 16, cash: 17, metal: 15 } // 48 columns
+
+function voucherRow(b, label, cash, metal) {
+  const values = right(cash, VOUCHER.cash) + right(metal, VOUCHER.metal)
+  const l = ascii(label)
+  if (l.length <= VOUCHER.label) b.line(left(l, VOUCHER.label) + values)
+  else {
+    wrap(l, RECEIPT_COLS).forEach((x) => b.line(x)) // long label on its own line(s)
+    b.line(left('', VOUCHER.label) + values)
+  }
+}
+
+function writeVoucher(b, t) {
+  b.bold(true).line(lr(kindLabel(t).toUpperCase(), `${fmtDate(t.ts)} ${fmtTime(t.ts)}`)).bold(false)
+  b.line(`A/C: ${t.partyName}`)
+  const remark = t.detail?.remark
+  if (remark) wrap(`Remark: ${remark}`, RECEIPT_COLS).forEach((l) => b.line(l))
+  b.rule()
+  b.line(left('', VOUCHER.label) + right('Cash', VOUCHER.cash) + right('Metal', VOUCHER.metal))
+  voucherRow(b, 'Prev Bal', cashCell(t.cashBefore), metalCell(t.metalBefore))
+  for (const l of txnLines(t)) voucherRow(b, l.label, cashCell(l.cash), metalCell(l.metal))
+  b.bold(true)
+  voucherRow(b, 'Final Balance', cashCell(t.cashAfter), metalCell(t.metalAfter))
+  b.bold(false)
+}
+
+// Statement for a party / date range (the Transactions screen's filter): every
+// sale as its full estimate and every Transaction In/Out as a voucher, oldest first.
+// data: { items (getStatement), balances: {cash, metal}, party, from, to }
+export function buildStatementReceipt({ items, balances, party, from, to }, { shopName, banner } = {}) {
+  const info = statementInfo({ partyName: party?.name, from, to })
+  const b = new Bytes().raw(ESC, 0x40)
+  writeHeader(b, 'TRANSACTION STATEMENT', { shopName, banner })
+  b.rule('=')
+  b.bold(true).line(`Party: ${info.who}`).bold(false)
+  b.line(`Period: ${info.period}`)
+  b.line(`Printed: ${fmtDate(Date.now())} ${fmtTime(Date.now())}`)
+  const sales = items.filter((i) => i.kind === 'sale').length
+  b.line(`Entries: ${sales} sales, ${items.length - sales} transactions`)
+  if (!items.length) {
+    b.rule()
+    b.line('No transactions in this range.')
+  }
+  for (const item of items) {
+    if (item.kind === 'sale') {
+      b.feed(1).align(1).bold(true).line(`SALE #${item.bill.billNo}`).bold(false).align(0)
+      writeEstimateBody(b, item.bill)
+    } else {
+      b.rule('=')
+      writeVoucher(b, item)
+    }
+  }
+  b.rule('=')
+  b.bold(true)
+  b.line(party ? 'CURRENT BALANCE' : 'TOTAL BALANCE OF ALL PARTIES')
+  b.line(lr(`Cash: Rs ${num(Math.abs(balances.cash))} ${side(balances.cash)}`, `Metal: ${wt(Math.abs(balances.metal))}g ${side(balances.metal)}`))
+  b.bold(false)
+  b.rule('=')
+  writeFooter(b)
   return b.bytes()
 }
 

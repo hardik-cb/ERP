@@ -3204,3 +3204,14 @@ Iterated the Pase payment lines with three test prints (sample data) until the u
 Added a Remark field to the Transaction In/Out form (also Payment In/Out), stored with the transaction's typed details; it shows on the opened transaction, under the entry in the Transactions list (sales show their bill remark too) and on the statement voucher. Tested save/read/edit/list/statement with a throwaway party (removed); installed on the phone.
 
 ---
+## 2026-11-27 — Request 143
+
+**User:**
+
+> full range wise print is not available in transaction in and out, no detail of metal is there in the print — do it and create build
+
+**Agent:**
+
+Added a Print button to the Statement page (phone + web) that prints the whole filtered range on the receipt printer (`buildStatementReceipt`: header, every sale as its estimate, every Transaction In/Out as a voucher with Prev Bal / lines / Final Balance, current balance). Transaction In/Out vouchers (PDF and receipt) now show one line per metal row (`weight x tunch = fine`) plus bhav katna. Checked the web statement with a throwaway party and printed it on the real printer (party removed), compile-checked the phone app, built the APK and installed it on the phone.
+
+---

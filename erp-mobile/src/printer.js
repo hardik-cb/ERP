@@ -1,5 +1,5 @@
 import { RECEIPT_PRINTER } from './data'
-import { buildReceipt, toBase64 } from './receipt'
+import { buildReceipt, buildStatementReceipt, toBase64 } from './receipt'
 import { getCachedPrinter, probePrinter, scanForPrinter, sendToPrinter, setCachedPrinter } from '../modules/receipt-printer'
 
 // The receipt printer's address can change (DHCP), so it is found, not fixed:
@@ -38,8 +38,13 @@ export function warmUpPrinter() {
 
 // Prints the bill's estimate on the receipt printer. onStatus('finding' |
 // 'printing') drives the button; keeps looking for up to a minute.
-export async function printReceipt(bill, onStatus = () => {}) {
-  const data = toBase64(buildReceipt(bill))
+export const printReceipt = (bill, onStatus) => printBytes(buildReceipt(bill), onStatus)
+
+// The Transactions statement (party / date range) on the receipt printer.
+export const printStatement = (data, onStatus) => printBytes(buildStatementReceipt(data), onStatus)
+
+async function printBytes(bytes, onStatus = () => {}) {
+  const data = toBase64(bytes)
   const deadline = Date.now() + GIVE_UP_MS
   let printer = current
   for (;;) {
