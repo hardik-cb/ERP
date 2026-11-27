@@ -3128,3 +3128,14 @@ Used the logo in `erp-mobile/` as the launcher icon (adaptive icon on black, log
 Probed the printer: port 9100 open, it answers ESC/POS real-time status queries (online, paper OK, auto-cutter), so it is an 80 mm thermal receipt printer, not a laser. Built a shared 48-column ESC/POS receipt (`receipt.js`) and printed a test bill with sample data; the user approved it. Added Print (direct) and Download (was SAVE) to the estimate view on web (via a dev-server `/api/print` route; macOS Local Network permission blocked the agent-started server but the user's own server printed) and mobile (new native module `receipt-printer`). Fixed the phone estimate preview so all columns fit (checked at 375/360 px). Mobile APK rebuilt and installed for the user to try Print from the phone.
 
 ---
+## 2026-11-27 — Request 131
+
+**User:**
+
+> Bhairav nama is missing on top + can you add dotted line columns so we can differentiate easily
+
+**Agent:**
+
+The receipt printer has only ASCII, so the "ॐ भैरवाय नम" heading was left out. Rendered it once to a 576-dot 1-bit picture and print it as an ESC/POS raster image at the top of every receipt (verified byte-for-byte). Added ":" dividers between the number columns and a dotted line between items. Printed a test receipt (printer status normal) and rebuilt the app for the phone.
+
+---

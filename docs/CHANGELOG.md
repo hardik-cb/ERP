@@ -145,5 +145,9 @@ Feature (M only — Android; the web has no equivalent): the Silver 99.99 ask st
 - **Mobile:** new local Expo module `modules/receipt-printer` (Kotlin `ReceiptPrinterModule.send(host, port, base64)`, raw socket on a background thread, 5 s timeouts); `src/printer.js`. Estimate view toolbar: Download (icon, was SAVE), Share (icon), **Print** (primary). Statement SAVE → DOWNLOAD.
 - **Phone preview fix:** the estimate preview (WebView) no longer cuts off columns on phone widths — preview-only CSS (smaller cells, headers that wrap at word boundaries, wrapping labour column); checked at 375 and 360 px. Print/PDF layout unchanged.
 
+## 2026-11-27 — Receipt: "ॐ भैरवाय नम" heading as an image; dotted column dividers
+- The printer has no Devanagari, so the heading (`SHOP_NAME`) is now printed as a picture: pre-rendered once (Kohinoor Devanagari, bold, underlined) to a 576×73-dot 1-bit raster, embedded as base64 in `src/receipt.js` (`OM_HEADER`) and sent with ESC/POS `GS v 0` above DD JEWELLERS. Re-render it if the heading text ever changes.
+- Item table columns are divided by ":" (dotted) — widths 7/6/6/4/3/7/9 + 6 dividers = 48 — and a dotted line ". . ." separates items. Test receipt printed. (W+M `src/receipt.js`)
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).
