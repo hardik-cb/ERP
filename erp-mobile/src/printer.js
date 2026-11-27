@@ -1,5 +1,5 @@
 import { RECEIPT_PRINTER } from './data'
-import { buildReceipt, buildStatementReceipt, buildTxnReceipt, toBase64 } from './receipt'
+import { buildNotesReceipt, buildReceipt, buildStatementReceipt, buildTxnReceipt, toBase64 } from './receipt'
 import { getCachedPrinter, probePrinter, scanForPrinter, sendToPrinter, setCachedPrinter } from '../modules/receipt-printer'
 
 // The receipt printer's address can change (DHCP), so it is found, not fixed:
@@ -45,6 +45,9 @@ export const printStatement = (data, onStatus) => printBytes(buildStatementRecei
 
 // One Transaction In / Out (as returned by getTransaction).
 export const printTransaction = (t, onStatus) => printBytes(buildTxnReceipt(t), onStatus)
+
+// Memory: all notes.
+export const printNotes = (notes, onStatus) => printBytes(buildNotesReceipt(notes), onStatus)
 
 async function printBytes(bytes, onStatus = () => {}) {
   const data = toBase64(bytes)

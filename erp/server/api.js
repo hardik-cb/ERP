@@ -2,7 +2,7 @@ import { findPrinter, sendRaw } from './printer.js'
 
 // Dev-server API so the web app can save to and read from data/erp.db.
 // Only runs under `vite` (dev/preview); a static build has no backend.
-import { getBillLog, getTransactionLog, addItem, addParty, deleteItem, deleteParty, getParty, listParties, updateItem, updateParty, addTransaction, deleteTransaction, getBalances, getStatement, getTransaction, getTransactions, updateTransaction, createItem, createParty, deleteBill, getBill, getBills, getItems, getNextBillNo, getParties, getPartyDues, saveBill, updateBill } from './db.js'
+import { addNote, deleteNote, listNotes, getBillLog, getTransactionLog, addItem, addParty, deleteItem, deleteParty, getParty, listParties, updateItem, updateParty, addTransaction, deleteTransaction, getBalances, getStatement, getTransaction, getTransactions, updateTransaction, createItem, createParty, deleteBill, getBill, getBills, getItems, getNextBillNo, getParties, getPartyDues, saveBill, updateBill } from './db.js'
 
 function readJson(req) {
   return new Promise((resolve, reject) => {
@@ -59,6 +59,15 @@ export function apiPlugin() {
           await deleteItem(id)
           return send(res, 200, { ok: true })
         }
+      }
+      if (url.pathname === '/api/notes') {
+        if (req.method === 'GET') return send(res, 200, await listNotes())
+        if (req.method === 'POST') return send(res, 200, await addNote((await readJson(req)).text))
+      }
+      const noteMatch = url.pathname.match(/^\/api\/notes\/([^/]+)$/)
+      if (noteMatch && req.method === 'DELETE') {
+        await deleteNote(decodeURIComponent(noteMatch[1]))
+        return send(res, 200, { ok: true })
       }
       if (req.method === 'POST' && url.pathname === '/api/parties/new') {
         return send(res, 200, await addParty(await readJson(req)))

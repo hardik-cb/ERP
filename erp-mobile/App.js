@@ -16,6 +16,7 @@ import {
 import TopBar from './src/components/TopBar'
 import SaleList from './src/components/SaleList'
 import LiveBhav from './src/components/LiveBhav'
+import Memory from './src/components/Memory'
 import Transactions from './src/components/Transactions'
 import TransactionForm from './src/components/TransactionForm'
 import Statement from './src/components/Statement'
@@ -559,6 +560,7 @@ export default function App() {
         onAlterParty={() => setScreen('alterParty')}
         onLiveBhav={() => setScreen('liveBhav')}
         onAlterItem={() => setScreen('alterItem')}
+        onMemory={() => setScreen('memory')}
         onPrint={(billNo) => setScreen({ estimate: billNo })}
         onTransactions={() => setScreen('transactions')}
       />
@@ -596,6 +598,9 @@ export default function App() {
   }
   if (screen.estimate) {
     return <Estimate billNo={screen.estimate} onBack={() => setScreen(screen.back || 'list')} />
+  }
+  if (screen === 'memory') {
+    return <Memory onBack={() => setScreen('list')} />
   }
   if (screen === 'liveBhav') {
     return <LiveBhav onBack={() => setScreen('list')} />

@@ -96,3 +96,8 @@ export const getTransactionLog = (id) => request(`/api/transactions/${id}/log`)
 // scan) and print raw ESC/POS bytes (base64) on it.
 export const findPrinter = () => request('/api/printer')
 export const printRaw = (data) => post('/api/print', { data })
+
+// Memory (notes)
+export const listNotes = () => request('/api/notes')
+export const addNote = (text) => post('/api/notes', { text })
+export const deleteNote = (id) => request(`/api/notes/${encodeURIComponent(id)}`, { method: 'DELETE' })

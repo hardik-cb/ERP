@@ -3,6 +3,7 @@ import TopBar from './components/TopBar'
 import { warmUpPrinter } from './printer'
 import ConfirmHost, { askConfirm } from './components/ConfirmHost'
 import LiveBhav from './components/LiveBhav'
+import Memory from './components/Memory'
 import Transactions from './components/Transactions'
 import TransactionForm from './components/TransactionForm'
 import Statement from './components/Statement'
@@ -399,6 +400,9 @@ function Screens() {
       />
     )
   }
+  if (screen === 'memory') {
+    return <Memory onBack={() => setScreen('list')} />
+  }
   if (screen === 'liveBhav') {
     return <LiveBhav onBack={() => setScreen('list')} />
   }
@@ -442,6 +446,7 @@ function Screens() {
         onAlterParty={() => setScreen('alterParty')}
         onLiveBhav={() => setScreen('liveBhav')}
         onAlterItem={() => setScreen('alterItem')}
+        onMemory={() => setScreen('memory')}
         onAdd={() => setScreen('new')}
         onOpen={(billNo) => setScreen({ billNo })}
         onEdit={(billNo) => setScreen({ billNo, edit: true })}

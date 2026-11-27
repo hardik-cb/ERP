@@ -1345,3 +1345,12 @@
 /* Transaction In/Out: Date and Time side by side. */
 .txn-form-when { display: flex; gap: 10px; }
 .txn-form-when .form-field { flex: 1; min-width: 0; }
+
+/* Memory (notes) */
+.memo-new { display: flex; flex-direction: column; gap: 10px; }
+.memo-box { width: 100%; box-sizing: border-box; resize: vertical; min-height: 80px; border: 1px solid var(--border-strong); border-radius: 10px; padding: 11px 14px; background: none; color: inherit; font: inherit; font-size: 16px; }
+.memo-card { border: 1px solid var(--border); border-radius: 12px; background: var(--card-bg); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.memo-date { font-size: 12px; color: var(--ink-soft); }
+.memo-text { font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.memo-actions { display: flex; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 8px; }
+.memo-delete { flex: none; padding: 6px 16px; font-size: 13px; }

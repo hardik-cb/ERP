@@ -315,6 +315,29 @@ export function buildTxnReceipt(t, { banner } = {}) {
   return b.bytes()
 }
 
+// Memory: every note (newest first), each with its date and time.
+export function buildNotesReceipt(notes, { banner } = {}) {
+  const b = new Bytes().raw(ESC, 0x40)
+  writeHeader(b, 'MEMORY', { banner })
+  b.rule('=')
+  b.line(lr(`Notes: ${notes.length}`, `Printed: ${fmtDate(Date.now())} ${fmtTime(Date.now())}`))
+  if (!notes.length) {
+    b.rule()
+    b.line('No notes.')
+  }
+  notes.forEach((n, i) => {
+    b.rule()
+    b.bold(true).line(lr(`${i + 1}.`, `${fmtDate(n.createdAt)} ${fmtTime(n.createdAt)}`)).bold(false)
+    for (const para of String(n.text).split(/\r?\n/)) {
+      const lines = wrap(para, RECEIPT_COLS)
+      ;(lines.length ? lines : ['']).forEach((l) => b.line(l))
+    }
+  })
+  b.rule('=')
+  b.feed(2).cut()
+  return b.bytes()
+}
+
 // Statement for a party / date range (the Transactions screen's filter): every
 // sale as its full estimate and every Transaction In/Out as a voucher, oldest first.
 // data: { items (getStatement), balances: {cash, metal}, party, from, to }

@@ -97,6 +97,14 @@ async function init() {
       balance_after INTEGER NOT NULL
     );
 
+    -- Memory: the shop's free-text notes. Deleting only hides a note (deleted = 1).
+    CREATE TABLE IF NOT EXISTS note (
+      id         TEXT PRIMARY KEY,
+      text       TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      deleted    INTEGER NOT NULL DEFAULT 0
+    );
+
     CREATE INDEX IF NOT EXISTS idx_ledger_party ON ledger(party_id, tno);
     CREATE UNIQUE INDEX IF NOT EXISTS idx_party_name ON party(name COLLATE NOCASE);
     CREATE UNIQUE INDEX IF NOT EXISTS idx_item_name ON item(name COLLATE NOCASE);
@@ -1203,4 +1211,29 @@ export async function deleteBill(billNo) {
     await reverseLedger(db, billNo, b.party_id, Date.now(), 'delete_reversal')
     await db.runAsync("UPDATE bill SET status = 'deleted' WHERE id = ?", b.id)
   })
+}
+
+// ---- Memory (notes) ----------------------------------------------------------
+
+// Live notes, newest first.
+export async function listNotes() {
+  const db = await getDb()
+  const rows = await db.getAllAsync('SELECT id, text, created_at FROM note WHERE deleted = 0 ORDER BY created_at DESC, rowid DESC')
+  return rows.map((r) => ({ id: r.id, text: r.text, createdAt: r.created_at }))
+}
+
+export async function addNote(text) {
+  const clean = String(text ?? '').trim()
+  if (!clean) throw new Error('Write something first')
+  const db = await getDb()
+  const note = { id: createId('note'), text: clean, createdAt: Date.now() }
+  await db.runAsync('INSERT INTO note (id, text, created_at) VALUES (?, ?, ?)', note.id, note.text, note.createdAt)
+  return note
+}
+
+// Hidden, not erased (like every other delete).
+export async function deleteNote(id) {
+  const db = await getDb()
+  const r = await db.runAsync('UPDATE note SET deleted = 1 WHERE id = ? AND deleted = 0', id)
+  if (!r.changes) throw new Error('Note not found')
 }

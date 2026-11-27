@@ -186,5 +186,12 @@ Feature (M only — Android; the web has no equivalent): the Silver 99.99 ask st
 ## 2026-11-27 — Time on Transaction In / Out
 - Next to the Date there is now a **Time** field (W: `<input type=time>`; M: time picker, shown as 12-hour), so the transaction's date **and** time are picked; both default to the moment the form opened, and an opened transaction shows its saved date and time. Saved as `ts` = the picked date + time (no future). `txnTimestamp` was removed from `src/txn.js` (the form now gives the exact time). (W+M `TransactionForm`; W CSS `.txn-form-when`)
 
+## 2026-11-27 — Memory (notes)
+- New **Memory** pill in the sale list's **+** menu (below Alter Items) opens a notes page: a text box with an **ADD** button, the notes newest first (date · time and text, multi-line kept), a **Delete** button at the bottom of each note (warning first: web `ConfirmHost`, mobile `Alert`), and a **Print** button at the top that prints all notes on the receipt printer ("Finding printer…" / "Printing…"). (W `components/Memory.jsx`, M `components/Memory.js`, wired in `App` + `SaleList`)
+- New table `note(id TEXT PK, text, created_at, deleted)` created with `CREATE TABLE IF NOT EXISTS` (additive, no data touched). Deleting a note sets `deleted = 1` (hidden, not erased). `listNotes`, `addNote`, `deleteNote` in `db.js`; web API `GET/POST /api/notes`, `DELETE /api/notes/:id`.
+- Receipt: `buildNotesReceipt(notes)` in `src/receipt.js` (Om + logo header, title MEMORY, note count, each note numbered with its date/time and wrapped text); `printNotes` in `src/printer.js` (W+M).
+- Caveat: like remarks, Hindi in a note prints as "?" on the receipt printer (no Devanagari font); the screen shows it fine.
+- Verified on the web: + menu entry, add (and empty note refused), list, delete with warning, receipt text; throwaway "ZZ" notes removed afterwards. Mobile compile-checked, APK built and installed.
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

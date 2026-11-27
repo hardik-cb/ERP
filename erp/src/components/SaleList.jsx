@@ -37,7 +37,7 @@ const Icon = ({ children }) => (
   </svg>
 )
 
-export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPaymentOut, onAlterParty, onAlterItem, onLiveBhav, onPrint, onTransactions }) {
+export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPaymentOut, onAlterParty, onAlterItem, onMemory, onLiveBhav, onPrint, onTransactions }) {
   const [bills, setBills] = useState([])
   const [loaded, setLoaded] = useState(false)
   const [searching, setSearching] = useState(false)
@@ -204,6 +204,9 @@ export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPayment
               </button>
               <button type="button" className="salelist-fab salelist-fab-secondary" onClick={onAlterItem}>
                 Alter Items
+              </button>
+              <button type="button" className="salelist-fab salelist-fab-secondary" onClick={onMemory}>
+                Memory
               </button>
             </div>
           )}

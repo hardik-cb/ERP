@@ -3268,3 +3268,14 @@ Confirmed that Hindi in a remark (or a party / item name) prints as "????" on th
 Added a Time field beside the Date on Transaction In/Out (and Payment In/Out) in both apps; the transaction is saved at the picked date and time. Checked the web form, built and installed the APK, committed and pushed (including the earlier date commit).
 
 ---
+## 2026-11-27 — Request 157
+
+**User:**
+
+> also in the sale list page + add another pill Memory, which is basic notes with an add button and a box where a note can be added; at the bottom of each note you can delete it; and on top a print button to print all
+
+**Agent:**
+
+Added Memory to the + menu in both apps: a notes page with a text box and ADD, notes newest first with a Delete (warning first) under each, and a Print button that prints all notes on the receipt printer. New additive table `note` (deletes hide). Tested on the web with throwaway notes (removed), built and installed the APK, committed.
+
+---
