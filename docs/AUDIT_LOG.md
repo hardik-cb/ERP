@@ -3150,3 +3150,16 @@ The receipt printer has only ASCII, so the "ॐ भैरवाय नम" headi
 Replaced the dotted ":" column dividers with "|" lines and the ". . ." between items with a solid "-----" line; printed a test receipt and installed the rebuilt app on the phone.
 
 ---
+## 2026-11-27 — Requests 133–134
+
+**User:**
+
+> these lines are confusing (600|    77|   523| …); you can actually print as an image, so can you try to print the mobile view directly without converting — test this one
+>
+> ok discard this one, only remove the lines and make the build
+
+**Agent:**
+
+Test-printed the phone bill view as a 576-dot 1-bit image (borders, Hindi heading and Rs intact, ~98 mm) — the user discarded the image approach. Removed the "|" column dividers (back to right-aligned, space-separated columns; the line between items stays) and rebuilt the app.
+
+---

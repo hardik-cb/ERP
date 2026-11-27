@@ -147,7 +147,7 @@ Feature (M only — Android; the web has no equivalent): the Silver 99.99 ask st
 
 ## 2026-11-27 — Receipt: "ॐ भैरवाय नम" heading as an image; dotted column dividers
 - The printer has no Devanagari, so the heading (`SHOP_NAME`) is now printed as a picture: pre-rendered once (Kohinoor Devanagari, bold, underlined) to a 576×73-dot 1-bit raster, embedded as base64 in `src/receipt.js` (`OM_HEADER`) and sent with ESC/POS `GS v 0` above DD JEWELLERS. Re-render it if the heading text ever changes.
-- Item table columns are divided by "|" lines — widths 7/6/6/4/3/7/9 + 6 dividers = 48 — and a "-----" line separates items (first tried dotted ":" / ". . .", which the user found hard to read). Test receipt printed. (W+M `src/receipt.js`)
+- Items are separated by a "-----" line. Column dividers were tried (dotted ":", then "|") and removed again at the user's request: the numeric row stays right-aligned, space-separated (widths 8/7/7/5/4/8/9 = 48). An image version of the whole phone bill was also test-printed and discarded by the user. (W+M `src/receipt.js`)
 
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

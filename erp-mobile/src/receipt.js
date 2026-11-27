@@ -42,18 +42,18 @@ const lr = (l, r, w = RECEIPT_COLS) => {
   return left(l, Math.max(w - rr.length - 1, 0)) + ' ' + rr
 }
 
-// Item table: one numeric row per item under a header printed once, columns
-// divided by "|" lines so the values are easy to tell apart.
+// Item table: one numeric row per item under a header printed once, right-aligned
+// columns separated by spaces (no divider characters - the user found them confusing).
 const COLS = [
-  { label: 'Gr.Wt', w: 7 },
-  { label: 'L.Wt', w: 6 },
-  { label: 'Net', w: 6 },
-  { label: 'T+W', w: 4 },
-  { label: 'Pc', w: 3 },
-  { label: 'Silver', w: 7 },
+  { label: 'Gr.Wt', w: 8 },
+  { label: 'L.Wt', w: 7 },
+  { label: 'Net', w: 7 },
+  { label: 'T+W', w: 5 },
+  { label: 'Pc', w: 4 },
+  { label: 'Silver', w: 8 },
   { label: 'Amount', w: 9 },
-] // 42 + 6 dividers = 48 columns
-const row = (values) => values.map((v, i) => right(ascii(v), COLS[i].w)).join('|')
+] // 48 columns in all
+const row = (values) => values.map((v, i) => right(ascii(v), COLS[i].w)).join('')
 
 // "ॐ भैरवाय नम" (SHOP_NAME in data.js) as a 576-dot-wide 1-bit picture: the
 // printer has no Devanagari, so the heading is printed as an image (ESC/POS
