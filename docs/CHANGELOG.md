@@ -161,5 +161,8 @@ Feature (M only — Android; the web has no equivalent): the Silver 99.99 ask st
 - **Receipt:** A/C line now shows the bill **time** on the right ("Time: 10:36 PM"); footer "PLEASE MAKE THE PAYMENT WITHIN 15 Days" is **bold**.
 - **Pase payment lines** (`calc.js paymentLines`, so receipt, estimate and PDF): `Pase  Rs 2,28,000 x 0.158 kg   = Rs. 36,024` on one line (bhav × weight in kg and its value), then `Pase total  Rs. 36,402` (Pase + labour) when there is labour. Agreed with the user over three test prints.
 
+## 2026-11-27 — Remark on Transaction In / Out (and Payment In / Out)
+- The Transaction In/Out form (also used by Payment In/Out) has a **Remark** field (phone + web), saved in the transaction's `ledger.detail` JSON as `remark` (no migration; edits keep/replace it). Shown on the opened transaction, in *italics* under the entry on the **Transactions list** (sales show their bill remark there too — `getTransactions` returns `remark`), and as "Remark :" on the transaction voucher of the **statement PDF**. (M+W `db.js checkTxn/getTransactions`, `TransactionForm`, `Transactions`, `Statement`/`statement.js`)
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

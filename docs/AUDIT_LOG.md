@@ -3193,3 +3193,14 @@ Implemented printer discovery on both apps: cached last-known address first, els
 Iterated the Pase payment lines with three test prints (sample data) until the user approved: one line "Pase  Rs <bhav> x <kg> kg  = Rs <value>" plus "Pase total" when labour exists. Test-printed the header with the bill time on the A/C line, a wrapped Remark line and a bold footer. Then implemented: `bill.remark` column and Remark field on the sale page (phone + web), remark on the estimate/PDF and receipt, time on the receipt, bold footer, new Pase lines in `calc.js`. Verified save/edit of the remark through the web database with a throwaway party (removed), both apps compile, installed on the phone, committed and pushed.
 
 ---
+## 2026-11-27 — Request 142
+
+**User:**
+
+> when adding or removing metal or cash (which we implemented) add a remark to this also — Transaction In / Transaction Out
+
+**Agent:**
+
+Added a Remark field to the Transaction In/Out form (also Payment In/Out), stored with the transaction's typed details; it shows on the opened transaction, under the entry in the Transactions list (sales show their bill remark too) and on the statement voucher. Tested save/read/edit/list/statement with a throwaway party (removed); installed on the phone.
+
+---

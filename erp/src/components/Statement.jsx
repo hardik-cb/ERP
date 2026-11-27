@@ -26,6 +26,11 @@ function TxnSheet({ item }) {
           <div>
             <b>A/C of :</b> {item.partyName}
           </div>
+          {item.detail?.remark && (
+            <div className="est-remark">
+              <b>Remark :</b> {item.detail.remark}
+            </div>
+          )}
         </div>
         <div className="est-head-right">
           <div>

@@ -37,6 +37,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
   const [mode, setMode] = useState(txnId ? 'view' : 'new') // new | view | edit
   const [loading, setLoading] = useState(Boolean(txnId))
   const [cash, setCash] = useState('')
+  const [remark, setRemark] = useState('')
   const [metal, setMetal] = useState(EMPTY_METAL)
   const [popup, setPopup] = useState(false)
   const [error, setError] = useState('')
@@ -68,6 +69,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     const e = transactionEffect({ direction, cash: d.cash, rows: d.rows, metal: d.metal, katnaWt: d.katnaWt, rate: d.rate })
     setSaved({ cash: e.cashDelta, metal: e.metalDelta })
     setCash(d.cash ? String(d.cash) : '')
+    setRemark(d.remark || '')
     setMetal({ rows, katnaOn: d.katnaWt > 0, katnaWt: d.katnaWt ? String(d.katnaWt) : '', rate: d.rate || '' })
   }
 
@@ -88,6 +90,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     rows: metal.rows,
     katnaWt: metal.katnaOn ? metal.katnaWt : '',
     rate: metal.katnaOn ? metal.rate : '',
+    remark,
   })
 
   const save = async () => {
@@ -195,6 +198,18 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
                 {summary || (readOnly ? 'No metal' : '+ Add metal (weight, tunch, bhav katna)')}
               </Text>
             </Pressable>
+          </View>
+          <View style={styles.field}>
+            <Text style={styles.label}>Remark</Text>
+            <TextInput
+              style={[styles.input, readOnly && styles.readonly]}
+              value={remark}
+              onChangeText={setRemark}
+              editable={!readOnly}
+              placeholder={readOnly ? '' : 'Optional note'}
+              placeholderTextColor={theme.inkSoft}
+              multiline
+            />
           </View>
           {!readOnly && (
             <Text style={styles.hint}>

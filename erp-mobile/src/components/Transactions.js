@@ -192,6 +192,7 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
               <View style={styles.flex}>
                 <Text style={styles.party}>{t.partyName}</Text>
                 <Text style={styles.kind}>{kindLabel(t)}</Text>
+                {!!t.remark && <Text style={styles.remark}>{t.remark}</Text>}
               </View>
               <View style={styles.when}>
                 <Text style={styles.whenText}>{fmtDate(t.ts)}</Text>
@@ -328,6 +329,7 @@ function makeStyles(theme) {
     cardTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
     party: { fontSize: 16, color: theme.ink },
     kind: { fontSize: 13, color: theme.inkSoft, marginTop: 2 },
+    remark: { fontSize: 12, color: theme.inkSoft, fontStyle: 'italic', marginTop: 2 },
     when: { alignItems: 'flex-end' },
     whenText: { fontSize: 12, color: theme.inkSoft },
     amounts: { flexDirection: 'row', gap: 28, marginTop: 10 },

@@ -494,7 +494,7 @@ export async function getPartyDues(partyId) {
 // rises. Metal can be given as rows (weight x tunch) and/or priced with bhav
 // katna (see calc.js transactionEffect). One ledger row per non-zero net
 // amount, with no bill number; what was typed is kept as JSON in `detail`.
-function checkTxn({ direction, cash, rows, metal, katnaWt, rate }) {
+function checkTxn({ direction, cash, rows, metal, katnaWt, rate, remark }) {
   if (direction !== 'in' && direction !== 'out') throw new Error('Invalid transaction type')
   if ([cash, katnaWt, rate].some((v) => Number(v) < 0) || (rows || []).some((r) => Number(r.wt) < 0 || Number(r.tunch) < 0)) {
     throw new Error('Amounts cannot be negative')
@@ -508,6 +508,7 @@ function checkTxn({ direction, cash, rows, metal, katnaWt, rate }) {
     metal: rows && rows.length ? 0 : Math.max(Number(metal) || 0, 0),
     katnaWt: fx.katna,
     rate: fx.katna ? Number(rate) : 0,
+    remark: String(remark || '').trim(),
   }
   return { cashP: toPaise(fx.cashDelta), metalMg: toMg(fx.metalDelta), detail: JSON.stringify(detail) }
 }
@@ -769,7 +770,7 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
   }
   const rows = await db.getAllAsync(
     `SELECT l.tno, l.epoch, COALESCE(b.bill_ts, l.epoch) AS when_ts, l.party_id, p.name AS party_name,
-            l.bill_no, l.type, l.kind, l.amount, l.balance_after
+            l.bill_no, l.type, l.kind, l.amount, l.balance_after, l.detail, b.remark AS bill_remark
        FROM ledger l JOIN party p ON p.id = l.party_id
        LEFT JOIN bill b ON b.bill_no = l.bill_no
       WHERE ${where.join(' AND ')}
@@ -788,8 +789,17 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
     const key = sale ? `sale|${r.bill_no}` : `${r.epoch}|${r.party_id}|${kind}`
     let entry = entries.get(key)
     if (!entry) {
-      entry = { id: r.tno, ts: r.when_ts, partyId: r.party_id, partyName: r.party_name, kind, billNo: r.bill_no, billDeleted: false, voided: false, cash: null, received: null, metal: null, cashAfter: null, metalAfter: null }
+      entry = { id: r.tno, ts: r.when_ts, partyId: r.party_id, partyName: r.party_name, kind, billNo: r.bill_no, billDeleted: false, voided: false, cash: null, received: null, metal: null, cashAfter: null, metalAfter: null, remark: '' }
       entries.set(key, entry)
+    }
+    // Remark: a sale's own remark, or the one typed on a Transaction In/Out.
+    if (!entry.remark) {
+      if (sale) entry.remark = r.bill_remark || ''
+      else if (r.detail) {
+        try {
+          entry.remark = JSON.parse(r.detail).remark || ''
+        } catch {}
+      }
     }
     const isReceived = r.kind === 'received' || r.kind === 'edit_received'
     if (r.type === 'cash') {

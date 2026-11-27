@@ -14,7 +14,9 @@ const TITLES = { txn_in: 'TRANSACTION IN', txn_out: 'TRANSACTION OUT', opening: 
 function txnSectionHtml(t) {
   return `<div class="title"><div class="h">${TITLES[t.kind]}</div></div>
     <div class="box head">
-      <div class="hl"><div><b>A/C of :</b> ${esc(t.partyName)}</div></div>
+      <div class="hl"><div><b>A/C of :</b> ${esc(t.partyName)}</div>${
+        t.detail?.remark ? `<div style="margin-top:3px"><b>Remark :</b> ${esc(t.detail.remark)}</div>` : ''
+      }</div>
       <div class="hr"><div><b>Date :</b> ${fmtDMY(t.ts)} ${fmtClock(t.ts)}</div></div>
     </div>
     <table>

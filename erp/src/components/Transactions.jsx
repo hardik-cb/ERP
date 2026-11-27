@@ -181,6 +181,7 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
               <div>
                 <div className="txn-party">{t.partyName}</div>
                 <div className="txn-kind">{kindLabel(t)}</div>
+                {t.remark && <div className="txn-remark">{t.remark}</div>}
               </div>
               <div className="txn-when">
                 <div>{fmtDate(t.ts)}</div>
