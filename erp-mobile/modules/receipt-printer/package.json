@@ -1,0 +1,7 @@
+{
+  "name": "receipt-printer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android: send raw ESC/POS bytes to a network receipt printer (TCP port 9100)",
+  "main": "index.js"
+}

@@ -46,7 +46,7 @@ export default function Statement({ party, range, onBack }) {
           <PageHeader title="Statement" onBack={onBack} />
         </View>
         <Pressable style={[styles.btn, styles.ghost, disabled && styles.disabled]} disabled={disabled} onPress={() => run(saveStatement, 'Could not save')}>
-          <Text style={styles.ghostText}>SAVE</Text>
+          <Text style={styles.ghostText}>DOWNLOAD</Text>
         </Pressable>
         <Pressable style={[styles.btn, styles.primary, disabled && styles.disabled]} disabled={disabled} onPress={() => run(shareStatement, 'Could not share')}>
           <Text style={styles.primaryText}>SHARE</Text>

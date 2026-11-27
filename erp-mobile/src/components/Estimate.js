@@ -5,14 +5,17 @@ import PageHeader, { pageTopPadding } from './PageHeader'
 import { getBill } from '../db'
 import { buildEstimateHtml, savePdf, sharePdf } from '../estimate'
 import { useTheme } from '../theme'
+import Icon from './Icon'
+import { printReceipt } from '../printer'
 
-// Preview of the printed estimate, with Save (print dialog -> Save as PDF) and
-// Share (PDF to WhatsApp etc.) in the top bar.
+// Preview of the printed estimate, with Download (print dialog -> Save as PDF),
+// Share (PDF to WhatsApp etc.) and Print (straight to the shop's receipt printer).
 export default function Estimate({ billNo, onBack }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [bill, setBill] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [printed, setPrinted] = useState(false)
 
   useEffect(() => {
     getBill(billNo)
@@ -33,17 +36,29 @@ export default function Estimate({ billNo, onBack }) {
     }
   }
 
+  const print = () =>
+    run(async (b) => {
+      await printReceipt(b)
+      setPrinted(true)
+      setTimeout(() => setPrinted(false), 3000)
+    }, 'Could not print')
+
+  const off = !bill || busy
   return (
     <View style={styles.root}>
       <View style={styles.bar}>
         <View style={styles.barTitle}>
-          <PageHeader title={`Estimate · Sale #${billNo}`} onBack={onBack} />
+          <PageHeader title={`Sale #${billNo}`} onBack={onBack} />
         </View>
-        <Pressable style={[styles.btn, styles.ghost, (!bill || busy) && styles.disabled]} disabled={!bill || busy} onPress={() => run(savePdf, 'Could not save')}>
-          <Text style={styles.ghostText}>SAVE</Text>
+        <Pressable style={[styles.iconBtn, off && styles.disabled]} disabled={off} onPress={() => run(savePdf, 'Could not download')} hitSlop={6}>
+          <Icon name="download" size={20} color={theme.ink} />
         </Pressable>
-        <Pressable style={[styles.btn, styles.primary, (!bill || busy) && styles.disabled]} disabled={!bill || busy} onPress={() => run(sharePdf, 'Could not share')}>
-          <Text style={styles.primaryText}>SHARE</Text>
+        <Pressable style={[styles.iconBtn, off && styles.disabled]} disabled={off} onPress={() => run(sharePdf, 'Could not share')} hitSlop={6}>
+          <Icon name="share" size={20} color={theme.ink} />
+        </Pressable>
+        <Pressable style={[styles.btn, styles.primary, styles.printBtn, off && styles.disabled]} disabled={off} onPress={print}>
+          <Icon name="print" size={18} color={theme.accentInk} />
+          <Text style={styles.primaryText}>{busy ? '…' : printed ? 'Printed' : 'Print'}</Text>
         </Pressable>
       </View>
       {html ? (
@@ -70,6 +85,8 @@ function makeStyles(theme) {
     barTitle: { flex: 1 },
     btn: { borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
     ghost: { borderWidth: 1, borderColor: theme.borderStrong },
+    iconBtn: { width: 40, height: 40, borderRadius: 10, borderWidth: 1, borderColor: theme.borderStrong, alignItems: 'center', justifyContent: 'center' },
+    printBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14 },
     ghostText: { fontSize: 13, fontWeight: '700', color: theme.ink },
     primary: { backgroundColor: theme.accent },
     primaryText: { fontSize: 13, fontWeight: '700', color: theme.accentInk },

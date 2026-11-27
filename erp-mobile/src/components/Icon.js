@@ -37,6 +37,7 @@ const SHAPES = {
     </>
   ),
   close: <Path d="M6 6l12 12M18 6L6 18" />,
+  download: <Path d="M12 3v12M7 10l5 5 5-5M4 21h16" />,
   chevronDown: <Path d="M6 9l6 6 6-6" />,
 }
 

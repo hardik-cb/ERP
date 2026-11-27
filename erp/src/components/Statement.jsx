@@ -103,8 +103,8 @@ export default function Statement({ party, range, onBack }) {
     <div className="est-page">
       <div className="est-toolbar">
         <PageHeader title="Statement" onBack={onBack} />
-        <button type="button" className="btn-primary est-save" onClick={save}>
-          SAVE
+        <button type="button" className="btn-primary est-save" onClick={save} title="Download as PDF">
+          Download
         </button>
       </div>
 

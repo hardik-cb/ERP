@@ -1,3 +1,5 @@
+import net from 'node:net'
+
 // Dev-server API so the web app can save to and read from data/erp.db.
 // Only runs under `vite` (dev/preview); a static build has no backend.
 import { getBillLog, getTransactionLog, addItem, addParty, deleteItem, deleteParty, getParty, listParties, updateItem, updateParty, addTransaction, deleteTransaction, getBalances, getStatement, getTransaction, getTransactions, updateTransaction, createItem, createParty, deleteBill, getBill, getBills, getItems, getNextBillNo, getParties, getPartyDues, saveBill, updateBill } from './db.js'
@@ -94,6 +96,24 @@ export function apiPlugin() {
       }
       // Live bhav REST fallback: the provider sends no CORS headers, so the browser
       // asks the dev server, which fetches it.
+      // Receipt printing: the browser cannot open a TCP socket, so it sends the
+      // ESC/POS bytes (base64) here and the dev server forwards them to the printer.
+      if (req.method === 'POST' && url.pathname === '/api/print') {
+        const { host, port, data } = await readJson(req)
+        if (!host || !port || !data) throw new Error('host, port and data are required')
+        await new Promise((resolve, reject) => {
+          const sock = net.createConnection({ host, port: Number(port) })
+          sock.setTimeout(6000)
+          sock.on('connect', () => sock.end(Buffer.from(data, 'base64')))
+          sock.on('timeout', () => {
+            sock.destroy()
+            reject(new Error(`Printer ${host}:${port} did not answer`))
+          })
+          sock.on('error', (e) => reject(new Error(`Printer ${host}:${port}: ${e.message}`)))
+          sock.on('close', (hadError) => !hadError && resolve())
+        })
+        return send(res, 200, { ok: true })
+      }
       if (req.method === 'GET' && url.pathname === '/api/live-latest') {
         const upstream = await fetch('https://scapedws-production.up.railway.app/api/latest', { signal: AbortSignal.timeout(10000) })
         res.statusCode = upstream.status

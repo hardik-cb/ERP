@@ -51,13 +51,16 @@ Sale list → bottom pills: **Add Sale**, a round **+** (pop-out: Alter Party / 
 - **Statement**: for the Transactions filter (party + date range): every sale as its full estimate and every Transaction In/Out / opening balance as a voucher, oldest first.
 - Web: React components (`EstimateSheet.jsx`, `Statement.jsx`) + browser print → "Save as PDF" (file name `<party>-<date>`). Mobile: HTML strings (`src/estimate.js`, `src/statement.js`) shown in a WebView with SAVE (system print dialog) and SHARE (`expo-print` → `expo-sharing`). **The two layouts are duplicated — change both.**
 
+## Receipt printer
+- 80 mm ESC/POS thermal printer, raw TCP `192.168.1.14:9100` (`RECEIPT_PRINTER` in `src/data.js`). Receipt text comes from `src/receipt.js` (shared, 48 columns, ASCII only). Web sends through the dev server (`POST /api/print`); mobile through the native module `erp-mobile/modules/receipt-printer`. Keep the receipt in step with the estimate layout when either changes.
+
 ## Code that is duplicated on purpose (keep in sync)
 - `erp-mobile/src/db.js` is the **source of truth**. `erp/server/db.js` is generated from it:
   ```bash
   sed -e "s#expo-sqlite#./sqlite-node.js#; s#'./id'#'../src/id'#; s#'./calc'#'../src/calc'#" erp-mobile/src/db.js > erp/server/db.js
   ```
   (`erp/server/sqlite-node.js` adapts `node:sqlite` to the expo-sqlite API.) Restart the Vite dev server after changing DB code.
-- `src/calc.js`, `src/txn.js`, `src/data.js`, `src/id.js` are identical in both apps.
+- `src/calc.js`, `src/txn.js`, `src/data.js`, `src/id.js`, `src/receipt.js`, `src/liveRates.js` are identical in both apps.
 - Components exist twice (`.jsx` web / `.js` React Native) with the same props.
 
 ## Run / build / test

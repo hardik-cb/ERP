@@ -151,6 +151,22 @@ export const documentCss = (preview) => `
     small { font-size: 11px; }
     .pk { font-size: 12px; color: #333; margin-top: 2px; }
     .foot { margin-top: 16px; font-family: Georgia, serif; font-size: 14px; font-weight: 700; }
+    ${
+      preview
+        ? `/* Phone preview: the 9-column table must fit the screen width (print layout unchanged). */
+    table { table-layout: auto; }
+    th, td { padding: 3px 2px; font-size: 11px; }
+    thead th { font-size: 9px; font-family: Arial, Helvetica, sans-serif; line-height: 1.15; padding: 3px 1px; }
+    .d { width: auto; overflow-wrap: anywhere; }
+    td.n { white-space: nowrap; }
+    tbody td.n:nth-last-child(3) { white-space: normal; overflow-wrap: anywhere; font-size: 10px; }
+    .pk { font-size: 10px; }
+    .hl, .hr { padding: 5px 6px; }
+    .hr { width: 44%; }
+    .br { padding: 6px 8px; }
+    .bv { min-width: 0; margin-left: 8px; }`
+        : ''
+    }
   `
 
 export const wrapDocument = ({ title, body, preview }) => `<!doctype html><html><head><meta charset="utf-8">${

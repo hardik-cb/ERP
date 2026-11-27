@@ -3113,3 +3113,18 @@ Phone is a Samsung SM-A276B on Android 17 / One UI 9.0. Installed the build (upd
 Used the logo in `erp-mobile/` as the launcher icon (adaptive icon on black, logo kept in the safe zone; legacy icon; Expo assets), then shrank it after feedback (logo ~52 % of the adaptive layer) and renamed the app to "DD Jewellers". Built and installed on the phone; the APK reports label "DD Jewellers". Pointed out that the logo shows the shop name and address and the repository is public; the user chose to commit and push.
 
 ---
+## 2026-11-27 — Requests 127–130
+
+**User:**
+
+> at port 9100 192.168.1.14 there is a laser printer; when printing from the view where we see the full receipt add a print button which prints directly to this printer; it is 80 mm so make sure the whole print fits with max readability; the mobile view where we view the bill is the perfect size but it leaks some of the columns, fix it; before everything send a test bill to check if it works
+>
+> perfect, implement it in the app and give a download button in place of SAVE in the view, like print
+>
+> works, do from app
+
+**Agent:**
+
+Probed the printer: port 9100 open, it answers ESC/POS real-time status queries (online, paper OK, auto-cutter), so it is an 80 mm thermal receipt printer, not a laser. Built a shared 48-column ESC/POS receipt (`receipt.js`) and printed a test bill with sample data; the user approved it. Added Print (direct) and Download (was SAVE) to the estimate view on web (via a dev-server `/api/print` route; macOS Local Network permission blocked the agent-started server but the user's own server printed) and mobile (new native module `receipt-printer`). Fixed the phone estimate preview so all columns fit (checked at 375/360 px). Mobile APK rebuilt and installed for the user to try Print from the phone.
+
+---

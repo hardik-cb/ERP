@@ -91,3 +91,6 @@ export const deleteItem = (id) => request(`/api/items/${encodeURIComponent(id)}`
 // Edit trail of one sale / one Transaction In/Out (shown at the bottom of its view).
 export const getBillLog = (billNo) => request(`/api/bills/${billNo}/log`)
 export const getTransactionLog = (id) => request(`/api/transactions/${id}/log`)
+
+// Raw bytes (base64) to a network printer, through the dev server.
+export const printRaw = ({ host, port, data }) => post('/api/print', { host, port, data })
