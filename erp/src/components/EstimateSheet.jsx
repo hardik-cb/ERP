@@ -80,7 +80,7 @@ export default function EstimateSheet({ bill, showShop = true }) {
           <b>A/C of :</b> {bill.partyName}
         </div>
         <div className="est-remark">
-          <b>Remark :</b>
+          <b>Remark :</b> {bill.remark}
         </div>
       </div>
       <div className="est-head-right">

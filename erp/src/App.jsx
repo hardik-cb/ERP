@@ -50,6 +50,7 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
   const [items, setItems] = useState([])
   const [settlement, setSettlement] = useState(null)
   const [received, setReceived] = useState('')
+  const [remark, setRemark] = useState('')
 
   // popup state: { kind: 'labour'|'packaging'|'pase'|'metal', itemId? }
   const [popup, setPopup] = useState(null)
@@ -89,6 +90,7 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
     setItems(b.items)
     setSettlement(b.settlement)
     setReceived(b.received === 0 ? '' : String(b.received))
+    setRemark(b.remark || '')
   }
 
   useEffect(() => {
@@ -128,6 +130,7 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
         totals,
         settlement: liveSettlement,
         received,
+        remark,
       }
       if (mode === 'edit') {
         await updateBill(billNo, payload)
@@ -296,6 +299,17 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
             onReopenSettlement={() => openPopup(settlement?.mode === 'pase' ? 'pase' : 'metal')}
             onClearSettlement={() => setSettlement(null)}
           />
+
+          <label className="sale-remark">
+            <span>Remark</span>
+            <input
+              autoComplete="off"
+              placeholder="Printed on the receipt"
+              value={remark}
+              readOnly={readOnly}
+              onChange={(e) => setRemark(e.target.value)}
+            />
+          </label>
 
           {mode === 'view' ? (
             <div className="form-actions">

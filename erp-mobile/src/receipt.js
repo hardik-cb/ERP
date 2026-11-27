@@ -10,6 +10,29 @@ const ESC = 0x1b
 const GS = 0x1d
 
 const pad2 = (n) => String(n).padStart(2, '0')
+const fmtTime = (ts) => {
+  const d = new Date(ts)
+  return `${pad2(d.getHours() % 12 || 12)}:${pad2(d.getMinutes())} ${d.getHours() >= 12 ? 'PM' : 'AM'}`
+}
+// Splits text into lines of at most w characters, breaking at spaces.
+const wrap = (text, w) => {
+  const out = []
+  let cur = ''
+  for (const word of ascii(text).split(/\s+/).filter(Boolean)) {
+    if (!cur) cur = word
+    else if (cur.length + 1 + word.length <= w) cur += ' ' + word
+    else {
+      out.push(cur)
+      cur = word
+    }
+    while (cur.length > w) {
+      out.push(cur.slice(0, w))
+      cur = cur.slice(w)
+    }
+  }
+  if (cur) out.push(cur)
+  return out
+}
 const fmtDate = (ts) => {
   const d = new Date(ts)
   return `${pad2(d.getDate())}-${pad2(d.getMonth() + 1)}-${d.getFullYear()}`
@@ -178,8 +201,11 @@ export function buildReceipt(bill, { shopName = 'DD JEWELLERS', banner, footer =
   b.align(0).raster(OM_HEADER).feed(1)
   b.align(1).bold(true).size(2, 2).line(shopName).size(1, 1).line('ROUGH ESTIMATE').bold(false).align(0)
   b.rule('=')
-  b.bold(true).line(lr(`A/C: ${bill.partyName}`, '')).bold(false)
+  b.bold(true).line(lr(`A/C: ${bill.partyName}`, `Time: ${fmtTime(bill.billTs)}`)).bold(false)
   b.line(lr(`No: ${voucherNo(bill.billNo)}`, `Date: ${fmtDate(bill.billTs)}`))
+  if (bill.remark && String(bill.remark).trim()) {
+    wrap(`Remark: ${String(bill.remark).trim()}`, W).forEach((l) => b.line(l))
+  }
   b.rule()
   b.bold(true).line(row(COLS.map((c) => c.label))).bold(false)
   b.rule()
@@ -213,7 +239,7 @@ export function buildReceipt(bill, { shopName = 'DD JEWELLERS', banner, footer =
   b.line(balance('Prev Bal', m.prev.metal, m.prev.cash))
   b.bold(true).line(balance('Final Balance', m.final.metal, m.final.cash)).bold(false)
   b.rule('=')
-  if (footer) b.align(1).line(footer).align(0)
+  if (footer) b.align(1).bold(true).line(footer).bold(false).align(0)
   b.feed(2).cut()
   return b.bytes()
 }

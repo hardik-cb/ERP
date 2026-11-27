@@ -137,10 +137,12 @@ export function paymentLines({ settlement, received, weightTotal, labourTotal })
 
   if (settlement?.mode === 'pase') {
     const rate = Number(settlement.rate) || 0
-    lines.push({
-      label: `Pase @ Rs ${group(rate)}/kg x ${g(weightTotal)}g`,
-      value: rs((rate * (Number(weightTotal) || 0)) / 1000),
-    })
+    const base = (rate * (Number(weightTotal) || 0)) / 1000
+    const labour = Number(labourTotal) || 0
+    const kg = Math.round(Number(weightTotal) || 0) / 1000
+    // The multiplication and its value on one line, then the total with labour.
+    lines.push({ label: `Pase  Rs ${group(rate)} x ${kg} kg`, value: `= ${rs(base)}` })
+    if (labour) lines.push({ label: 'Pase total', value: rs(base + labour) })
   } else if (settlement?.mode === 'metal') {
     const rows = (settlement.rows || []).filter((r) => Number(r.wt))
     for (const row of rows) {

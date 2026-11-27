@@ -172,6 +172,12 @@ async function init() {
     await db.execAsync('ALTER TABLE bill_item ADD COLUMN labour_json TEXT;')
   }
 
+  // Free-text remark per bill (shown on the estimate and the printed receipt).
+  const billColsNow = await db.getAllAsync('PRAGMA table_info(bill)')
+  if (!billColsNow.some((c) => c.name === 'remark')) {
+    await db.execAsync("ALTER TABLE bill ADD COLUMN remark TEXT NOT NULL DEFAULT '';")
+  }
+
   // Party/item descriptions and item defaults arrived later than the tables.
   const partyCols = await db.getAllAsync('PRAGMA table_info(party)')
   if (!partyCols.some((c) => c.name === 'description')) {
@@ -972,7 +978,7 @@ async function writeLedger(db, partyId, billNo, fx, now, kinds = { bill: 'bill',
   await db.runAsync('UPDATE party SET cash = ?, metal = ? WHERE id = ?', cash, metal, partyId)
 }
 
-export async function saveBill({ partyId, billTs, items, totals, settlement, received }) {
+export async function saveBill({ partyId, billTs, items, totals, settlement, received, remark }) {
   const db = await getDb()
   let billNo
 
@@ -988,8 +994,8 @@ export async function saveBill({ partyId, billTs, items, totals, settlement, rec
     const bill = await db.runAsync(
       `INSERT INTO bill (bill_no, party_id, bill_ts, prev_cash, prev_metal, total_labour, total_weight,
          settlement_type, settlement_rate, settlement_amount, received, balance, bhav_katna, metal_balance,
-         bhav_katna_wt, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'final', ?)`,
+         bhav_katna_wt, remark, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'final', ?)`,
       billNo,
       partyId,
       billTs,
@@ -1005,6 +1011,7 @@ export async function saveBill({ partyId, billTs, items, totals, settlement, rec
       isPricedSettlement(settlement) ? 1 : 0,
       fx.metalDue,
       katnaWtMg(settlement),
+      String(remark || '').trim(),
       now
     )
 
@@ -1063,6 +1070,7 @@ export async function getBill(billNo) {
     billTs: b.bill_ts,
     prevDues: { rs: fromPaise(b.prev_cash), metal: fromMg(b.prev_metal) },
     received: fromPaise(b.received),
+    remark: b.remark || '',
     settlement,
     items,
   }
@@ -1097,7 +1105,7 @@ async function reverseLedger(db, billNo, partyId, now, kind) {
 // Edits a bill in place (same bill number, same party). History is kept:
 // the old bill's ledger rows stay, a reversal row cancels their net effect
 // on each ledger, and the new figures are written as fresh rows.
-export async function updateBill(billNo, { billTs, items, totals, settlement, received }) {
+export async function updateBill(billNo, { billTs, items, totals, settlement, received, remark }) {
   const db = await getDb()
 
   await db.withTransactionAsync(async () => {
@@ -1111,7 +1119,7 @@ export async function updateBill(billNo, { billTs, items, totals, settlement, re
     await db.runAsync(
       `UPDATE bill SET bill_ts = ?, total_labour = ?, total_weight = ?, settlement_type = ?, settlement_rate = ?,
          settlement_amount = ?, received = ?, balance = ?, bhav_katna = ?, metal_balance = ?,
-         bhav_katna_wt = ? WHERE id = ?`,
+         bhav_katna_wt = ?, remark = ? WHERE id = ?`,
       billTs,
       toPaise(totals.rs),
       toMg(totals.wt),
@@ -1123,6 +1131,7 @@ export async function updateBill(billNo, { billTs, items, totals, settlement, re
       isPricedSettlement(settlement) ? 1 : 0,
       fx.metalDue,
       katnaWtMg(settlement),
+      String(remark || '').trim(),
       b.id
     )
     await db.runAsync('DELETE FROM bill_item WHERE bill_id = ?', b.id)

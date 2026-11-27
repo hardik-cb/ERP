@@ -156,5 +156,10 @@ Feature (M only — Android; the web has no equivalent): the Silver 99.99 ask st
 - **Web:** `server/printer.js` does the same on the dev server (cache in `data/printer.json`, git-ignored); `GET /api/printer` finds it, `POST /api/print {data}` finds it itself and retries once after a failure. Button shows "Finding printer…" / "Printing…". Restart the dev server after this change.
 - Verified: scan found 192.168.1.14 in 81 ms; a stale cached address fell back to the scan in 1.5 s and the cache was corrected; the phone contacted the printer on app start.
 
+## 2026-11-27 — Remark on the sale; receipt shows time, remark, bold footer; Pase shown as a multiplication
+- **Remark** field on the sale page (below Received; phone + web), saved with the bill — new column `bill.remark TEXT NOT NULL DEFAULT ''` (additive migration), `saveBill` / `updateBill` take `remark`, `getBill` returns it. Shown after "Remark :" on the estimate view / PDF and printed on the receipt under the voucher line (wrapped to 48 columns; omitted when empty).
+- **Receipt:** A/C line now shows the bill **time** on the right ("Time: 10:36 PM"); footer "PLEASE MAKE THE PAYMENT WITHIN 15 Days" is **bold**.
+- **Pase payment lines** (`calc.js paymentLines`, so receipt, estimate and PDF): `Pase  Rs 2,28,000 x 0.158 kg   = Rs. 36,024` on one line (bhav × weight in kg and its value), then `Pase total  Rs. 36,402` (Pase + labour) when there is labour. Agreed with the user over three test prints.
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

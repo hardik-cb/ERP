@@ -1333,3 +1333,8 @@
 .est-btn:disabled { opacity: 0.6; cursor: default; }
 .est-print-error { margin: 10px auto 0; max-width: 720px; padding: 8px 12px; border-radius: 8px; background: rgba(226, 104, 95, 0.15); color: var(--danger, #e2685f); font-size: 13px; }
 @media print { .est-print-error { display: none; } }
+
+.sale-remark { display: flex; align-items: center; gap: 10px; }
+.sale-remark span { font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--ink-soft); }
+.sale-remark input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px dashed var(--border-strong); border-radius: 10px; background: transparent; color: var(--ink); font-size: 14px; }
+.sale-remark input[readonly] { border-style: solid; opacity: 0.85; }

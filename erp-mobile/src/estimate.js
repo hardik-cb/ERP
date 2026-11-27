@@ -101,7 +101,7 @@ export function estimateSectionHtml(bill, { showShop = true } = {}) {
 
   return `    <div class="title">${showShop ? `<div class="om">${esc(SHOP_NAME)}</div>` : ''}<div class="h">ROUGH ESTIMATE</div></div>
     <div class="box head">
-      <div class="hl"><div><b>A/C of :</b> ${esc(bill.partyName)}</div><div style="margin-top:3px"><b>Remark :</b></div></div>
+      <div class="hl"><div><b>A/C of :</b> ${esc(bill.partyName)}</div><div style="margin-top:3px"><b>Remark :</b> ${esc(bill.remark)}</div></div>
       <div class="hr"><div><b>Voucher No. :</b> ${voucherNo(bill.billNo)}</div><div><b>Date :</b> ${fmtDate(bill.billTs)}</div></div>
     </div>
     <table>

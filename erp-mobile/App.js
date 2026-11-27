@@ -9,6 +9,7 @@ import {
   StatusBar,
   StyleSheet,
   Text,
+  TextInput,
   useColorScheme,
   View,
 } from 'react-native'
@@ -59,6 +60,7 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
   const [items, setItems] = useState([])
   const [settlement, setSettlement] = useState(null)
   const [received, setReceived] = useState('')
+  const [remark, setRemark] = useState('')
 
   // popup state: { kind: 'labour'|'packaging'|'pase'|'metal', itemId? }
   const [popup, setPopup] = useState(null)
@@ -97,6 +99,7 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
     setItems(b.items)
     setSettlement(b.settlement)
     setReceived(b.received === 0 ? '' : String(b.received))
+    setRemark(b.remark || '')
   }
 
   useEffect(() => {
@@ -138,7 +141,7 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
 
     setSaving(true)
     try {
-      const payload = { partyId, billTs, items, totals, settlement: liveSettlement, received }
+      const payload = { partyId, billTs, items, totals, settlement: liveSettlement, received, remark }
       if (mode === 'edit') {
         await updateBill(billNo, payload)
         Alert.alert('Updated', `Bill #${billNo} updated.`)
@@ -308,6 +311,19 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
               onClearSettlement={() => setSettlement(null)}
             />
 
+            <View style={styles.remarkRow}>
+              <Text style={styles.fieldLabel}>Remark</Text>
+              <TextInput
+                style={[styles.remarkInput, readOnly && styles.remarkReadOnly]}
+                placeholder="Printed on the receipt"
+                placeholderTextColor={theme.inkSoft}
+                value={remark}
+                onChangeText={setRemark}
+                editable={!readOnly}
+                multiline
+              />
+            </View>
+
             {mode === 'view' ? (
               <View style={styles.formActions}>
                 <Pressable style={[styles.saveBtn, styles.flex]} onPress={() => setMode('edit')}>
@@ -449,6 +465,19 @@ function makeStyles(theme) {
     },
     saveBtnDisabled: { opacity: 0.6 },
     formActions: { flexDirection: 'row', gap: 10 },
+    remarkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    remarkInput: {
+      flex: 1,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: theme.borderStrong,
+      borderRadius: 10,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      fontSize: 15,
+      color: theme.ink,
+    },
+    remarkReadOnly: { borderStyle: 'solid', opacity: 0.85 },
     deleteBtn: {
       borderWidth: 1,
       borderColor: theme.danger,

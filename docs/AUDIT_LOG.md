@@ -3174,3 +3174,22 @@ Test-printed the phone bill view as a 576-dot 1-bit image (borders, Hindi headin
 Implemented printer discovery on both apps: cached last-known address first, else a /24 scan on port 9100 accepting only devices that answer the ESC/POS status query; warm-up on app start; Print prints immediately when known, otherwise shows "Finding printer…" and keeps looking for up to a minute, rescanning if a known address fails. Android native `probe`/`scan`/cache in the receipt-printer module; web via `server/printer.js`. Verified the scan (found the printer in 81 ms), the stale-cache fallback, and that the phone contacts the printer on app start. Installed the new build on the phone.
 
 ---
+## 2026-11-27 — Requests 136–141
+
+**User:**
+
+> for the payment when computing Pase … I want the actual multiplication and the actual value below it; first do a print, then make code changes when I confirm
+>
+> yes print again, and now you have duplicated it
+>
+> remove the + labour line, also this must be on the same line
+>
+> make the "payment within 15 days" bold, add the time in front of A/C, in the sale page add a remark column which will be printed on the receipt; first, before making, show me a print
+>
+> make changes and install in phone, commit, push
+
+**Agent:**
+
+Iterated the Pase payment lines with three test prints (sample data) until the user approved: one line "Pase  Rs <bhav> x <kg> kg  = Rs <value>" plus "Pase total" when labour exists. Test-printed the header with the bill time on the A/C line, a wrapped Remark line and a bold footer. Then implemented: `bill.remark` column and Remark field on the sale page (phone + web), remark on the estimate/PDF and receipt, time on the receipt, bold footer, new Pase lines in `calc.js`. Verified save/edit of the remark through the web database with a throwaway party (removed), both apps compile, installed on the phone, committed and pushed.
+
+---
