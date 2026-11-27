@@ -3279,3 +3279,14 @@ Added a Time field beside the Date on Transaction In/Out (and Payment In/Out) in
 Added Memory to the + menu in both apps: a notes page with a text box and ADD, notes newest first with a Delete (warning first) under each, and a Print button that prints all notes on the receipt printer. New additive table `note` (deletes hide). Tested on the web with throwaway notes (removed), built and installed the APK, committed.
 
 ---
+## 2026-11-27 — Request 158
+
+**User:**
+
+> if a rate for a specific item is applied to a specific customer (here the %), we need to store it and prefill it every time the customer gets billed, so the same rate for that customer; if later I select a different % for an item for a customer, prefill this last rate applied
+
+**Agent:**
+
+The sale form now prefills each item's % with the % last billed to that customer for that item (from their saved bills; the item's default only when never billed). Changing it on a bill becomes the new rate for that customer. Also applied when the party is picked after items were added and when editing a bill. Tested on the web with a throwaway party and bill (removed), built and installed the APK, committed.
+
+---

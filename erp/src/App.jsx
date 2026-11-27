@@ -26,7 +26,7 @@ import SettlementSection from './components/SettlementSection'
 import { grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './calc'
 import { createId } from './id'
 import EditLog from './components/EditLog'
-import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, saveBill, updateBill } from './api'
+import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyItemRates, saveBill, updateBill } from './api'
 import './App.css'
 
 const dateStr = (d) =>
@@ -49,6 +49,8 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
   const [date, setDate] = useState(todayStr())
   const [time, setTime] = useState(nowTimeStr)
   const [items, setItems] = useState([])
+  // % last billed to the selected party per item (lower-case name -> %).
+  const [partyRates, setPartyRates] = useState({})
   const [settlement, setSettlement] = useState(null)
   const [received, setReceived] = useState('')
   const [remark, setRemark] = useState('')
@@ -85,6 +87,7 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
     setPartyId(b.partyId)
     setPartyName(b.partyName)
     setPreviousDues(b.prevDues)
+    getPartyItemRates(b.partyId).then(setPartyRates).catch(() => {})
     setInvoiceNo(b.billNo)
     setDate(dateStr(d))
     setTime(timeStr(d))
@@ -109,13 +112,23 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
   const handleSelectParty = async (party) => {
     setPartyId(party.id)
     setPartyName(party.name)
-    setPreviousDues(await getPartyDues(party.id))
+    const [dues, rates] = await Promise.all([getPartyDues(party.id), getPartyItemRates(party.id).catch(() => ({}))])
+    setPreviousDues(dues)
+    setPartyRates(rates)
+    // Items already on the form take this party's last % too.
+    setItems((list) =>
+      list.map((it) => {
+        const pct = rates[String(it.name).trim().toLowerCase()]
+        return pct == null ? it : { ...it, pct }
+      })
+    )
   }
 
   const handleEditParty = () => {
     setPartyId(null)
     setPartyName('')
     setPreviousDues({ rs: 0, metal: 0 })
+    setPartyRates({})
   }
 
   const handleSave = async () => {
@@ -180,6 +193,7 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
   }
 
   // The item's saved percentage and labour rate prefill the new line.
+  // The % prefilled is the one last billed to this party for the item, else the item's default.
   const addItem = (master) => {
     const labour =
       master.rate == null
@@ -189,7 +203,7 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
           : [{ id: createId('labour'), mode: 'weight', rate: '', qty: '', ratePerKg: master.rate }]
     setItems((list) => [
       ...list,
-      { id: createId('item'), name: master.name, qty: '', pct: master.pct ?? 100, packaging: [], labour },
+      { id: createId('item'), name: master.name, qty: '', pct: partyRates[master.name.trim().toLowerCase()] ?? master.pct ?? 100, packaging: [], labour },
     ])
   }
 

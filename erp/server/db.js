@@ -497,6 +497,26 @@ export async function getPartyDues(partyId) {
   return { rs: fromPaise(row?.cash), metal: fromMg(row?.metal) }
 }
 
+// The % last billed to this party for each item (latest bill first, deleted
+// bills ignored), keyed by lower-case item name: { 'chain': 92, ... }. The sale
+// form prefills these instead of the item's default %, so a customer keeps the
+// rate they were last given until a different one is billed.
+export async function getPartyItemRates(partyId) {
+  const db = await getDb()
+  const rows = await db.getAllAsync(
+    `SELECT bi.item_name, bi.pct FROM bill_item bi JOIN bill b ON b.id = bi.bill_id
+      WHERE b.party_id = ? AND b.status != 'deleted'
+      ORDER BY b.bill_ts DESC, b.bill_no DESC, bi.line_no DESC`,
+    partyId
+  )
+  const rates = {}
+  for (const r of rows) {
+    const key = r.item_name.trim().toLowerCase()
+    if (!(key in rates)) rates[key] = r.pct
+  }
+  return rates
+}
+
 // Cash and/or metal moving without a sale. 'in': the party pays or hands over,
 // so what they owe falls. 'out': the shop pays or hands over, so what they owe
 // rises. Metal can be given as rows (weight x tunch) and/or priced with bhav

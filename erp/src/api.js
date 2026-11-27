@@ -39,6 +39,9 @@ export const getNextBillNo = () => request('/api/next-bill-no').then((d) => d.bi
 
 export const getPartyDues = (partyId) => request(`/api/party/${encodeURIComponent(partyId)}`)
 
+// { 'item name (lower case)': % last billed to this party }
+export const getPartyItemRates = (partyId) => request(`/api/party/${encodeURIComponent(partyId)}/rates`)
+
 export const saveBill = (bill) =>
   request('/api/bills', {
     method: 'POST',

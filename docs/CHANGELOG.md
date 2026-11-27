@@ -193,5 +193,11 @@ Feature (M only — Android; the web has no equivalent): the Silver 99.99 ask st
 - Caveat: like remarks, Hindi in a note prints as "?" on the receipt printer (no Devanagari font); the screen shows it fine.
 - Verified on the web: + menu entry, add (and empty note refused), list, delete with warning, receipt text; throwaway "ZZ" notes removed afterwards. Mobile compile-checked, APK built and installed.
 
+## 2026-11-27 — Customer's last % prefilled on the sale form
+- When an item is added to a sale, its **%** is now the % **last billed to that customer for that item** (latest bill by date, deleted bills ignored); only if the customer was never billed that item does the item's own default % apply. Changing the % on a bill makes that the customer's new rate for next time. Labour rates still come from the item.
+- Picking (or changing) the party also updates the % of items already on the form to that party's last rates. Opening a saved bill for editing loads the party's rates for items added during the edit.
+- Stored in the bills themselves (`bill_item.pct`, current version of each bill) — no new table: `getPartyItemRates(partyId)` in `db.js` returns `{ 'item name (lower case)': % }`; web API `GET /api/party/:id/rates`. (M `db.js` → W `server/db.js`, W `server/api.js`, `src/api.js`; W `App.jsx`, M `App.js` `handleSelectParty` / `loadBill` / `addItem`)
+- Verified on the web: throwaway party billed AY-70 at 75 % (default 80 %), next sale prefilled 75 %; test bill and party removed. Mobile compile-checked, APK built and installed.
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).
