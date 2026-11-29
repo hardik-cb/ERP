@@ -13,7 +13,10 @@ import {
   useColorScheme,
   View,
 } from 'react-native'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { useFonts, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk'
 import TopBar from './src/components/TopBar'
+import TabBar, { NewSheet } from './src/components/TabBar'
 import SaleList from './src/components/SaleList'
 import LiveBhav from './src/components/LiveBhav'
 import Memory from './src/components/Memory'
@@ -39,7 +42,7 @@ import { grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, lab
 import { createId } from './src/id'
 import EditLog from './src/components/EditLog'
 import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyItemRates, saveBill, updateBill } from './src/db'
-import { useTheme } from './src/theme'
+import { fonts, sideColor, useTheme } from './src/theme'
 import { resumeBhavLive } from './modules/bhav-live'
 import { warmUpPrinter } from './src/printer'
 
@@ -69,6 +72,22 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
   const [popup, setPopup] = useState(null)
 
   const totals = useMemo(() => grandTotals(items), [items])
+  // Metal totals for the summary card: gross, packing (less), net and fine silver,
+  // each item rounded like the bill.
+  const metal = useMemo(
+    () =>
+      items.reduce(
+        (a, it) => {
+          const t = itemTotals(it)
+          a.gross += Number(it.qty) || 0
+          a.less += t.packWt
+          a.net += Math.round(t.netWt)
+          return a
+        },
+        { gross: 0, less: 0, net: 0 }
+      ),
+    [items]
+  )
 
   // Totals shown and saved always follow the current items, even if an item
   // was changed after the Pase/Metal popup was last saved.
@@ -259,59 +278,72 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.card}>
+          <View style={[styles.card, styles.cardTop]}>
+            <Text style={styles.fieldLabel}>Party</Text>
             <PartySearch
               readOnly={Boolean(billNo)}
               value={partyName}
               onSelect={handleSelectParty}
               onEdit={handleEditParty}
             />
-
-            <View style={styles.duesRow}>
-              <Text style={styles.duesLabel}>PREVIOUS DUES</Text>
-              <View style={styles.duesValues}>
-                <View style={styles.chip}>
-                  <Text style={styles.chipText}>Rs {previousDues.rs}</Text>
-                </View>
-                <View style={styles.chip}>
-                  <Text style={styles.chipText}>{previousDues.metal}gm</Text>
+            {partyId ? (
+              <View style={styles.duesRow}>
+                <Text style={styles.duesLabel}>Previous dues</Text>
+                <View style={[styles.duePill, { backgroundColor: previousDues.rs < 0 ? theme.jamaSoft : theme.naamSoft }]}>
+                  <Text style={[styles.duePillText, { color: sideColor(theme, previousDues.rs) }]}>
+                    Rs {Math.round(Math.abs(previousDues.rs)).toLocaleString('en-IN')} · {Math.round(Math.abs(previousDues.metal))} g
+                    {previousDues.rs < 0 || previousDues.metal < 0 ? ' Jama' : previousDues.rs > 0 || previousDues.metal > 0 ? ' Naam' : ''}
+                  </Text>
                 </View>
               </View>
+            ) : null}
+          </View>
+
+          <View style={[styles.card, styles.itemsCard]}>
+            <View style={styles.itemsHead}>
+              <Text style={[styles.itemsHeadText, styles.itemsHeadName]}>Item</Text>
+              <Text style={styles.itemsHeadText}>Qnt g</Text>
+              <Text style={styles.itemsHeadText}>Net g</Text>
+              <Text style={[styles.itemsHeadText, styles.itemsHeadNarrow]}>%</Text>
+              <View style={styles.itemsHeadRemove} />
             </View>
 
-            <View style={styles.itemsBox}>
-              <View style={styles.itemsHead}>
-                <View style={styles.itemsHeadName} />
-                <Text style={styles.itemsHeadText}>Qnt</Text>
-                <Text style={styles.itemsHeadText}>net wt</Text>
-                <Text style={[styles.itemsHeadText, styles.itemsHeadNarrow]}>%</Text>
-                <View style={styles.itemsHeadRemove} />
-              </View>
+            {items.map((item, idx) => (
+              <ItemRow
+                key={item.id}
+                item={item}
+                index={idx}
+                onChange={(next) => updateItem(item.id, next)}
+                onOpenLabour={() => openPopup('labour', item.id)}
+                onOpenPackaging={() => openPopup('packaging', item.id)}
+                onRemove={() => removeItem(item.id)}
+                readOnly={readOnly}
+              />
+            ))}
 
-              {items.map((item, idx) => (
-                <ItemRow
-                  key={item.id}
-                  item={item}
-                  index={idx}
-                  onChange={(next) => updateItem(item.id, next)}
-                  onOpenLabour={() => openPopup('labour', item.id)}
-                  onOpenPackaging={() => openPopup('packaging', item.id)}
-                  onRemove={() => removeItem(item.id)}
-                  readOnly={readOnly}
-                />
+            {!readOnly && <AddItemSearch onAdd={addItem} />}
+          </View>
+
+          <View style={styles.card}>
+            <View style={styles.metalGrid}>
+              {[
+                ['Gross', metal.gross],
+                ['Less', metal.less],
+                ['Net', metal.net],
+              ].map(([label, v]) => (
+                <View key={label} style={styles.metalCell}>
+                  <Text style={styles.metalLabel}>{label}</Text>
+                  <Text style={styles.metalValue}>{fmtWt(v)}</Text>
+                </View>
               ))}
-
-              {!readOnly && <AddItemSearch onAdd={addItem} />}
+              <View style={[styles.metalCell, styles.metalCellSilver]}>
+                <Text style={[styles.metalLabel, { color: theme.brass }]}>Silver</Text>
+                <Text style={[styles.metalValue, { color: theme.brass }]}>{fmtWt(totals.wt)}</Text>
+              </View>
             </View>
-
-            <View style={styles.totalsRow}>
-              <Text style={styles.fieldLabel}>TOTAL</Text>
-              <View style={styles.chip}>
-                <Text style={styles.chipText}>{fmtRs(totals.rs)}</Text>
-              </View>
-              <View style={styles.chip}>
-                <Text style={styles.chipText}>{fmtWt(totals.wt)}</Text>
-              </View>
+            <View style={styles.totalLine}>
+              <Text style={styles.totalLineLabel}>Labour total</Text>
+              <Text style={styles.totalLineValue}>{fmtRs(totals.rs)}</Text>
             </View>
 
             <SettlementSection
@@ -325,19 +357,20 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
               onReopenSettlement={() => openPopup(settlement?.mode === 'pase' ? 'pase' : 'metal')}
               onClearSettlement={() => setSettlement(null)}
             />
+          </View>
 
-            <View style={styles.remarkRow}>
-              <Text style={styles.fieldLabel}>Remark</Text>
-              <TextInput
-                style={[styles.remarkInput, readOnly && styles.remarkReadOnly]}
-                placeholder="Printed on the receipt"
-                placeholderTextColor={theme.inkSoft}
-                value={remark}
-                onChangeText={setRemark}
-                editable={!readOnly}
-                multiline
-              />
-            </View>
+          <View style={styles.card}>
+            <Text style={styles.fieldLabel}>Remark</Text>
+            <TextInput
+              style={[styles.remarkInput, readOnly && styles.remarkReadOnly]}
+              placeholder="Printed on the receipt"
+              placeholderTextColor={theme.inkSoft}
+              value={remark}
+              onChangeText={setRemark}
+              editable={!readOnly}
+              multiline
+            />
+          </View>
 
             {mode === 'view' ? (
               <View style={styles.formActions}>
@@ -368,7 +401,6 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
             )}
 
             {mode === 'view' && <EditLog entries={editLog} />}
-          </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -424,15 +456,25 @@ function makeStyles(theme) {
     },
     flex: { flex: 1 },
     scroll: { flex: 1 },
-    scrollContent: { padding: 16, paddingBottom: 40 },
+    scrollContent: { padding: 16, paddingBottom: 40, gap: 12 },
     card: {
       backgroundColor: theme.cardBg,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 18,
-      padding: 16,
-      gap: 14,
+      borderRadius: 16,
+      padding: 14,
+      gap: 12,
     },
+    cardTop: { zIndex: 20 },
+    itemsCard: { zIndex: 10, gap: 10 },
+    duePill: { borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10 },
+    duePillText: { fontSize: 12, fontWeight: '700' },
+    metalGrid: { flexDirection: 'row', gap: 6 },
+    metalCell: { flex: 1, backgroundColor: theme.chipBg, borderRadius: 10, paddingVertical: 8, alignItems: 'center', gap: 1 },
+    metalCellSilver: { backgroundColor: theme.brassSoft },
+    metalLabel: { fontSize: 11, color: theme.inkSoft, fontWeight: '600' },
+    metalValue: { fontFamily: fonts.displaySemi, fontSize: 15, color: theme.ink },
+    totalLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+    totalLineLabel: { fontSize: 14, color: theme.inkSoft },
+    totalLineValue: { fontSize: 15, fontWeight: '700', color: theme.ink },
     duesRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     duesLabel: {
       fontSize: 11,
@@ -451,17 +493,8 @@ function makeStyles(theme) {
       backgroundColor: theme.chipBg,
     },
     chipText: { fontSize: 13, color: theme.ink },
-    itemsBox: {
-      zIndex: 10,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 14,
-      padding: 12,
-      gap: 10,
-      minHeight: 120,
-    },
     itemsHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2 },
-    itemsHeadName: { flex: 1 },
+    itemsHeadName: { flex: 1, width: 'auto', textAlign: 'left' },
     itemsHeadText: {
       width: 52,
       fontSize: 10,
@@ -474,45 +507,45 @@ function makeStyles(theme) {
     itemsHeadRemove: { width: 20 },
     saveBtn: {
       backgroundColor: theme.accent,
-      borderRadius: 12,
-      paddingVertical: 14,
+      borderRadius: 14,
+      minHeight: 52,
+      justifyContent: 'center',
       alignItems: 'center',
     },
     saveBtnDisabled: { opacity: 0.6 },
     formActions: { flexDirection: 'row', gap: 10 },
-    remarkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     remarkInput: {
-      flex: 1,
       borderWidth: 1,
-      borderStyle: 'dashed',
-      borderColor: theme.borderStrong,
-      borderRadius: 10,
+      borderColor: theme.border,
+      borderRadius: 12,
+      minHeight: 48,
       paddingVertical: 8,
       paddingHorizontal: 12,
       fontSize: 15,
       color: theme.ink,
     },
-    remarkReadOnly: { borderStyle: 'solid', opacity: 0.85 },
+    remarkReadOnly: { opacity: 0.85 },
     deleteBtn: {
       borderWidth: 1,
       borderColor: theme.danger,
-      borderRadius: 12,
-      paddingVertical: 14,
+      borderRadius: 14,
+      minHeight: 52,
+      justifyContent: 'center',
       alignItems: 'center',
     },
     deleteBtnText: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5, color: theme.danger },
     cancelBtn: {
       borderWidth: 1,
       borderColor: theme.borderStrong,
-      borderRadius: 12,
-      paddingVertical: 14,
+      borderRadius: 14,
+      minHeight: 52,
+      justifyContent: 'center',
       paddingHorizontal: 22,
       alignItems: 'center',
     },
     cancelBtnText: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5, color: theme.ink },
     loading: { textAlign: 'center', color: theme.inkSoft, paddingVertical: 60 },
     saveBtnText: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5, color: theme.accentInk },
-    totalsRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     fieldLabel: {
       fontSize: 12,
       fontWeight: '700',
@@ -524,6 +557,17 @@ function makeStyles(theme) {
 }
 
 export default function App() {
+  const [fontsLoaded] = useFonts({ SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold })
+  return <SafeAreaProvider>{fontsLoaded ? <Main /> : null}</SafeAreaProvider>
+}
+
+// Which bottom tab a screen belongs to (main screens only).
+const TAB_OF = { list: 'sales', transactions: 'ledger', alterParty: 'parties', alterItem: 'parties', memory: 'more' }
+const TAB_SCREEN = { sales: 'list', ledger: 'transactions', parties: 'alterParty', more: 'memory' }
+
+function Main() {
+  const theme = useTheme()
+  const [newOpen, setNewOpen] = useState(false)
   // Android: keep the live bhav running in the background (notification + home-screen
   // widget) unless the user turned it off.
   useEffect(() => {
@@ -550,7 +594,7 @@ export default function App() {
         return true
       }
       if (screen.txn || screen.newFor) {
-        setScreen(screen.txn && !screen.party ? 'list' : 'transactions')
+        setScreen(screen.back || (screen.txn && !screen.party ? 'list' : 'transactions'))
         return true
       }
       if (screen !== 'list') {
@@ -562,9 +606,22 @@ export default function App() {
     return () => sub.remove()
   }, [screen])
 
+  const pickNew = (key) => {
+    const to = { sale: 'new', payIn: { txn: 'in', party: null }, payOut: { txn: 'out', party: null }, note: 'memory', addParty: 'addParty', addItem: 'addItem' }[key]
+    if (to) setScreen(to)
+  }
+  // Main screens sit above the bottom tab bar; the (+) opens the New sheet.
+  const withTabs = (content) => (
+    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+      <View style={{ flex: 1 }}>{content}</View>
+      <TabBar active={TAB_OF[screen]} onTab={(t) => setScreen(TAB_SCREEN[t])} onNew={() => setNewOpen(true)} />
+      <NewSheet visible={newOpen} onClose={() => setNewOpen(false)} onPick={pickNew} />
+    </View>
+  )
+
   // The list refetches every time it mounts, so changes show up on return.
   if (screen === 'list') {
-    return (
+    return withTabs(
       <SaleList
         onAdd={() => setScreen('new')}
         onOpen={(billNo) => setScreen({ billNo })}
@@ -581,7 +638,7 @@ export default function App() {
     )
   }
   if (screen === 'transactions') {
-    return (
+    return withTabs(
       <Transactions
         party={txnParty}
         onPartyChange={setTxnParty}
@@ -602,26 +659,30 @@ export default function App() {
         direction={screen.txn}
         party={screen.party}
         txnId={screen.txnId}
-        onBack={() => setScreen(screen.party ? 'transactions' : 'list')}
-        onDone={() => setScreen(screen.party ? 'transactions' : 'list')}
+        onBack={() => setScreen(screen.back || (screen.party ? 'transactions' : 'list'))}
+        onDone={() => setScreen(screen.back || (screen.party ? 'transactions' : 'list'))}
       />
     )
   }
   if (screen.statement) {
-    return <Statement party={txnParty} range={txnRange} onBack={() => setScreen('transactions')} />
+    return <Statement party={txnParty} range={txnRange} onBack={() => setScreen(screen.back || 'transactions')} />
   }
   if (screen.estimate) {
     return <Estimate billNo={screen.estimate} onBack={() => setScreen(screen.back || 'list')} />
   }
   if (screen === 'memory') {
-    return <Memory onBack={() => setScreen('list')} />
+    return withTabs(<Memory onBack={() => setScreen('list')} onItems={() => setScreen('alterItem')} onLiveBhav={() => setScreen({ liveBhav: true, back: 'memory' })} />)
+  }
+  if (screen.liveBhav) {
+    return <LiveBhav onBack={() => setScreen(screen.back || 'list')} />
   }
   if (screen === 'liveBhav') {
     return <LiveBhav onBack={() => setScreen('list')} />
   }
   if (screen === 'alterParty') {
-    return (
+    return withTabs(
       <AlterParty
+        onSwitch={() => setScreen('alterItem')}
         onBack={() => setScreen('list')}
         onAdd={() => setScreen('addParty')}
         onOpen={(p) => setScreen({ partyDetail: p.id })}
@@ -633,12 +694,24 @@ export default function App() {
   }
   if (screen.partyDetail) {
     return (
-      <PartyDetail partyId={screen.partyDetail} onBack={() => setScreen('alterParty')} onDone={() => setScreen('alterParty')} />
+      <PartyDetail
+        partyId={screen.partyDetail}
+        onBack={() => setScreen('alterParty')}
+        onDone={() => setScreen('alterParty')}
+        onSale={(p) => setScreen({ newFor: p, back: { partyDetail: p.id } })}
+        onTxn={(direction, p) => setScreen({ txn: direction, party: p, back: { partyDetail: p.id } })}
+        onStatement={(p) => {
+          setTxnParty(p)
+          setTxnRange({ from: null, to: null })
+          setScreen({ statement: true, back: { partyDetail: p.id } })
+        }}
+      />
     )
   }
   if (screen === 'alterItem') {
-    return (
+    return withTabs(
       <AlterItems
+        onSwitch={() => setScreen('alterParty')}
         onBack={() => setScreen('list')}
         onAdd={() => setScreen('addItem')}
         onOpen={(item) => setScreen({ itemDetail: item })}
@@ -658,8 +731,8 @@ export default function App() {
       startEditing={screen !== 'new' && !screen.newFor && screen.edit}
       initialParty={screen.newFor}
       onPrint={() => setScreen({ estimate: screen.billNo, back: screen })}
-      onBack={() => setScreen(screen.newFor ? 'transactions' : screen.back || 'list')}
-      onSaved={() => setScreen(screen.newFor ? 'transactions' : 'list')}
+      onBack={() => setScreen(screen.back || (screen.newFor ? 'transactions' : 'list'))}
+      onSaved={() => setScreen(screen.back || (screen.newFor ? 'transactions' : 'list'))}
     />
   )
 }

@@ -10,7 +10,7 @@ export default function RateField({ value, onChange }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const live = useLiveBhav()
-  const dot = live.rate ? (live.status === 'live' ? '#1d9b6c' : '#d98a12') : theme.inkSoft
+  const dot = live.rate ? (live.status === 'live' ? theme.live : theme.naam) : theme.inkSoft
   return (
     <>
       <View style={styles.live}>

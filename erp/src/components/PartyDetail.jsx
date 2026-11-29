@@ -1,14 +1,23 @@
 import { useEffect, useState } from 'react'
 import PageHeader from './PageHeader'
 import { askConfirm } from './ConfirmHost'
-import { deleteParty, getParty, updateParty } from '../api'
-import { gramsText, money, sideText } from '../txn'
+import { deleteParty, getItems, getParty, getPartyItemRates, getTransactions, updateParty } from '../api'
+import { gramsText, kindLabel, money } from '../txn'
+import { IconDoc, IconIn, IconOut, IconReceipt } from './Icons'
+import { initials } from './Transactions'
 
 const isNumber = (v) => v === '' || Number.isFinite(Number(v))
+const sideCls = (n) => (n < 0 ? 'jama' : n > 0 ? 'naam' : '')
+const sideWord = (n) => (n < 0 ? 'Jama · you owe' : n > 0 ? 'Naam · owes you' : 'Settled')
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const dayMonth = (ts) => {
+  const d = new Date(ts)
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
+}
 
-// A party opened from Alter Party: read-only with Edit and Delete; Edit changes
-// the name, description and the opening cash and metal.
-export default function PartyDetail({ partyId, onBack, onDone }) {
+// A party opened from the Parties tab: balance, quick actions, last rates and
+// recent entries; Edit changes the name, description and the opening cash and metal.
+export default function PartyDetail({ partyId, onBack, onDone, onSale, onTxn, onStatement }) {
   const [mode, setMode] = useState('view') // view | edit
   const [loading, setLoading] = useState(true)
   const [info, setInfo] = useState(null)
@@ -18,6 +27,9 @@ export default function PartyDetail({ partyId, onBack, onDone }) {
   const [metal, setMetal] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [rates, setRates] = useState({})
+  const [recent, setRecent] = useState([])
+  const [itemNames, setItemNames] = useState({}) // lower-case name -> name as typed in Items
   const readOnly = mode === 'view'
 
   const load = async () => {
@@ -33,6 +45,13 @@ export default function PartyDetail({ partyId, onBack, onDone }) {
     load()
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
+    getPartyItemRates(partyId).then(setRates).catch(() => {})
+    getItems()
+      .then((list) => setItemNames(Object.fromEntries(list.map((i) => [i.name.trim().toLowerCase(), i.name]))))
+      .catch(() => {})
+    getTransactions({ partyId })
+      .then((r) => setRecent(r.slice(0, 5)))
+      .catch(() => {})
   }, [])
 
   const save = async () => {
@@ -73,68 +92,151 @@ export default function PartyDetail({ partyId, onBack, onDone }) {
 
   if (loading) {
     return (
-      <div className="salelist">
+      <div className="page">
         <PageHeader title="Party" onBack={onBack} />
-        <p className="salelist-empty">{error || 'Loading…'}</p>
+        <p className="empty">{error || 'Loading…'}</p>
+      </div>
+    )
+  }
+
+  const party = { id: partyId, name: info.name }
+  const rateList = Object.entries(rates).slice(0, 6)
+
+  if (!readOnly) {
+    return (
+      <div className="page">
+        <PageHeader title={`Edit ${info.name}`} onBack={onBack} />
+        <div className="page-body formpage">
+          <div className="card form-card">
+            <label className="form-field">
+              <span>Name</span>
+              <input autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
+            </label>
+            <label className="form-field">
+              <span>Description</span>
+              <input autoComplete="off" value={description} onChange={(e) => setDescription(e.target.value)} />
+            </label>
+            <label className="form-field">
+              <span>Opening cash (Rs)</span>
+              <input autoComplete="off" type="number" value={cash} onChange={(e) => setCash(e.target.value)} />
+            </label>
+            <label className="form-field">
+              <span>Opening metal (g)</span>
+              <input autoComplete="off" type="number" value={metal} onChange={(e) => setMetal(e.target.value)} />
+            </label>
+            <p className="form-hint">Changing the opening balance changes the current balance by the same amount.</p>
+          </div>
+          {error && <p className="form-error">{error}</p>}
+        </div>
+        <div className="form-footer">
+          <button
+            type="button"
+            className="btn btn-ghost btn-lg"
+            disabled={saving}
+            onClick={async () => {
+              setError('')
+              await load()
+              setMode('view')
+            }}
+          >
+            Cancel
+          </button>
+          <button type="button" className="btn btn-dark btn-lg" onClick={save} disabled={saving}>
+            {saving ? 'Saving…' : 'Save changes'}
+          </button>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="salelist">
-      <PageHeader title={readOnly ? info.name : `Edit ${info.name}`} onBack={onBack} />
-      <div className="formpage">
-        <label className="form-field">
-          <span>Name</span>
-          <input autoComplete="off" value={name} readOnly={readOnly} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label className="form-field">
-          <span>Description</span>
-          <input autoComplete="off" value={description} readOnly={readOnly} onChange={(e) => setDescription(e.target.value)} />
-        </label>
-        <label className="form-field">
-          <span>Opening cash (Rs)</span>
-          <input autoComplete="off" type="number" value={cash} readOnly={readOnly} onChange={(e) => setCash(e.target.value)} />
-        </label>
-        <label className="form-field">
-          <span>Opening metal (g)</span>
-          <input autoComplete="off" type="number" value={metal} readOnly={readOnly} onChange={(e) => setMetal(e.target.value)} />
-        </label>
-        <p className="form-hint">
-          {readOnly
-            ? `Current balance: Rs ${money(info.cash)} (${sideText(info.cash)}) · ${gramsText(info.metal)} (${sideText(info.metal)})`
-            : 'Changing the opening balance changes the current balance by the same amount.'}
-        </p>
-        {error && <p className="form-error">{error}</p>}
+    <div className="page">
+      <PageHeader title="" onBack={onBack}>
+        <button type="button" className="btn btn-ghost btn-pill" onClick={() => setMode('edit')}>
+          Edit
+        </button>
+      </PageHeader>
+      <div className="page-body">
+        <section className="party-hero">
+          <span className={`avatar avatar-lg avatar-${sideCls(info.cash || info.metal) || 'plain'}`}>{initials(info.name)}</span>
+          <div>
+            <h1>{info.name}</h1>
+            {info.description && <span>{info.description}</span>}
+          </div>
+        </section>
 
-        {readOnly ? (
-          <div className="form-actions">
-            <button type="button" className="btn-primary btn-save" onClick={() => setMode('edit')}>
-              EDIT
-            </button>
-            <button type="button" className="btn-danger btn-save" onClick={remove} disabled={saving}>
-              DELETE
-            </button>
+        <section className="owed-grid" aria-label="Balance">
+          <div className="owed-tile">
+            <span>Cash</span>
+            <b className={`big ${sideCls(info.cash)}`}>Rs {money(info.cash)}</b>
+            <small className={sideCls(info.cash)}>{sideWord(info.cash)}</small>
           </div>
-        ) : (
-          <div className="form-actions">
-            <button
-              type="button"
-              className="btn-ghost btn-save"
-              disabled={saving}
-              onClick={async () => {
-                setError('')
-                await load()
-                setMode('view')
-              }}
-            >
-              CANCEL
-            </button>
-            <button type="button" className="btn-primary btn-save" onClick={save} disabled={saving}>
-              {saving ? 'SAVING…' : 'SAVE CHANGES'}
-            </button>
+          <div className="owed-tile">
+            <span>Silver</span>
+            <b className={`big ${sideCls(info.metal)}`}>{gramsText(info.metal)}</b>
+            <small className={sideCls(info.metal)}>{sideWord(info.metal)}</small>
           </div>
+        </section>
+
+        <div className="quick-grid">
+          <button type="button" className="quick quick-dark" onClick={() => onSale(party)}>
+            <IconReceipt size={20} />
+            Sale
+          </button>
+          <button type="button" className="quick" onClick={() => onTxn('in', party)}>
+            <span className="jama">
+              <IconIn size={20} />
+            </span>
+            In
+          </button>
+          <button type="button" className="quick" onClick={() => onTxn('out', party)}>
+            <span className="naam">
+              <IconOut size={20} />
+            </span>
+            Out
+          </button>
+          <button type="button" className="quick" onClick={() => onStatement(party)}>
+            <IconDoc size={20} />
+            Statement
+          </button>
+        </div>
+
+        {rateList.length > 0 && (
+          <section className="card info-card">
+            <span className="card-label">Last rates billed</span>
+            {rateList.map(([item, pct]) => (
+              <div className="info-row" key={item}>
+                <span>{itemNames[item] || item}</span>
+                <b>{pct}%</b>
+              </div>
+            ))}
+          </section>
         )}
+
+        <section className="card info-card">
+          <span className="card-label">Recent</span>
+          {recent.length === 0 && <span className="muted">No entries yet.</span>}
+          {recent.map((t) => (
+            <div className="info-row" key={`${t.id}-${t.kind}`}>
+              <span>
+                {kindLabel(t)} · {dayMonth(t.ts)}
+              </span>
+              <b className={(t.cash ?? t.metal ?? 0) > 0 ? 'naam' : 'jama'}>
+                {t.cash != null ? `Rs ${money(t.cash)}` : ''}
+                {t.cash != null && t.metal != null ? ' · ' : ''}
+                {t.metal != null ? gramsText(t.metal) : ''}
+              </b>
+            </div>
+          ))}
+          <p className="form-hint">
+            Opening balance: Rs {money(info.openingCash || 0)} · {gramsText(info.openingMetal || 0)}
+          </p>
+        </section>
+
+        {error && <p className="form-error">{error}</p>}
+        <button type="button" className="btn btn-danger-soft btn-lg" onClick={remove} disabled={saving}>
+          Delete party…
+        </button>
       </div>
     </div>
   )

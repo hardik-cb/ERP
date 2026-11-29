@@ -39,10 +39,78 @@ const SHAPES = {
   close: <Path d="M6 6l12 12M18 6L6 18" />,
   download: <Path d="M12 3v12M7 10l5 5 5-5M4 21h16" />,
   chevronDown: <Path d="M6 9l6 6 6-6" />,
+  chevronRight: <Path d="M9 6l6 6-6 6" />,
+  chevronLeft: <Path d="M15 6l-6 6 6 6" />,
+  plus: <Path d="M12 5v14M5 12h14" />,
+  receipt: (
+    <>
+      <Path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
+      <Path d="M9 8h6M9 12h6" />
+    </>
+  ),
+  ledger: (
+    <>
+      <Path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" />
+      <Path d="M4 21V5M9 8h6" />
+    </>
+  ),
+  users: (
+    <>
+      <Circle cx="9" cy="8" r="3.5" />
+      <Path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c1.8.7 3 2.5 3.5 5.4" />
+    </>
+  ),
+  dots: (
+    <>
+      <Circle cx="5" cy="12" r="1.3" />
+      <Circle cx="12" cy="12" r="1.3" />
+      <Circle cx="19" cy="12" r="1.3" />
+    </>
+  ),
+  arrowIn: <Path d="M12 4v16M6 14l6 6 6-6" />,
+  arrowOut: <Path d="M12 20V4M6 10l6-6 6 6" />,
+  note: (
+    <>
+      <Path d="M5 4h14v12l-4 4H5z" />
+      <Path d="M15 20v-4h4M8 9h8M8 13h5" />
+    </>
+  ),
+  userPlus: (
+    <>
+      <Circle cx="10" cy="8" r="3.5" />
+      <Path d="M3.5 20c.8-3.5 3.4-5.5 6.5-5.5 1.6 0 3 .5 4.2 1.4M18 14v6M15 17h6" />
+    </>
+  ),
+  box: (
+    <>
+      <Path d="M4 8l8-5 8 5-8 5z" />
+      <Path d="M4 8v8l8 5 8-5V8" />
+    </>
+  ),
+  calendar: (
+    <>
+      <Rect x="4" y="5" width="16" height="15" rx="2" />
+      <Path d="M4 10h16M9 3v4M15 3v4" />
+    </>
+  ),
+  clock: (
+    <>
+      <Circle cx="12" cy="12" r="8" />
+      <Path d="M12 8v4l3 2" />
+    </>
+  ),
+  trash: <Path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
+  doc: (
+    <>
+      <Path d="M7 3h7l5 5v13H7z" />
+      <Path d="M14 3v5h5M10 13h6M10 17h6" />
+    </>
+  ),
+  bolt: <Path d="M13 3L5 14h6l-1 7 8-11h-6z" />,
 }
 
 export default function Icon({ name, size = 22, color = '#000', strokeWidth = 1.8, style }) {
-  const filled = name === 'more'
+  const filled = name === 'more' || name === 'dots'
   return (
     <Svg
       style={style}

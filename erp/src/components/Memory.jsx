@@ -4,18 +4,11 @@ import { askConfirm } from './ConfirmHost'
 import PageHeader from './PageHeader'
 import { printNotes } from '../printer'
 import { fmtClock, fmtDMY } from '../txn'
-
-const PrintIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M6 9V3h12v6" />
-    <rect x="3" y="9" width="18" height="9" rx="2" />
-    <path d="M7 14h10v7H7z" />
-  </svg>
-)
+import { IconPrint } from './Icons'
 
 // Memory: the shop's notes. Write in the box and Add; each note can be deleted
 // (with a warning); Print sends all notes to the receipt printer.
-export default function Memory({ onBack }) {
+export default function Memory({ onBack, onItems, onLiveBhav }) {
   const [notes, setNotes] = useState(null)
   const [text, setText] = useState('')
   const [error, setError] = useState('')
@@ -72,53 +65,74 @@ export default function Memory({ onBack }) {
   const printing = printState === 'finding' || printState === 'printing'
 
   return (
-    <div className="salelist">
-      <div className="est-toolbar">
-        <PageHeader title="Memory" onBack={onBack} />
+    <div className="page">
+      <PageHeader title="Memory" onBack={onBack}>
         <button
           type="button"
-          className="btn-primary est-btn"
+          className="icon-btn"
           onClick={print}
           disabled={printing || !notes?.length}
-          title="Print all notes on the shop's receipt printer"
+          aria-label="Print all notes"
+          title={printState === 'finding' ? 'Finding printer…' : printState === 'printing' ? 'Printing…' : 'Print all notes on the receipt printer'}
         >
-          <PrintIcon /> {printState === 'finding' ? 'Finding printer…' : printState === 'printing' ? 'Printing…' : printState === 'done' ? 'Printed' : 'Print'}
+          <IconPrint size={19} />
         </button>
-      </div>
-      {printState && !['finding', 'printing', 'done'].includes(printState) && <div className="est-print-error">{printState}</div>}
+      </PageHeader>
 
-      <div className="formpage">
-        <div className="memo-new">
-          <textarea
-            className="memo-box"
-            placeholder="Write a note…"
-            value={text}
-            rows={3}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <button type="button" className="btn-primary btn-save" onClick={add} disabled={saving}>
-            {saving ? 'ADDING…' : 'ADD'}
-          </button>
+      <div className="page-body">
+        {(onItems || onLiveBhav) && (
+          <div className="chip-row">
+            <button type="button" className="chip-btn chip-on" aria-pressed="true">
+              Notes
+            </button>
+            {onItems && (
+              <button type="button" className="chip-btn" onClick={onItems}>
+                Items
+              </button>
+            )}
+            {onLiveBhav && (
+              <button type="button" className="chip-btn" onClick={onLiveBhav}>
+                Live bhav
+              </button>
+            )}
+          </div>
+        )}
+        {printState && (
+          <p className={`status-line ${['finding', 'printing', 'done'].includes(printState) ? '' : 'status-bad'}`}>
+            {printState === 'finding' ? 'Finding printer…' : printState === 'printing' ? 'Printing…' : printState === 'done' ? 'Printed.' : printState}
+          </p>
+        )}
+
+        <div className="card memo-new">
+          <label htmlFor="memo-text" className="sr-only">
+            New note
+          </label>
+          <textarea id="memo-text" className="memo-box" placeholder="Write a note… (Hindi works too)" value={text} rows={3} onChange={(e) => setText(e.target.value)} />
+          <div className="memo-new-actions">
+            <button type="button" className="btn btn-dark" onClick={add} disabled={saving}>
+              {saving ? 'Adding…' : 'Add note'}
+            </button>
+          </div>
         </div>
         {error && <p className="form-error">{error}</p>}
 
         {notes === null ? (
-          <p className="salelist-empty">Loading…</p>
+          <p className="empty">Loading…</p>
         ) : notes.length === 0 ? (
-          <p className="salelist-empty">No notes yet. Write one above and tap Add.</p>
+          <p className="empty">No notes yet. Write one above and tap Add note.</p>
         ) : (
           notes.map((n) => (
-            <div className="memo-card" key={n.id}>
+            <article className="card memo-card" key={n.id}>
               <div className="memo-date">
                 {fmtDMY(n.createdAt)} · {fmtClock(n.createdAt)}
               </div>
               <div className="memo-text">{n.text}</div>
               <div className="memo-actions">
-                <button type="button" className="btn-danger memo-delete" onClick={() => remove(n)}>
+                <button type="button" className="link-btn link-danger" onClick={() => remove(n)}>
                   Delete
                 </button>
               </div>
-            </div>
+            </article>
           ))
         )}
       </div>

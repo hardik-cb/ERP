@@ -1,3 +1,4 @@
+import { IconBox } from './Icons'
 import { itemTotals, labourRows, labourRowText } from '../calc'
 
 export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPackaging, onRemove, readOnly }) {
@@ -42,18 +43,19 @@ export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPac
 
       <div className="item-row-sub">
         <div className="item-actions-left">
-          <button type="button" className="pack-btn" onClick={onOpenPackaging} title="Add packaging" disabled={readOnly}>
-            {totals.packWt > 0 ? `${round(totals.packWt)}g` : '📦'}
+          <button type="button" className="pack-btn" onClick={onOpenPackaging} title="Packing (box) weight" aria-label="Packing (box) weight" disabled={readOnly}>
+            <IconBox size={14} />
+            {totals.packWt > 0 ? `Box ${round(totals.packWt)} g` : 'Box'}
           </button>
           <button type="button" className="add-labour-btn" onClick={onOpenLabour} disabled={readOnly}>
-            {labourRows(item).length ? labourRows(item).map(labourRowText).join(' + ') : 'ADD LABOUR'}
+            {labourRows(item).length ? `Labour ${labourRows(item).map(labourRowText).join(' + ')}` : '+ Labour'}
           </button>
         </div>
         <div className="net-group">
           {labourRows(item).length > 0 && (
-            <span className="labour-amount" title="Labour amount">Rs{round(totals.labour)}</span>
+            <span className="labour-amount" title="Labour amount">Rs {round(totals.labour)}</span>
           )}
-          <span className="net-wt-final" title="Final net weight">{round(totals.finalNetWt)}g</span>
+          <span className="net-wt-final" title="Silver (final net weight)">{round(totals.finalNetWt)} g silver</span>
         </div>
       </div>
     </div>

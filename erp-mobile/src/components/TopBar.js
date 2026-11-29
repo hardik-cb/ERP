@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Icon from './Icon'
 import DateTimePicker from '@react-native-community/datetimepicker'
-import { useTheme } from '../theme'
+import { fonts, useTheme } from '../theme'
 
 function formatDateDMY(d) {
   const dd = String(d.getDate()).padStart(2, '0')
@@ -29,13 +29,17 @@ export default function TopBar({ readOnly, onBack, onPrint, invoiceNo, date, onD
     <View style={styles.topbar}>
       <View style={styles.header}>
         <Pressable style={styles.iconBtn} hitSlop={8} onPress={onBack}>
-          <Icon name="back" size={22} color={theme.ink} />
+          <Icon name="chevronLeft" size={23} color={theme.ink} strokeWidth={2.1} />
         </Pressable>
-        <Text style={styles.title}>Sale</Text>
+        <View style={styles.titles}>
+          <Text style={styles.title}>Sale #{invoiceNo}</Text>
+          <Text style={styles.subtitle}>{readOnly ? 'Saved bill' : 'Fill items, then save'}</Text>
+        </View>
         <View style={styles.headerActions}>
           {onPrint && (
-            <Pressable style={styles.iconBtn} hitSlop={8} onPress={onPrint}>
-              <Icon name="print" size={20} color={theme.ink} />
+            <Pressable style={styles.printBtn} hitSlop={8} onPress={onPrint} accessibilityLabel="Bill preview and print">
+              <Icon name="print" size={18} color={theme.brassBright} strokeWidth={2} />
+              <Text style={styles.printText}>Bill</Text>
             </Pressable>
           )}
         </View>
@@ -100,32 +104,22 @@ export default function TopBar({ readOnly, onBack, onPrint, invoiceNo, date, onD
 
 function makeStyles(theme) {
   return StyleSheet.create({
-    topbar: { backgroundColor: theme.cardBg, borderBottomWidth: 1, borderColor: theme.border },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-    },
-    title: { fontSize: 20, fontWeight: '700', flex: 1, color: theme.ink },
-    headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-    iconBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+    topbar: { backgroundColor: theme.bg },
+    header: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingTop: 8 },
+    titles: { flex: 1 },
+    title: { fontFamily: fonts.display, fontSize: 20, color: theme.ink },
+    subtitle: { fontSize: 12, color: theme.inkSoft },
+    headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 8 },
+    iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
+    printBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: theme.hero },
+    printText: { color: theme.heroInk, fontSize: 14, fontWeight: '700' },
     iconText: { fontSize: 18, color: theme.ink },
-    info: {
-      flexDirection: 'row',
-      alignItems: 'stretch',
-      gap: 16,
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      borderTopWidth: 1,
-      borderColor: theme.border,
-    },
-    field: { gap: 2 },
-    fieldLabel: { fontSize: 12, color: theme.inkSoft },
+    info: { flexDirection: 'row', alignItems: 'stretch', gap: 8, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4 },
+    field: { gap: 2, backgroundColor: theme.cardBg, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 },
+    fieldLabel: { fontSize: 11, color: theme.inkSoft },
     fieldValueRow: { flexDirection: 'row', alignItems: 'center' },
-    fieldValue: { fontSize: 15, fontWeight: '600', color: theme.ink },
+    fieldValue: { fontSize: 15, fontWeight: '700', color: theme.ink },
     chevron: { marginLeft: 4 },
-    divider: { width: 1, backgroundColor: theme.border },
+    divider: { width: 0 },
   })
 }

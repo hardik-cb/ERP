@@ -3,19 +3,8 @@ import { getBill } from '../api'
 import EstimateSheet, { fmtDate } from './EstimateSheet'
 import PageHeader from './PageHeader'
 import { printReceipt } from '../printer'
-
-const DownloadIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 3v12M7 10l5 5 5-5M4 21h16" />
-  </svg>
-)
-const PrintIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M6 9V3h12v6" />
-    <rect x="3" y="9" width="18" height="9" rx="2" />
-    <path d="M7 14h10v7H7z" />
-  </svg>
-)
+import PrinterStatus from './PrinterStatus'
+import { IconDownload, IconPrint } from './Icons'
 
 export default function Estimate({ billNo, onBack }) {
   const [bill, setBill] = useState(null)
@@ -51,28 +40,32 @@ export default function Estimate({ billNo, onBack }) {
   if (error) return <div className="est-state">{error}</div>
   if (!bill) return <div className="est-state">Loading…</div>
 
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const d = new Date(bill.billTs)
+  const when = `${d.getDate()} ${MONTHS[d.getMonth()]}, ${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() >= 12 ? 'PM' : 'AM'}`
+  const busy = printState === 'printing' || printState === 'finding'
+
   return (
-    <div className="est-page">
+    <div className="est-page page">
       <div className="est-toolbar">
-        <PageHeader title={`Estimate · Sale #${bill.billNo}`} onBack={onBack} />
-        <button type="button" className="btn-ghost est-btn" onClick={save} title="Download as PDF">
-          <DownloadIcon /> Download
-        </button>
-        <button
-          type="button"
-          className="btn-primary est-btn"
-          onClick={print}
-          disabled={printState === 'printing' || printState === 'finding'}
-          title="Print on the shop's receipt printer"
-        >
-          <PrintIcon />{' '}
-          {printState === 'finding' ? 'Finding printer…' : printState === 'printing' ? 'Printing…' : printState === 'done' ? 'Printed' : 'Print'}
-        </button>
+        <PageHeader title={`Sale #${bill.billNo}`} subtitle={`${bill.partyName} · ${when}`} onBack={onBack} />
       </div>
-      {printState && !['finding', 'printing', 'done'].includes(printState) && <div className="est-print-error">{printState}</div>}
 
       <div className="est-sheet">
         <EstimateSheet bill={bill} />
+      </div>
+
+      <div className="print-footer est-toolbar">
+        <PrinterStatus printState={printState} />
+        <div className="print-footer-buttons">
+          <button type="button" className="btn btn-ghost btn-lg btn-square" onClick={save} aria-label="Download as PDF" title="Download as PDF">
+            <IconDownload size={20} />
+          </button>
+          <button type="button" className="btn btn-dark btn-lg btn-grow" onClick={print} disabled={busy} title="Print on the shop's receipt printer">
+            <IconPrint size={18} />
+            {printState === 'finding' ? 'Finding printer…' : printState === 'printing' ? 'Printing…' : printState === 'done' ? 'Printed' : 'Print receipt'}
+          </button>
+        </div>
       </div>
     </div>
   )

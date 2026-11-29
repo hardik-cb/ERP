@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { LIVE_WS_URL, subscribeLiveRates } from '../liveRates'
-import { useTheme } from '../theme'
+import { fonts, useTheme } from '../theme'
 import { AppState } from 'react-native'
 import {
   bhavLiveAvailable,
@@ -17,11 +17,17 @@ import {
 // which transport delivered it (WebSocket, or REST fallback), and lets you force
 // the fallback to check it works. Same as the web LiveBhav page.
 const STATUS = {
-  connecting: { label: 'Connecting…', color: '#9a9da6' },
-  live: { label: 'Live · WebSocket', color: '#1d9b6c' },
-  fallback: { label: 'REST fallback (every 5 s)', color: '#d98a12' },
-  offline: { label: 'Offline', color: '#e2685f' },
+  connecting: { label: 'Connecting…', tone: 'inkSoft' },
+  live: { label: 'Live · WebSocket', tone: 'live' },
+  fallback: { label: 'REST fallback (every 5 s)', tone: 'naam' },
+  offline: { label: 'Offline', tone: 'danger' },
 }
+const num = (v) => {
+  const n = Number(String(v ?? '').replace(/,/g, ''))
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+const inr = (n) => (n == null ? '—' : Math.round(n).toLocaleString('en-IN'))
+const product = (data, prefix) => data?.rates?.products?.find((x) => String(x.name).trim().toLowerCase().startsWith(prefix))
 
 const clock = (ms) => (ms ? new Date(ms).toLocaleTimeString() : '—')
 const cell = (v) => (v == null || v === '' ? '—' : String(v))
@@ -97,14 +103,44 @@ export default function LiveBhav({ onBack }) {
   }, [forceRest])
 
   const st = STATUS[data?.status || 'connecting']
+  const silver = product(data, 'silver 99.99')
+  const gold = product(data, 'gold 99.5')
+  const diff = Number(silver?.diff)
 
   return (
     <View style={styles.root}>
-      <PageHeader title="Live Bhav" onBack={onBack} />
+      <PageHeader title="Live bhav" onBack={onBack} />
       <ScrollView contentContainerStyle={styles.body}>
+        <View style={styles.hero}>
+          <View style={styles.heroTop}>
+            <Text style={styles.heroLabel}>Silver 99.99 · per kg</Text>
+            <View style={styles.statusRow}>
+              <View style={[styles.dot, { backgroundColor: theme[st.tone] }]} />
+              <Text style={styles.heroLabel}>{data?.updatedAt ? new Date(data.updatedAt).toLocaleTimeString() : st.label}</Text>
+            </View>
+          </View>
+          <Text style={styles.heroCaption}>SELL (ASK) — USED FOR BILLING</Text>
+          <Text style={styles.heroRate}>Rs {inr(num(silver?.ask))}</Text>
+          {Number.isFinite(diff) && diff !== 0 && (
+            <Text style={[styles.heroDiff, { color: diff > 0 ? '#86EFAC' : '#FCA5A5' }]}>
+              {diff > 0 ? '▲' : '▼'} {inr(Math.abs(diff))} today
+            </Text>
+          )}
+          <View style={styles.heroGrid}>
+            <View style={styles.flex1}>
+              <Text style={styles.heroLabel}>Buy (bid)</Text>
+              <Text style={styles.heroValue}>Rs {inr(num(silver?.bid))}</Text>
+            </View>
+            <View style={styles.flex1}>
+              <Text style={styles.heroLabel}>Gold 99.50 · sell</Text>
+              <Text style={styles.heroValue}>Rs {inr(num(gold?.ask))}</Text>
+            </View>
+          </View>
+        </View>
+
         <View style={styles.status}>
           <View style={styles.statusRow}>
-            <View style={[styles.dot, { backgroundColor: st.color }]} />
+            <View style={[styles.dot, { backgroundColor: theme[st.tone] }]} />
             <Text style={styles.statusLabel}>{st.label}</Text>
           </View>
           <Text style={styles.meta}>
@@ -201,8 +237,17 @@ export default function LiveBhav({ onBack }) {
 function makeStyles(theme) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: theme.bg, paddingTop: pageTopPadding },
-    body: { padding: 14, gap: 16, paddingBottom: 40 },
-    status: { gap: 6, padding: 12, borderWidth: 1, borderColor: theme.borderStrong, borderRadius: 12, backgroundColor: theme.cardBg },
+    body: { padding: 16, gap: 14, paddingBottom: 40 },
+    flex1: { flex: 1 },
+    hero: { backgroundColor: theme.hero, borderRadius: 20, padding: 18, gap: 4 },
+    heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+    heroLabel: { fontSize: 12, color: theme.heroSoft },
+    heroCaption: { fontSize: 11, color: theme.heroSoft, letterSpacing: 0.6 },
+    heroRate: { fontFamily: fonts.displaySemi, fontSize: 40, color: theme.brassBright },
+    heroDiff: { fontSize: 14, fontWeight: '700' },
+    heroGrid: { flexDirection: 'row', gap: 12, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.12)', paddingTop: 12, marginTop: 10 },
+    heroValue: { fontSize: 17, fontWeight: '700', color: theme.heroInk, marginTop: 2 },
+    status: { gap: 8, padding: 14, borderRadius: 16, backgroundColor: theme.cardBg },
     statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     dot: { width: 10, height: 10, borderRadius: 5 },
     statusLabel: { fontSize: 15, fontWeight: '700', color: theme.ink },
@@ -217,8 +262,8 @@ function makeStyles(theme) {
     th: { paddingVertical: 8, paddingHorizontal: 8, fontSize: 11, fontWeight: '700', color: theme.inkSoft, textAlign: 'right' },
     td: { paddingVertical: 7, paddingHorizontal: 8, fontSize: 13, color: theme.ink, textAlign: 'right' },
     left: { textAlign: 'left' },
-    up: { color: '#1d9b6c' },
-    down: { color: '#e2685f' },
+    up: { color: theme.live },
+    down: { color: theme.danger },
     rawBtn: { alignSelf: 'flex-start', borderWidth: 1, borderColor: theme.borderStrong, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 14 },
     rawBtnText: { fontSize: 13, fontWeight: '600', color: theme.ink },
     raw: { maxHeight: 420, borderWidth: 1, borderColor: theme.border, borderRadius: 10, padding: 10, backgroundColor: theme.cardBg },

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import PageHeader from './PageHeader'
+import { IconPrint } from './Icons'
 import EditLog from './EditLog'
 import TxnMetalPopup from './TxnMetalPopup'
 import PartySearch from './PartySearch'
@@ -185,73 +186,92 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     setMode('view')
   }
 
-  if (loading) return <div className="salelist"><PageHeader title="Transaction" onBack={onBack} /><p className="salelist-empty">Loading…</p></div>
+  if (loading) return <div className="page"><PageHeader title="Transaction" onBack={onBack} /><p className="empty">Loading…</p></div>
+
+  const title = fixedParty || txnId ? (isIn ? 'Transaction In' : 'Transaction Out') : isIn ? 'Payment In' : 'Payment Out'
+  const sideCls = (n) => (n < 0 ? 'jama' : n > 0 ? 'naam' : '')
 
   return (
-    <div className="salelist">
-      <PageHeader
-        title={fixedParty || txnId ? (isIn ? 'Transaction In' : 'Transaction Out') : isIn ? 'Payment In' : 'Payment Out'}
-        onBack={onBack}
-      />
-      <div className="formpage">
-        <div className="form-field">
-          <span>Party name</span>
-          {fixedParty ? (
-            <input value={fixedParty.name} readOnly />
-          ) : (
-            <PartySearch value={picked?.name || ''} onSelect={setPicked} onEdit={() => setPicked(null)} />
-          )}
-        </div>
-        <div className="txn-form-when">
-          <label className="form-field">
-            <span>Date</span>
-            <input
-              type="date"
-              value={dateInput(when)}
-              max={dateInput(new Date())}
-              onChange={(e) => e.target.value && setWhen(withDate(when, e.target.value))}
-              disabled={readOnly}
-            />
-          </label>
-          <label className="form-field">
-            <span>Time</span>
-            <input type="time" value={timeInput(when)} onChange={(e) => e.target.value && setWhen(withTime(when, e.target.value))} disabled={readOnly} />
-          </label>
-        </div>
-        <div className="txn-totals txn-form-dues">
-          <div className="txn-total">
-            <span>Current cash</span>
-            <b>{dues ? `Rs ${money(dues.rs)} (${sideText(dues.rs)})` : '…'}</b>
-            {after && <small>After: Rs {money(after.cash)} ({sideText(after.cash)})</small>}
+    <div className="page">
+      <PageHeader title={title} onBack={onBack}>
+        <span className={`pill ${isIn ? 'pill-paid' : 'pill-unpaid'}`}>{isIn ? 'Received' : 'Given'}</span>
+      </PageHeader>
+      <div className="page-body formpage">
+        <section className="card form-card">
+          <div className="form-field">
+            <span>Party</span>
+            {fixedParty ? (
+              <input value={fixedParty.name} readOnly />
+            ) : (
+              <PartySearch value={picked?.name || ''} onSelect={setPicked} onEdit={() => setPicked(null)} />
+            )}
           </div>
-          <div className="txn-total">
-            <span>Current metal</span>
-            <b>{dues ? `${gramsText(dues.metal)} (${sideText(dues.metal)})` : '…'}</b>
-            {after && <small>After: {gramsText(after.metal)} ({sideText(after.metal)})</small>}
+          <div className="txn-form-when">
+            <label className="form-field">
+              <span>Date</span>
+              <input
+                type="date"
+                value={dateInput(when)}
+                max={dateInput(new Date())}
+                onChange={(e) => e.target.value && setWhen(withDate(when, e.target.value))}
+                disabled={readOnly}
+              />
+            </label>
+            <label className="form-field">
+              <span>Time</span>
+              <input type="time" value={timeInput(when)} onChange={(e) => e.target.value && setWhen(withTime(when, e.target.value))} disabled={readOnly} />
+            </label>
           </div>
-        </div>
-        <label className="form-field">
-          <span>Cash (Rs)</span>
-          <input
-            autoFocus={mode === 'new'}
-            autoComplete="off"
-            type="number"
-            min="0"
-            value={cash}
-            readOnly={readOnly}
-            onChange={(e) => setCash(e.target.value)}
-          />
-        </label>
-        <div className="form-field">
-          <span>Metal</span>
-          <button type="button" className="txn-metal-btn" onClick={() => setPopup(true)} disabled={readOnly}>
-            {summary || (readOnly ? 'No metal' : '+ Add metal (weight, tunch, bhav katna)')}
-          </button>
-        </div>
-        <label className="form-field">
-          <span>Remark</span>
-          <input autoComplete="off" value={remark} readOnly={readOnly} placeholder={readOnly ? '' : 'Optional note'} onChange={(e) => setRemark(e.target.value)} />
-        </label>
+          <div className="owed-grid owed-grid-inner">
+            <div className="owed-tile owed-tile-field">
+              <span>Cash now</span>
+              <b className={dues ? sideCls(dues.rs) : ''}>{dues ? `Rs ${money(dues.rs)} ${sideText(dues.rs)}` : '…'}</b>
+              {after && <small>After Rs {money(after.cash)} {sideText(after.cash)}</small>}
+            </div>
+            <div className="owed-tile owed-tile-field">
+              <span>Metal now</span>
+              <b className={dues ? sideCls(dues.metal) : ''}>{dues ? `${gramsText(dues.metal)} ${sideText(dues.metal)}` : '…'}</b>
+              {after && <small>After {gramsText(after.metal)} {sideText(after.metal)}</small>}
+            </div>
+          </div>
+        </section>
+
+        <section className="card form-card">
+          <label className="form-field">
+            <span>{isIn ? 'Cash received' : 'Cash given'}</span>
+            <span className="money-input">
+              <span>Rs</span>
+              <input
+                autoFocus={mode === 'new'}
+                autoComplete="off"
+                type="number"
+                min="0"
+                inputMode="decimal"
+                value={cash}
+                readOnly={readOnly}
+                onChange={(e) => setCash(e.target.value)}
+              />
+            </span>
+          </label>
+        </section>
+
+        <section className="card form-card">
+          <div className="form-field">
+            <span>{isIn ? 'Metal received' : 'Metal given'}</span>
+            <button type="button" className="txn-metal-btn" onClick={() => setPopup(true)} disabled={readOnly}>
+              <span>{summary || (readOnly ? 'No metal' : 'Add metal — weight × tunch, bhav katna')}</span>
+              {!readOnly && <b>{summary ? 'Edit' : 'Add'}</b>}
+            </button>
+          </div>
+        </section>
+
+        <section className="card form-card">
+          <label className="form-field">
+            <span>Remark</span>
+            <input autoComplete="off" value={remark} readOnly={readOnly} placeholder={readOnly ? '' : 'Optional note'} onChange={(e) => setRemark(e.target.value)} />
+          </label>
+        </section>
+
         {!readOnly && (
           <p className="form-hint">
             {isIn
@@ -261,33 +281,37 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
         )}
         {error && <p className="form-error">{error}</p>}
 
-        {mode === 'view' ? (
-          <div className="form-actions">
-            <button type="button" className="btn-ghost btn-save" onClick={printSaved} disabled={printing}>
-              {printLabel}
-            </button>
-            <button type="button" className="btn-primary btn-save" onClick={() => setMode('edit')}>
-              EDIT
-            </button>
-            <button type="button" className="btn-danger btn-save" onClick={remove} disabled={saving}>
-              DELETE
-            </button>
-          </div>
-        ) : (
-          <div className="form-actions">
-            {mode === 'edit' && (
-              <button type="button" className="btn-ghost btn-save" onClick={cancelEdit} disabled={saving}>
-                CANCEL
-              </button>
-            )}
-            <button type="button" className="btn-primary btn-save" onClick={save} disabled={saving}>
-              {printing ? printLabel : saving ? 'SAVING…' : mode === 'edit' ? 'SAVE CHANGES' : 'SAVE'}
-            </button>
+        {mode === 'view' && (
+          <div className="card form-card">
+            <EditLog entries={editLog} />
           </div>
         )}
-
-        {mode === 'view' && <EditLog entries={editLog} />}
       </div>
+
+      {mode === 'view' ? (
+        <div className="form-footer">
+          <button type="button" className="btn btn-ghost btn-lg" onClick={printSaved} disabled={printing}>
+            <IconPrint size={18} /> {printLabel === 'PRINT' ? 'Print' : printLabel.charAt(0) + printLabel.slice(1).toLowerCase()}
+          </button>
+          <button type="button" className="btn btn-dark btn-lg" onClick={() => setMode('edit')}>
+            Edit
+          </button>
+          <button type="button" className="btn btn-danger-soft btn-lg" onClick={remove} disabled={saving}>
+            Delete
+          </button>
+        </div>
+      ) : (
+        <div className="form-footer">
+          {mode === 'edit' && (
+            <button type="button" className="btn btn-ghost btn-lg" onClick={cancelEdit} disabled={saving}>
+              Cancel
+            </button>
+          )}
+          <button type="button" className="btn btn-dark btn-lg" onClick={save} disabled={saving}>
+            {printing ? printLabel.charAt(0) + printLabel.slice(1).toLowerCase() : saving ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Save'}
+          </button>
+        </div>
+      )}
 
       {popup && <TxnMetalPopup direction={direction} initial={metal} onSave={setMetal} onClose={() => setPopup(false)} />}
     </div>

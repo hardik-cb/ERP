@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import KeyboardScreen from './KeyboardScreen'
-import PageHeader, { pageTopPadding } from './PageHeader'
+import { pageTopPadding } from './PageHeader'
 import Icon from './Icon'
 import { addNote, deleteNote, listNotes } from '../db'
 import { printNotes } from '../printer'
 import { fmtClock, fmtDMY } from '../txn'
-import { useTheme } from '../theme'
+import { fonts, useTheme } from '../theme'
 
 // Memory: the shop's notes. Write in the box and Add; each note can be deleted
 // (with a warning); Print sends all notes to the receipt printer.
-export default function Memory({ onBack }) {
+export default function Memory({ onItems, onLiveBhav }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [notes, setNotes] = useState(null)
@@ -75,13 +75,26 @@ export default function Memory({ onBack }) {
   return (
     <View style={styles.root}>
       <View style={styles.bar}>
-        <View style={styles.barTitle}>
-          <PageHeader title="Memory" onBack={onBack} />
-        </View>
-        <Pressable style={[styles.printBtn, noPrint && styles.disabled]} disabled={noPrint} onPress={print}>
-          <Icon name="print" size={18} color={theme.accentInk} />
-          <Text style={styles.primaryText}>{printing ? '…' : printStep === 'done' ? 'Printed' : 'Print'}</Text>
+        <Text style={styles.bigTitle}>Memory</Text>
+        <Pressable style={[styles.printBtn, noPrint && styles.disabled]} disabled={noPrint} onPress={print} accessibilityLabel="Print all notes">
+          <Icon name="print" size={17} color={theme.brassBright} strokeWidth={2} />
+          <Text style={styles.printBtnText}>{printing ? '…' : printStep === 'done' ? 'Printed' : 'Print all'}</Text>
         </Pressable>
+      </View>
+      <View style={styles.chips}>
+        <View style={[styles.chip, styles.chipOn]}>
+          <Text style={[styles.chipText, styles.chipTextOn]}>Notes</Text>
+        </View>
+        {onItems && (
+          <Pressable style={styles.chip} onPress={onItems}>
+            <Text style={styles.chipText}>Items</Text>
+          </Pressable>
+        )}
+        {onLiveBhav && (
+          <Pressable style={styles.chip} onPress={onLiveBhav}>
+            <Text style={styles.chipText}>Live bhav</Text>
+          </Pressable>
+        )}
       </View>
       {printing && (
         <View style={styles.printBanner}>
@@ -136,17 +149,16 @@ export default function Memory({ onBack }) {
 function makeStyles(theme) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: theme.bg, paddingTop: pageTopPadding },
-    bar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      paddingRight: 12,
-      backgroundColor: theme.cardBg,
-      borderBottomWidth: 1,
-      borderColor: theme.border,
-    },
+    bigTitle: { flex: 1, fontFamily: fonts.display, fontSize: 25, color: theme.ink },
+    printBtnText: { color: theme.heroInk, fontSize: 14, fontWeight: '700' },
+    chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 4 },
+    chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.cardBg, justifyContent: 'center' },
+    chipOn: { backgroundColor: theme.hero, borderColor: theme.hero },
+    chipText: { fontSize: 13, color: theme.ink },
+    chipTextOn: { color: theme.heroInk, fontWeight: '700' },
+    bar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
     barTitle: { flex: 1 },
-    printBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 14, backgroundColor: theme.accent },
+    printBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, minHeight: 40, paddingHorizontal: 14, backgroundColor: theme.hero },
     primaryText: { fontSize: 13, fontWeight: '700', letterSpacing: 0.5, color: theme.accentInk },
     printBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: theme.chipBg, borderBottomWidth: 1, borderColor: theme.border },
     printBannerText: { fontSize: 14, color: theme.ink },

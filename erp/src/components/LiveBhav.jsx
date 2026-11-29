@@ -48,6 +48,14 @@ function Table({ title, cols, rows }) {
   )
 }
 
+const num = (v) => {
+  const n = Number(String(v ?? '').replace(/,/g, ''))
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+const inr = (n) => (n == null ? '—' : Math.round(n).toLocaleString('en-IN'))
+const buyOf = (p) => num(p?.bid) ?? num(p?.buy)
+const findProduct = (data, name) => data?.rates?.products?.find((p) => String(p.name).trim().toLowerCase() === name)
+
 export default function LiveBhav({ onBack }) {
   const [data, setData] = useState(null)
   const [forceRest, setForceRest] = useState(false)
@@ -63,11 +71,65 @@ export default function LiveBhav({ onBack }) {
   }, [forceRest])
 
   const st = STATUS[data?.status || 'connecting']
+  const silver = findProduct(data, 'silver 99.99')
+  const gold = findProduct(data, 'gold 99.50')
+  const isLive = data?.status === 'live' || data?.status === 'fallback'
 
   return (
-    <div className="salelist">
-      <PageHeader title="Live Bhav" onBack={onBack} />
+    <div className="page">
+      <PageHeader title="Live bhav" onBack={onBack}>
+        <span className={`pill ${isLive ? 'pill-live' : 'pill-plain'}`}>
+          <span className={`live-pip ${isLive ? 'on' : ''}`} aria-hidden="true" />
+          {isLive ? 'Live' : st.label}
+        </span>
+      </PageHeader>
       <div className="live-page">
+        <section className="hero-card live-hero">
+          <div className="live-hero-top">
+            <span>Silver 99.99 · per kg</span>
+            <span>{data?.updatedAt ? new Date(data.updatedAt).toLocaleTimeString() : ''}</span>
+          </div>
+          <span className="hero-label">Sell (ask) — used for billing</span>
+          <b className="live-hero-rate">Rs {inr(num(silver?.ask))}</b>
+          <div className="live-hero-grid">
+            <div>
+              <span>Buy (bid)</span>
+              <b>Rs {inr(buyOf(silver))}</b>
+            </div>
+            <div>
+              <span>Day low – high</span>
+              <b>
+                {inr(num(silver?.low))} – {inr(num(silver?.high))}
+              </b>
+            </div>
+          </div>
+        </section>
+
+        <section className="list-card live-mini">
+          <div className="live-mini-row live-mini-head">
+            <span>Metal</span>
+            <span>Buy</span>
+            <span>Sell</span>
+          </div>
+          <div className="live-mini-row">
+            <b>
+              Silver 99.99 <small>/kg</small>
+            </b>
+            <span>{inr(buyOf(silver))}</span>
+            <b>{inr(num(silver?.ask))}</b>
+          </div>
+          <div className="live-mini-row">
+            <b>
+              Gold 99.50 <small>/10 g</small>
+            </b>
+            <span>{inr(buyOf(gold))}</span>
+            <b>{inr(num(gold?.ask))}</b>
+          </div>
+        </section>
+
+        <div className="section-head">
+          <h2>Full feed</h2>
+        </div>
         <div className="live-status">
           <span className={`live-dot ${st.cls}`} />
           <b>{st.label}</b>

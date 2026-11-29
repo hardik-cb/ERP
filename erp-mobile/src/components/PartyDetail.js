@@ -2,15 +2,29 @@ import { useEffect, useState } from 'react'
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import KeyboardScreen from './KeyboardScreen'
 import PageHeader, { pageTopPadding } from './PageHeader'
-import { deleteParty, getParty, updateParty } from '../db'
-import { useTheme } from '../theme'
-import { gramsText, money, sideText } from '../txn'
+import Icon from './Icon'
+import { deleteParty, getItems, getParty, getPartyItemRates, getTransactions, updateParty } from '../db'
+import { fonts, sideColor, useTheme } from '../theme'
+import { gramsText, kindLabel, money, sideText } from '../txn'
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const fmtDay = (ts) => {
+  const d = new Date(ts)
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
+}
+const initials = (name) =>
+  String(name)
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('')
 
 const isNumber = (v) => v === '' || Number.isFinite(Number(v))
 
 // A party opened from Alter Party: read-only with Edit and Delete; Edit changes
 // the name, description and the opening cash and metal.
-export default function PartyDetail({ partyId, onBack, onDone }) {
+export default function PartyDetail({ partyId, onBack, onDone, onSale, onTxn, onStatement }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [mode, setMode] = useState('view') // view | edit
@@ -23,10 +37,16 @@ export default function PartyDetail({ partyId, onBack, onDone }) {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const readOnly = mode === 'view'
+  const [rates, setRates] = useState([]) // [[item name, %]]
+  const [recent, setRecent] = useState([])
 
   const load = async () => {
     const p = await getParty(partyId)
     setInfo(p)
+    const [r, items, txns] = await Promise.all([getPartyItemRates(partyId), getItems(), getTransactions({ partyId })])
+    const names = new Map(items.map((i) => [i.name.trim().toLowerCase(), i.name]))
+    setRates(Object.entries(r).map(([k, pct]) => [names.get(k) || k, pct]))
+    setRecent(txns.slice(0, 5))
     setName(p.name)
     setDescription(p.description)
     setCash(p.openingCash ? String(p.openingCash) : '')
@@ -97,9 +117,109 @@ export default function PartyDetail({ partyId, onBack, onDone }) {
     </View>
   )
 
+  const party = info && { id: partyId, name: info.name }
+
+  if (readOnly && info) {
+    return (
+      <View style={styles.root}>
+        <View style={styles.topBar}>
+          <Pressable style={styles.round} onPress={onBack} accessibilityLabel="Back">
+            <Icon name="chevronLeft" size={22} color={theme.ink} strokeWidth={2} />
+          </Pressable>
+          <View style={styles.flex} />
+          <Pressable style={styles.editBtn} onPress={() => setMode('edit')}>
+            <Text style={styles.editText}>Edit</Text>
+          </Pressable>
+        </View>
+        <ScrollView contentContainerStyle={styles.view}>
+          <View style={styles.profile}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{initials(info.name)}</Text>
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.name}>{info.name}</Text>
+              {!!info.description && <Text style={styles.desc}>{info.description}</Text>}
+            </View>
+          </View>
+
+          <View style={styles.balances}>
+            {[
+              ['Cash', `Rs ${money(info.cash)}`, info.cash],
+              ['Silver', gramsText(info.metal), info.metal],
+            ].map(([label, value, n]) => (
+              <View key={label} style={styles.balance}>
+                <Text style={styles.balanceLabel}>{label}</Text>
+                <Text style={[styles.balanceValue, { color: sideColor(theme, n) }]}>{value}</Text>
+                <Text style={[styles.balanceSide, { color: sideColor(theme, n) }]}>
+                  {n > 0 ? 'Naam · owes you' : n < 0 ? 'Jama · you owe' : 'Settled'}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          <View style={styles.quick}>
+            <Pressable style={[styles.quickBtn, styles.quickMain]} onPress={() => onSale?.(party)}>
+              <Icon name="receipt" size={20} color={theme.brassBright} />
+              <Text style={[styles.quickText, { color: theme.heroInk }]}>Sale</Text>
+            </Pressable>
+            <Pressable style={styles.quickBtn} onPress={() => onTxn?.('in', party)}>
+              <Icon name="arrowIn" size={20} color={theme.jama} strokeWidth={2.2} />
+              <Text style={styles.quickText}>In</Text>
+            </Pressable>
+            <Pressable style={styles.quickBtn} onPress={() => onTxn?.('out', party)}>
+              <Icon name="arrowOut" size={20} color={theme.naam} strokeWidth={2.2} />
+              <Text style={styles.quickText}>Out</Text>
+            </Pressable>
+            <Pressable style={styles.quickBtn} onPress={() => onStatement?.(party)}>
+              <Icon name="doc" size={20} color={theme.ink} />
+              <Text style={styles.quickText}>Statement</Text>
+            </Pressable>
+          </View>
+
+          {rates.length > 0 && (
+            <View style={styles.card}>
+              <Text style={styles.label}>Last rates billed</Text>
+              {rates.map(([item, pct]) => (
+                <View key={item} style={styles.line}>
+                  <Text style={styles.lineText}>{item}</Text>
+                  <Text style={styles.lineValue}>{pct}%</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          <View style={styles.card}>
+            <Text style={styles.label}>Recent</Text>
+            {recent.length === 0 && <Text style={styles.hint}>Nothing yet.</Text>}
+            {recent.map((t) => (
+              <View key={`${t.id}-${t.kind}`} style={[styles.line, styles.lineBorder]}>
+                <Text style={styles.lineText} numberOfLines={1}>
+                  {kindLabel(t)} · {fmtDay(t.ts)}
+                </Text>
+                <Text style={[styles.lineValue, { color: sideColor(theme, t.cash ?? t.metal ?? 0) }]}>
+                  {t.cash != null ? `Rs ${money(t.cash)}` : ''}
+                  {t.cash != null && t.metal != null ? ' · ' : ''}
+                  {t.metal != null ? gramsText(t.metal) : ''}
+                </Text>
+              </View>
+            ))}
+            <Text style={styles.hint}>
+              Opening balance: Rs {money(info.openingCash || 0)} · {gramsText(info.openingMetal || 0)}
+            </Text>
+          </View>
+
+          {!!error && <Text style={styles.error}>{error}</Text>}
+          <Pressable style={[styles.danger, saving && styles.disabled]} onPress={remove} disabled={saving}>
+            <Text style={styles.dangerText}>Delete party…</Text>
+          </Pressable>
+        </ScrollView>
+      </View>
+    )
+  }
+
   return (
     <View style={styles.root}>
-      <PageHeader title={info ? (readOnly ? info.name : `Edit ${info.name}`) : 'Party'} onBack={onBack} />
+      <PageHeader title={info ? `Edit ${info.name}` : 'Party'} onBack={readOnly ? onBack : async () => { setError(''); await load(); setMode('view') }} />
       {loading ? (
         <Text style={styles.loading}>{error || 'Loading…'}</Text>
       ) : (
@@ -172,9 +292,9 @@ function makeStyles(theme) {
     hint: { fontSize: 12, color: theme.inkSoft },
     error: { fontSize: 13, color: theme.danger },
     actions: { flexDirection: 'row', gap: 10 },
-    primary: { backgroundColor: theme.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
+    primary: { backgroundColor: theme.accent, borderRadius: 14, minHeight: 52, justifyContent: 'center', alignItems: 'center' },
     primaryText: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5, color: theme.accentInk },
-    danger: { borderWidth: 1, borderColor: theme.danger, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
+    danger: { borderWidth: 1, borderColor: theme.danger, borderRadius: 14, minHeight: 50, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.cardBg },
     dangerText: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5, color: theme.danger },
     ghost: {
       borderWidth: 1,
@@ -186,5 +306,29 @@ function makeStyles(theme) {
     },
     ghostText: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5, color: theme.ink },
     disabled: { opacity: 0.6 },
+    topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 10 },
+    round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+    editBtn: { minHeight: 40, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.cardBg, justifyContent: 'center' },
+    editText: { fontSize: 14, fontWeight: '600', color: theme.ink },
+    view: { padding: 16, paddingTop: 4, gap: 12, paddingBottom: 32 },
+    profile: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+    avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: theme.brassSoft, alignItems: 'center', justifyContent: 'center' },
+    avatarText: { fontSize: 18, fontWeight: '800', color: theme.brass },
+    name: { fontFamily: fonts.display, fontSize: 23, color: theme.ink },
+    desc: { fontSize: 13, color: theme.inkSoft, marginTop: 2 },
+    balances: { flexDirection: 'row', gap: 10 },
+    balance: { flex: 1, backgroundColor: theme.cardBg, borderRadius: 14, padding: 12, gap: 2 },
+    balanceLabel: { fontSize: 12, color: theme.inkSoft },
+    balanceValue: { fontFamily: fonts.displaySemi, fontSize: 21 },
+    balanceSide: { fontSize: 12, fontWeight: '700' },
+    quick: { flexDirection: 'row', gap: 8 },
+    quickBtn: { flex: 1, minHeight: 70, borderRadius: 14, backgroundColor: theme.cardBg, alignItems: 'center', justifyContent: 'center', gap: 6 },
+    quickMain: { backgroundColor: theme.hero },
+    quickText: { fontSize: 12, fontWeight: '700', color: theme.ink },
+    card: { backgroundColor: theme.cardBg, borderRadius: 16, padding: 14, gap: 8 },
+    line: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 4 },
+    lineBorder: { borderTopWidth: 1, borderColor: theme.bg, paddingTop: 8 },
+    lineText: { flex: 1, fontSize: 14, color: theme.ink },
+    lineValue: { fontSize: 14, fontWeight: '700', color: theme.ink },
   })
 }

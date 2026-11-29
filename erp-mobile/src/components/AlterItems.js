@@ -4,7 +4,7 @@ import { getItems } from '../db'
 
 const rateText = (i) => (i.rate == null ? 'No labour rate' : `Rs ${i.rate}${i.rateMode === 'piece' ? '/pc' : '/kg'}`)
 
-export default function AlterItems({ onBack, onAdd, onOpen }) {
+export default function AlterItems({ onSwitch, onAdd, onOpen }) {
   const [items, setItems] = useState([])
   const [loaded, setLoaded] = useState(false)
 
@@ -14,17 +14,26 @@ export default function AlterItems({ onBack, onAdd, onOpen }) {
       .finally(() => setLoaded(true))
   }, [])
 
-  const rows = items.map((i) => ({ id: i.id, name: i.name, description: i.description, meta: [`${i.pct}%`, rateText(i)] }))
+  const rows = items.map((i) => ({
+    id: i.id,
+    name: i.name,
+    description: i.description,
+    right: [
+      { text: `${i.pct}%`, tone: 'ink' },
+      { text: rateText(i), tone: 'inkSoft' },
+    ],
+  }))
 
   return (
     <AlterList
-      title="Alter Items"
-      searchPlaceholder="Search item"
+      segment="items"
+      onSwitch={onSwitch}
+      title="Items"
+      searchPlaceholder="Search items"
       rows={rows}
       loaded={loaded}
-      addLabel="Add Items"
-      emptyText="No items yet. Tap “Add Items”."
-      onBack={onBack}
+      addLabel="Add item"
+      emptyText="No items yet. Tap “Add item”."
       onAdd={onAdd}
       onOpen={(r) => onOpen(items.find((i) => i.id === r.id))}
     />

@@ -2,16 +2,21 @@ import { useEffect, useMemo, useState } from 'react'
 import PageHeader from './PageHeader'
 import { getBalances, getParties, getTransactions } from '../api'
 import { kindLabel } from '../txn'
+import { IconClose, IconIn, IconOut, IconPlus, IconPrint, IconReceipt, IconSearch } from './Icons'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const pad = (n) => String(n).padStart(2, '0')
-const fmtDate = (ts) => {
-  const d = new Date(ts)
-  return `${pad(d.getDate())} ${MONTHS[d.getMonth()]}, ${String(d.getFullYear()).slice(2)}`
-}
 const fmtTime = (ts) => {
   const d = new Date(ts)
-  return `${pad(d.getHours() % 12 || 12)}:${pad(d.getMinutes())} ${d.getHours() >= 12 ? 'PM' : 'AM'}`
+  return `${d.getHours() % 12 || 12}:${pad(d.getMinutes())} ${d.getHours() >= 12 ? 'PM' : 'AM'}`
+}
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString()
+const dayLabel = (ts) => {
+  const d = new Date(ts)
+  const dm = `${d.getDate()} ${MONTHS[d.getMonth()]}`
+  if (sameDay(ts, Date.now())) return `Today · ${dm}`
+  if (sameDay(ts, Date.now() - 86400000)) return `Yesterday · ${dm}`
+  return `${dm} ${d.getFullYear()}`
 }
 
 // 'YYYY-MM-DD' (date input) -> epoch ms at the start / end of that local day.
@@ -19,19 +24,29 @@ const dayStart = (v) => (v ? new Date(`${v}T00:00:00`).getTime() : undefined)
 const dayEnd = (v) => (v ? new Date(`${v}T23:59:59.999`).getTime() : undefined)
 
 const group = (n) => Math.round(Math.abs(n)).toLocaleString('en-IN')
-// No +/- sign: the colour (and Transaction In / Out) already says which way it moved.
-const signed = (n, text) => text
 // Positive = the party owes the shop (Naam), negative = the shop owes the party (Jama).
-const owed = (n, text) => `${text}${n < 0 ? ' (Jama)' : n > 0 ? ' (Naam)' : ''}`
-const grams = (n) => {
-  const v = Math.round(Math.abs(n) * 1000) / 1000
-  return `${v}g`
+const side = (n) => (n < 0 ? 'Jama' : n > 0 ? 'Naam' : '')
+const sideCls = (n) => (n < 0 ? 'jama' : n > 0 ? 'naam' : '')
+const grams = (n) => `${Math.round(Math.abs(n) * 1000) / 1000} g`
+
+const FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'sales', label: 'Sales' },
+  { id: 'inout', label: 'In / Out' },
+]
+
+const kindIcon = (t) => {
+  if (t.billNo) return { cls: 'kind-sale', Icon: IconReceipt }
+  if (t.kind === 'txn_in') return { cls: 'kind-in', Icon: IconIn }
+  if (t.kind === 'txn_out') return { cls: 'kind-out', Icon: IconOut }
+  return { cls: 'kind-other', Icon: IconReceipt }
 }
 
 export default function Transactions({ party, onPartyChange, onBack, onTxn, onAddSale, onOpenBill, onOpenTxn, range, onRangeChange, onPrint }) {
   const [parties, setParties] = useState([])
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
+  const [filter, setFilter] = useState('all')
   // The date range lives in App so it survives opening a bill or a transaction.
   const { from, to } = range
   const setFrom = (v) => onRangeChange({ ...range, from: v })
@@ -88,146 +103,166 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
     setOpen(false)
   }
 
+  const shown = rows.filter((t) => (filter === 'sales' ? t.billNo : filter === 'inout' ? !t.billNo && (t.kind === 'txn_in' || t.kind === 'txn_out') : true))
+  const groups = []
+  for (const t of shown) {
+    const last = groups[groups.length - 1]
+    if (last && sameDay(last.ts, t.ts)) last.rows.push(t)
+    else groups.push({ ts: t.ts, rows: [t] })
+  }
+
   return (
-    <div className="salelist">
-      <PageHeader title="Transactions" onBack={onBack} />
+    <div className="page">
+      <PageHeader title="Ledger" onBack={onBack}>
+        <button type="button" className="btn btn-dark btn-pill" onClick={onPrint} disabled={rows.length === 0} title="Statement of the filtered entries">
+          <IconPrint size={16} /> Statement
+        </button>
+      </PageHeader>
 
-      <div className="txn-totals">
-        <div className="txn-total">
-          <span>{party ? 'Current cash' : 'Total cash'}</span>
-          <b>{owed(balances.cash, `Rs ${group(balances.cash)}`)}</b>
-        </div>
-        <div className="txn-total">
-          <span>{party ? 'Current metal' : 'Total metal'}</span>
-          <b>{owed(balances.metal, grams(balances.metal))}</b>
-        </div>
-      </div>
+      <div className="page-body">
+        <div className="ledger-filters">
+          <div className="txn-search">
+            {party ? (
+              <div className="party-chip">
+                <span className="avatar avatar-sm">{initials(party.name)}</span>
+                <span className="party-chip-name">{party.name}</span>
+                <button type="button" className="icon-btn icon-btn-sm" aria-label="Clear party" onClick={() => onPartyChange(null)}>
+                  <IconClose size={16} />
+                </button>
+              </div>
+            ) : (
+              <label className="search-field">
+                <IconSearch size={18} />
+                <span className="sr-only">Filter by party</span>
+                <input
+                  autoComplete="off"
+                  placeholder="Filter by party"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value)
+                    setOpen(true)
+                  }}
+                  onFocus={() => setOpen(true)}
+                />
+              </label>
+            )}
+            {open && !party && query.trim() && (
+              <div className="txn-dropdown">
+                {matches.length === 0 && <div className="txn-dropdown-empty">No matching party</div>}
+                {matches.map((p) => (
+                  <button type="button" key={p.id} onClick={() => pick(p)}>
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
-      <div className="txn-filters">
-        <div className="txn-search">
-          {party ? (
-            <div className="txn-party-chip">
-              <span>{party.name}</span>
-              <button type="button" title="Clear party" onClick={() => onPartyChange(null)}>
-                ×
+          <div className="date-row">
+            <label className="date-field">
+              <span>From</span>
+              <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+            </label>
+            <label className="date-field">
+              <span>To</span>
+              <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+            </label>
+            {(from || to) && (
+              <button type="button" className="link-btn" onClick={() => onRangeChange({ from: '', to: '' })}>
+                Clear dates
+              </button>
+            )}
+          </div>
+
+          <div className="chip-row" role="group" aria-label="Show">
+            {FILTERS.map((f) => (
+              <button key={f.id} type="button" className={`chip-btn ${filter === f.id ? 'chip-on' : ''}`} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          {party && (
+            <div className="party-actions">
+              <button type="button" className="btn btn-soft-jama" onClick={() => onTxn('in', party)}>
+                <IconIn size={16} /> Transaction In
+              </button>
+              <button type="button" className="btn btn-soft-naam" onClick={() => onTxn('out', party)}>
+                <IconOut size={16} /> Transaction Out
+              </button>
+              <button type="button" className="btn btn-dark" onClick={() => onAddSale(party)}>
+                <IconPlus size={16} /> Add sale
               </button>
             </div>
-          ) : (
-            <input
-              autoComplete="off"
-              placeholder="Search party"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value)
-                setOpen(true)
-              }}
-              onFocus={() => setOpen(true)}
-            />
           )}
-          {open && !party && query.trim() && (
-            <div className="txn-dropdown">
-              {matches.length === 0 && <div className="txn-dropdown-empty">No matching party</div>}
-              {matches.map((p) => (
-                <button type="button" key={p.id} onClick={() => pick(p)}>
-                  {p.name}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <label className="txn-date">
-          <span>From</span>
-          <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label className="txn-date">
-          <span>To</span>
-          <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
-        </label>
-        <button
-          type="button"
-          className="txn-print"
-          title="Print statement of the filtered transactions"
-          onClick={onPrint}
-          disabled={rows.length === 0}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M6 9V3h12v6" />
-            <rect x="3" y="9" width="18" height="9" rx="2" />
-            <path d="M7 14h10v7H7z" />
-          </svg>
-        </button>
-        {(from || to) && (
-          <button
-            type="button"
-            className="txn-clear"
-            onClick={() => {
-              onRangeChange({ from: '', to: '' })
-            }}
-          >
-            Clear dates
-          </button>
-        )}
-      </div>
 
-      <div className="salelist-body txn-list">
-        {loaded && rows.length === 0 && <p className="salelist-empty">No transactions found.</p>}
-        {rows.map((t) => (
-          <div
-            className={`sale-card txn-card ${openFor(t) ? 'txn-card-link' : ''}`}
-            key={`${t.id}-${t.kind}`}
-            onClick={openFor(t)}
-          >
-            <div className="txn-top">
-              <div>
-                <div className="txn-party">{t.partyName}</div>
-                <div className="txn-kind">{kindLabel(t)}</div>
-                {t.remark && <div className="txn-remark">{t.remark}</div>}
-              </div>
-              <div className="txn-when">
-                <div>{fmtDate(t.ts)}</div>
-                <div>{fmtTime(t.ts)}</div>
-              </div>
+          <div className="owed-grid">
+            <div className="owed-tile">
+              <span>{party ? 'Current cash' : 'Total cash'}</span>
+              <b className={sideCls(balances.cash)}>
+                Rs {group(balances.cash)} {side(balances.cash)}
+              </b>
             </div>
-            <div className="txn-amounts">
-              {t.cash != null && (
-                <div className="txn-amount">
-                  <span>Cash</span>
-                  <b className={t.cash > 0 ? 'txn-up' : 'txn-down'}>{signed(t.cash, `Rs ${group(t.cash)}`)}</b>
-                  {t.received == null && <small>Balance Rs {Math.round(t.cashAfter).toLocaleString('en-IN')}</small>}
-                </div>
-              )}
-              {t.received != null && (
-                <div className="txn-amount">
-                  <span>Received</span>
-                  <b className="txn-down">Rs {group(t.received)}</b>
-                  <small>Balance Rs {Math.round(t.cashAfter).toLocaleString('en-IN')}</small>
-                </div>
-              )}
-              {t.metal != null && (
-                <div className="txn-amount">
-                  <span>Metal</span>
-                  <b className={t.metal > 0 ? 'txn-up' : 'txn-down'}>{signed(t.metal, grams(t.metal))}</b>
-                  <small>Balance {Math.round(t.metalAfter * 1000) / 1000}g</small>
-                </div>
-              )}
+            <div className="owed-tile">
+              <span>{party ? 'Current metal' : 'Total metal'}</span>
+              <b className={sideCls(balances.metal)}>
+                {grams(balances.metal)} {side(balances.metal)}
+              </b>
+            </div>
+          </div>
+        </div>
+
+        {loaded && shown.length === 0 && <p className="empty">No entries found.</p>}
+        {groups.map((g) => (
+          <div className="day-group" key={g.ts}>
+            <div className="day-label">{dayLabel(g.ts)}</div>
+            <div className="list-card">
+              {g.rows.map((t) => {
+                const go = openFor(t)
+                const { cls, Icon } = kindIcon(t)
+                const Row = go ? 'button' : 'div'
+                return (
+                  <Row type={go ? 'button' : undefined} className={`ledger-row ${go ? 'ledger-row-link' : ''}`} key={`${t.id}-${t.kind}`} onClick={go}>
+                    <span className={`kind-icon ${cls}`}>
+                      <Icon size={18} />
+                    </span>
+                    <span className="ledger-row-main">
+                      <b>{t.partyName}</b>
+                      <span>
+                        {kindLabel(t)} · {fmtTime(t.ts)}
+                      </span>
+                      {t.remark && <i>{t.remark}</i>}
+                    </span>
+                    <span className="ledger-row-amounts">
+                      {t.cash != null && <b className={t.cash > 0 ? 'naam' : 'jama'}>Rs {group(t.cash)}</b>}
+                      {t.received != null && <span>received Rs {group(t.received)}</span>}
+                      {t.metal != null && <span className={t.metal > 0 ? 'naam' : 'jama'}>{grams(t.metal)}</span>}
+                      {t.cashAfter != null && (
+                        <small>
+                          Bal Rs {group(t.cashAfter)} {side(t.cashAfter)}
+                        </small>
+                      )}
+                      {t.metal != null && t.metalAfter != null && (
+                        <small>
+                          Bal {grams(t.metalAfter)} {side(t.metalAfter)}
+                        </small>
+                      )}
+                    </span>
+                  </Row>
+                )
+              })}
             </div>
           </div>
         ))}
       </div>
-
-      {party && (
-        <div className="salelist-fabs">
-          <button type="button" className="salelist-fab salelist-fab-secondary" onClick={() => onTxn('in', party)}>
-            Transaction In
-          </button>
-          <button type="button" className="salelist-fab salelist-fab-secondary" onClick={() => onTxn('out', party)}>
-            Transaction Out
-          </button>
-          <button type="button" className="salelist-fab" onClick={() => onAddSale(party)}>
-            <span className="salelist-fab-plus">+</span> Add Sale
-          </button>
-        </div>
-      )}
     </div>
   )
 }
+
+export const initials = (name) =>
+  String(name || '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('') || '?'

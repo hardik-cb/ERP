@@ -1,16 +1,26 @@
 import { Platform, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native'
 import Icon from './Icon'
-import { useTheme } from '../theme'
+import { fonts, useTheme } from '../theme'
 
-export default function PageHeader({ title, onBack }) {
+// Sub-screen header: back chevron + title (and an optional subtitle) on the page background.
+export default function PageHeader({ title, subtitle, onBack }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   return (
     <View style={styles.header}>
-      <Pressable hitSlop={12} onPress={onBack}>
-        <Icon name="back" size={22} color={theme.ink} />
+      <Pressable style={styles.back} hitSlop={6} onPress={onBack} accessibilityRole="button" accessibilityLabel="Back">
+        <Icon name="chevronLeft" size={23} color={theme.ink} strokeWidth={2.1} />
       </Pressable>
-      <Text style={styles.title}>{title}</Text>
+      <View style={styles.titles}>
+        <Text style={styles.title} numberOfLines={1}>
+          {title}
+        </Text>
+        {!!subtitle && (
+          <Text style={styles.subtitle} numberOfLines={1}>
+            {subtitle}
+          </Text>
+        )}
+      </View>
     </View>
   )
 }
@@ -20,15 +30,15 @@ function makeStyles(theme) {
     header: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 14,
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-      backgroundColor: theme.cardBg,
-      borderBottomWidth: 1,
-      borderColor: theme.border,
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 8,
+      backgroundColor: theme.bg,
     },
-    icon: { fontSize: 20, color: theme.ink },
-    title: { flex: 1, fontSize: 22, color: theme.ink },
+    back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+    titles: { flex: 1 },
+    title: { fontFamily: fonts.display, fontSize: 20, color: theme.ink },
+    subtitle: { fontSize: 12, color: theme.inkSoft },
   })
 }
 

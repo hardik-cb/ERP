@@ -3290,3 +3290,33 @@ Added Memory to the + menu in both apps: a notes page with a text box and ADD, n
 The sale form now prefills each item's % with the % last billed to that customer for that item (from their saved bills; the item's default only when never billed). Changing it on a bill becomes the new rate for that customer. Also applied when the party is picked after items were added and when editing a bill. Tested on the web with a throwaway party and bill (removed), built and installed the APK, committed.
 
 ---
+## 2026-11-28 / 2026-11-29 — Requests 159–175 (outside the ERP code)
+
+**User:**
+
+> create a small website which ingests an image and gives cropping and scaling options to print on this printer; find the printer IP on load and keep it in local storage; black & white filter; how to get crisp images and how the length depends
+>
+> (feedback) preview must show exactly how it prints; crop view must show the printed look; use Claude design, phone + desktop; sticker mode: remove background + cut guides as a toggle; where to deploy for free
+>
+> create a small Mac app for this, install it, give the .app to distribute; redesign with iOS Liquid Glass prebuilt components; move it to Applications / Downloads
+>
+> can you redesign the UI for all pages and show me the images first before implementing — Claude design (chose: the DD Jewellers ERP)
+
+**Agent:**
+
+Built `playground/image-print/` (outside the ERP repo, not committed): a Node page + tiny server (`server.js`: printer probe/scan on port 9100, raw print) with crop, size, Auto/Photo/Crisp/Line black & white, exact-dot receipt preview, sticker background removal and cut guide; then a native macOS app (`image-print/mac/`, SwiftUI with Liquid Glass on macOS 26+, `build.sh` makes a universal .app, .dmg and .zip, installed to /Applications and copied to ~/Downloads). Explained that free web hosting cannot reach a LAN printer (needs a device on the shop Wi-Fi). For the ERP redesign, made 12 phone mockups on a Claude design canvas (sales home, + New sheet, new sale, bill view, ledger, payment in, metal/bhav-katna sheet, statement, parties, party detail, memory, live bhav) for the user's approval; no ERP code changed yet.
+
+---
+## 2026-11-29 — Request 176
+
+**User:**
+
+> (on the New sale mockup) here we don't have any total gross metal, add a view here; do all changes in the app and create the build
+>
+> it will not disturb the pre-existing data? / (installed the APK with adb)
+
+**Agent:**
+
+Added a Gross / Less / Net / Silver totals row to the mockup, then built the whole approved redesign into both apps (web done by a parallel helper agent, phone by the main session): new palette and fonts, bottom tab bar + New sheet, redesigned Sales home, sale form with the gross-metal totals, Ledger, Parties/Items, Party detail, More/Memory, Live bhav, bill/statement footers. Confirmed no database code changed and the same app id and signing key are used, so updating keeps the data. After the user installed it, checked the phone by screenshots, fixed "Rs 0" displays for metal-only amounts and party rows, rebuilt and reinstalled; committed locally.
+
+---

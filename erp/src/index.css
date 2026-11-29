@@ -1,16 +1,40 @@
-:root {
-  --bg: #f4f5f7;
-  --card-bg: #ffffff;
-  --ink: #1c1d21;
-  --ink-soft: #6b6e76;
-  --border: #d8dade;
-  --border-strong: #b9bcc3;
-  --accent: #2f6fed;
-  --accent-ink: #ffffff;
-  --danger: #d64545;
-  --chip-bg: #eef1f6;
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Hind:wght@400;500;600&display=swap');
 
-  font: 15px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+/* "Ink & brass" palette, shared with the phone app (erp-mobile/src/theme.js).
+   Naam (party owes the shop) = amber, Jama (shop owes the party) = teal. */
+:root {
+  --bg: #eef0f2;
+  --card-bg: #ffffff;
+  --ink: #16181d;
+  --ink-soft: #5f6672;
+  --border: #dadde2;
+  --border-strong: #b9bec6;
+  --primary: #16181d;
+  --primary-ink: #ffffff;
+  --brass: #9a7420;
+  --brass-bright: #d9b45a;
+  --brass-soft: #f4ecd8;
+  --naam: #b45309;
+  --naam-soft: #fdf0e3;
+  --jama: #0f766e;
+  --jama-soft: #e3f3f1;
+  --danger: #b42318;
+  --field: #f7f8f9;
+  --live: #16a34a;
+  --hero: #16181d;
+  --hero-ink: #ffffff;
+  --hero-soft: #c9cdd4;
+
+  /* older names used across the components */
+  --accent: var(--primary);
+  --accent-ink: var(--primary-ink);
+  --chip-bg: var(--field);
+
+  --font-body: Inter, Hind, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Space Grotesk', Inter, Hind, -apple-system, 'Segoe UI', sans-serif;
+  --font-deva: Hind, 'Noto Sans Devanagari', 'Kohinoor Devanagari', sans-serif;
+
+  font: 15px/1.45 var(--font-body);
   color: var(--ink);
   background: var(--bg);
   font-synthesis: none;
@@ -20,14 +44,28 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #14151a;
-    --card-bg: #1c1e24;
-    --ink: #edeef1;
-    --ink-soft: #9a9da6;
-    --border: #33353d;
-    --border-strong: #45484f;
-    --accent: #5b8def;
-    --chip-bg: #262832;
+    --bg: #111317;
+    --card-bg: #1a1d22;
+    --ink: #eceef1;
+    --ink-soft: #9ba2ad;
+    --border: #2a2e35;
+    --border-strong: #3a3f47;
+    --primary: #d9b45a;
+    --primary-ink: #16181d;
+    --brass: #d9b45a;
+    --brass-bright: #d9b45a;
+    --brass-soft: #2e2717;
+    --naam: #f5a524;
+    --naam-soft: #33240f;
+    --jama: #34c3b0;
+    --jama-soft: #0f2e2a;
+    --danger: #f0716a;
+    --field: #20242a;
+    --live: #22c55e;
+    --hero: #22262c;
+    --hero-ink: #eceef1;
+    --hero-soft: #9ba2ad;
+    color-scheme: dark;
   }
 }
 
@@ -37,6 +75,7 @@
 
 body {
   margin: 0;
+  background: var(--bg);
 }
 
 button {
@@ -45,9 +84,15 @@ button {
 }
 
 input,
-textarea {
+textarea,
+select {
   font: inherit;
   color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
 }
 
 #root {

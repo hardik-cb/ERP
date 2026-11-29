@@ -26,6 +26,8 @@ import SettlementSection from './components/SettlementSection'
 import { grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './calc'
 import { createId } from './id'
 import EditLog from './components/EditLog'
+import Shell from './components/Shell'
+import { IconPrint } from './components/Icons'
 import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyItemRates, saveBill, updateBill } from './api'
 import './App.css'
 
@@ -38,7 +40,7 @@ const todayStr = () => dateStr(new Date())
 const nowTimeStr = () => timeStr(new Date())
 
 // billNo given: opens that bill read-only, with an Edit button.
-function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint }) {
+function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint, onSavedPrint }) {
   const [mode, setMode] = useState(billNo ? (startEditing ? 'edit' : 'view') : 'new') // new | view | edit
   const [loading, setLoading] = useState(Boolean(billNo))
   const [partyId, setPartyId] = useState(null)
@@ -59,6 +61,21 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
   const [popup, setPopup] = useState(null)
 
   const totals = useMemo(() => grandTotals(items), [items])
+  // Gross / less (packing) / net weight of all items, for the totals row.
+  const weights = useMemo(
+    () =>
+      items.reduce(
+        (acc, it) => {
+          const t = itemTotals(it)
+          acc.gross += Number(it.qty) || 0
+          acc.less += Number(t.packWt) || 0
+          acc.net += Math.round(t.netWt)
+          return acc
+        },
+        { gross: 0, less: 0, net: 0 }
+      ),
+    [items]
+  )
 
   // Totals shown and saved always follow the current items, even if an item
   // was changed after the Pase/Metal popup was last saved.
@@ -131,7 +148,7 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
     setPartyRates({})
   }
 
-  const handleSave = async () => {
+  const handleSave = async (andPrint = false) => {
     if (!partyId) return window.alert('Pick a party from the list before saving.')
     if (items.length === 0) return window.alert('Add at least one item before saving.')
 
@@ -153,6 +170,7 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
         setMode('view')
       } else {
         const savedNo = await saveBill(payload)
+        if (andPrint && onSavedPrint) return onSavedPrint(savedNo)
         window.alert(`Bill #${savedNo} saved.`)
         onSaved()
       }
@@ -225,11 +243,24 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
   const showPase = popup?.kind === 'pase'
   const showMetal = popup?.kind === 'metal'
 
-  if (loading) return <div className="salelist-empty">Loading…</div>
+  if (loading) return <div className="empty">Loading…</div>
+
+  const wt = (n) => `${Math.round((Number(n) || 0) * 100) / 100} g`
+  const dueCls = previousDues.rs < 0 || previousDues.metal < 0 ? 'jama' : previousDues.rs > 0 || previousDues.metal > 0 ? 'naam' : ''
+  const title = mode === 'new' ? 'New sale' : mode === 'edit' ? 'Edit sale' : `Sale #${invoiceNo}`
 
   return (
-    <>
-      <TopBar readOnly={readOnly} onBack={onBack} onPrint={billNo && mode === 'view' ? onPrint : undefined} invoiceNo={invoiceNo} date={date} onDateChange={setDate} time={time} onTimeChange={setTime} />
+    <div className="page sale-page">
+      <TopBar
+        title={title}
+        readOnly={readOnly}
+        onBack={onBack}
+        invoiceNo={mode === 'view' ? '' : invoiceNo}
+        date={date}
+        onDateChange={setDate}
+        time={time}
+        onTimeChange={setTime}
+      />
       <div className="stage">
         <div className="side-col side-col-left">
           <div className="side-slot">
@@ -256,27 +287,25 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
           </div>
         </div>
 
-        <div className="main-card">
-          <PartySearch
-            readOnly={Boolean(billNo)}
-            value={partyName}
-            onSelect={handleSelectParty}
-            onEdit={handleEditParty}
-          />
+        <div className="main-col">
+          <section className="card sale-card-section" aria-label="Party">
+            <span className="card-label">Party</span>
+            <PartySearch readOnly={Boolean(billNo)} value={partyName} onSelect={handleSelectParty} onEdit={handleEditParty} />
+            {partyName && (
+              <div className="dues-row">
+                <span className="muted">Previous dues</span>
+                <span className={`pill pill-${dueCls === 'jama' ? 'paid' : dueCls === 'naam' ? 'unpaid' : 'plain'}`}>
+                  {dueCls === 'jama' ? 'You owe' : dueCls === 'naam' ? 'Owes' : 'Settled'} Rs {Math.round(Math.abs(previousDues.rs)).toLocaleString('en-IN')} · {wt(Math.abs(previousDues.metal))}
+                </span>
+              </div>
+            )}
+          </section>
 
-          <div className="dues-row">
-            <span className="dues-label">PREVIOUS DUES</span>
-            <div className="dues-values">
-              <span className="chip">Rs {previousDues.rs}</span>
-              <span className="chip">{previousDues.metal}gm</span>
-            </div>
-          </div>
-
-          <div className="items-box">
+          <section className="card items-box" aria-label="Items">
             <div className="items-head">
-              <span className="items-head-name" />
-              <span>Qnt</span>
-              <span>net wt</span>
+              <span className="items-head-name">Item</span>
+              <span>Gross g</span>
+              <span>Net g</span>
               <span className="items-head-narrow">%</span>
               <span />
             </div>
@@ -293,62 +322,64 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
                 readOnly={readOnly}
               />
             ))}
+            {items.length === 0 && <p className="muted items-empty">No items yet.</p>}
 
             {!readOnly && <AddItemSearch onAdd={addItem} />}
-          </div>
+          </section>
 
-          <div className="totals-row">
-            <span className="field-label">TOTAL</span>
-            <span className="chip">{fmtRs(totals.rs)}</span>
-            <span className="chip">{fmtWt(totals.wt)}</span>
-          </div>
+          <section className="card sale-card-section" aria-label="Totals and payment">
+            <div className="metal-totals" aria-label="Metal totals">
+              <div>
+                <span>Gross</span>
+                <b>{wt(weights.gross)}</b>
+              </div>
+              <div>
+                <span>Less</span>
+                <b>{wt(weights.less)}</b>
+              </div>
+              <div>
+                <span>Net</span>
+                <b>{wt(weights.net)}</b>
+              </div>
+              <div className="metal-totals-silver">
+                <span>Silver</span>
+                <b>{wt(totals.wt)}</b>
+              </div>
+            </div>
+            <div className="labour-total">
+              <span className="muted">Labour</span>
+              <b>{fmtRs(totals.rs)}</b>
+            </div>
 
-          <SettlementSection
-            readOnly={readOnly}
-            totalWeight={totals.wt}
-            settlement={liveSettlement}
-            received={received}
-            onReceivedChange={setReceived}
-            onOpenPase={() => openPopup('pase')}
-            onOpenMetal={() => openPopup('metal')}
-            onReopenSettlement={() => openPopup(settlement?.mode === 'pase' ? 'pase' : 'metal')}
-            onClearSettlement={() => setSettlement(null)}
-          />
-
-          <label className="sale-remark">
-            <span>Remark</span>
-            <input
-              autoComplete="off"
-              placeholder="Printed on the receipt"
-              value={remark}
+            <SettlementSection
               readOnly={readOnly}
-              onChange={(e) => setRemark(e.target.value)}
+              totalWeight={totals.wt}
+              settlement={liveSettlement}
+              received={received}
+              onReceivedChange={setReceived}
+              onOpenPase={() => openPopup('pase')}
+              onOpenMetal={() => openPopup('metal')}
+              onReopenSettlement={() => openPopup(settlement?.mode === 'pase' ? 'pase' : 'metal')}
+              onClearSettlement={() => setSettlement(null)}
             />
-          </label>
 
-          {mode === 'view' ? (
-            <div className="form-actions">
-              <button type="button" className="btn-primary btn-save" onClick={() => setMode('edit')}>
-                EDIT
-              </button>
-              <button type="button" className="btn-danger btn-save" onClick={handleDelete} disabled={saving}>
-                DELETE
-              </button>
-            </div>
-          ) : (
-            <div className="form-actions">
-              {mode === 'edit' && (
-                <button type="button" className="btn-ghost btn-save" onClick={cancelEdit} disabled={saving}>
-                  CANCEL
-                </button>
-              )}
-              <button type="button" className="btn-primary btn-save" onClick={handleSave} disabled={saving}>
-                {saving ? 'SAVING…' : mode === 'edit' ? 'SAVE CHANGES' : 'SAVE'}
-              </button>
-            </div>
+            <label className="form-field">
+              <span>Remark</span>
+              <input
+                autoComplete="off"
+                placeholder={readOnly ? '' : 'Printed on the receipt'}
+                value={remark}
+                readOnly={readOnly}
+                onChange={(e) => setRemark(e.target.value)}
+              />
+            </label>
+          </section>
+
+          {mode === 'view' && (
+            <section className="card sale-card-section">
+              <EditLog entries={editLog} />
+            </section>
           )}
-
-          {mode === 'view' && <EditLog entries={editLog} />}
         </div>
 
         <div className="side-col side-col-right">
@@ -375,9 +406,42 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
           </div>
         </div>
       </div>
-    </>
+
+      {mode === 'view' ? (
+        <div className="form-footer">
+          <button type="button" className="btn btn-ghost btn-lg" onClick={onPrint}>
+            <IconPrint size={18} /> Bill &amp; print
+          </button>
+          <button type="button" className="btn btn-dark btn-lg" onClick={() => setMode('edit')}>
+            Edit
+          </button>
+          <button type="button" className="btn btn-danger-soft btn-lg" onClick={handleDelete} disabled={saving}>
+            Delete
+          </button>
+        </div>
+      ) : (
+        <div className="form-footer">
+          {mode === 'edit' ? (
+            <button type="button" className="btn btn-ghost btn-lg" onClick={cancelEdit} disabled={saving}>
+              Cancel
+            </button>
+          ) : (
+            <button type="button" className="btn btn-ghost btn-lg" onClick={() => handleSave(true)} disabled={saving}>
+              <IconPrint size={18} /> Save &amp; print
+            </button>
+          )}
+          <button type="button" className="btn btn-dark btn-lg" onClick={() => handleSave(false)} disabled={saving}>
+            {saving ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Save sale'}
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
+
+// Screens with the tab bar, and which tab each belongs to.
+const TAB_OF = { list: 'sales', transactions: 'ledger', alterParty: 'parties', alterItem: 'parties', memory: 'more' }
+const TAB_SCREEN = { sales: 'list', ledger: 'transactions', parties: 'alterParty', more: 'memory' }
 
 function Screens() {
   // 'list' | 'new' | 'alterParty' | 'addParty' | 'alterItem' | 'addItem' | { billNo, edit? } to view (or edit) a bill
@@ -386,16 +450,33 @@ function Screens() {
   const [txnParty, setTxnParty] = useState(null)
   const [txnRange, setTxnRange] = useState({ from: '', to: '' })
 
-  // The list refetches every time it mounts, so changes show up on return.
+  const tab = typeof screen === 'string' ? TAB_OF[screen] : undefined
+  const inShell = (content) => (
+    <Shell
+      tab={tab}
+      onTab={(t) => setScreen(TAB_SCREEN[t])}
+      actions={{
+        newSale: () => setScreen('new'),
+        paymentIn: () => setScreen({ txn: 'in', party: null }),
+        paymentOut: () => setScreen({ txn: 'out', party: null }),
+        note: () => setScreen('memory'),
+        addParty: () => setScreen('addParty'),
+        addItem: () => setScreen('addItem'),
+      }}
+    >
+      {content}
+    </Shell>
+  )
+
+  // The lists refetch every time they mount, so changes show up on return.
   if (screen === 'transactions') {
-    return (
+    return inShell(
       <Transactions
         party={txnParty}
         onPartyChange={setTxnParty}
         range={txnRange}
         onRangeChange={setTxnRange}
         onPrint={() => setScreen({ statement: true, back: 'transactions' })}
-        onBack={() => setScreen('list')}
         onTxn={(direction, party) => setScreen({ txn: direction, party })}
         onAddSale={(party) => setScreen({ newFor: party })}
         onOpenBill={(billNo) => setScreen({ billNo, back: 'transactions' })}
@@ -404,28 +485,29 @@ function Screens() {
     )
   }
   if (screen.txn) {
+    const back = screen.back || (screen.party ? 'transactions' : 'list')
     return (
       <TransactionForm
         direction={screen.txn}
         party={screen.party}
         txnId={screen.txnId}
-        onBack={() => setScreen(screen.party ? 'transactions' : 'list')}
-        onDone={() => setScreen(screen.party ? 'transactions' : 'list')}
+        onBack={() => setScreen(back)}
+        onDone={() => setScreen(back)}
       />
     )
   }
   if (screen === 'memory') {
-    return <Memory onBack={() => setScreen('list')} />
+    return inShell(<Memory onItems={() => setScreen('alterItem')} onLiveBhav={() => setScreen('liveBhav')} />)
   }
   if (screen === 'liveBhav') {
     return <LiveBhav onBack={() => setScreen('list')} />
   }
   if (screen === 'alterParty') {
-    return (
+    return inShell(
       <AlterParty
-        onBack={() => setScreen('list')}
         onAdd={() => setScreen('addParty')}
         onOpen={(p) => setScreen({ partyDetail: p.id })}
+        onSwitch={(to) => setScreen(to === 'items' ? 'alterItem' : 'alterParty')}
       />
     )
   }
@@ -433,16 +515,27 @@ function Screens() {
     return <AddParty onBack={() => setScreen('alterParty')} onDone={() => setScreen('alterParty')} />
   }
   if (screen.partyDetail) {
+    const here = { partyDetail: screen.partyDetail }
     return (
-      <PartyDetail partyId={screen.partyDetail} onBack={() => setScreen('alterParty')} onDone={() => setScreen('alterParty')} />
+      <PartyDetail
+        partyId={screen.partyDetail}
+        onBack={() => setScreen('alterParty')}
+        onDone={() => setScreen('alterParty')}
+        onSale={(party) => setScreen({ newFor: party, back: here })}
+        onTxn={(direction, party) => setScreen({ txn: direction, party, back: here })}
+        onStatement={(party) => {
+          setTxnParty(party)
+          setScreen({ statement: true, back: here })
+        }}
+      />
     )
   }
   if (screen === 'alterItem') {
-    return (
+    return inShell(
       <AlterItems
-        onBack={() => setScreen('list')}
         onAdd={() => setScreen('addItem')}
         onOpen={(item) => setScreen({ itemDetail: item })}
+        onSwitch={(to) => setScreen(to === 'items' ? 'alterItem' : 'alterParty')}
       />
     )
   }
@@ -453,28 +546,22 @@ function Screens() {
     return <ItemDetail item={screen.itemDetail} onBack={() => setScreen('alterItem')} onDone={() => setScreen('alterItem')} />
   }
   if (screen === 'list') {
-    return (
+    return inShell(
       <SaleList
-        onPaymentIn={() => setScreen({ txn: 'in', party: null })}
-        onPaymentOut={() => setScreen({ txn: 'out', party: null })}
-        onAlterParty={() => setScreen('alterParty')}
         onLiveBhav={() => setScreen('liveBhav')}
-        onAlterItem={() => setScreen('alterItem')}
-        onMemory={() => setScreen('memory')}
-        onAdd={() => setScreen('new')}
         onOpen={(billNo) => setScreen({ billNo })}
         onEdit={(billNo) => setScreen({ billNo, edit: true })}
         onPrint={(billNo) => setScreen({ estimate: billNo })}
-        onTransactions={() => setScreen('transactions')}
       />
     )
   }
   if (screen.statement) {
-    return <Statement party={txnParty} range={txnRange} onBack={() => setScreen('transactions')} />
+    return <Statement party={txnParty} range={txnRange} onBack={() => setScreen(screen.back || 'transactions')} />
   }
   if (screen.estimate) {
     return <Estimate billNo={screen.estimate} onBack={() => setScreen(screen.back || 'list')} />
   }
+  const afterSale = screen.back || (screen.newFor ? 'transactions' : 'list')
   return (
     <SaleForm
       key={screen === 'new' ? 'new' : screen.newFor ? `new-${screen.newFor.id}` : screen.billNo}
@@ -482,8 +569,9 @@ function Screens() {
       startEditing={screen !== 'new' && !screen.newFor && screen.edit}
       initialParty={screen.newFor}
       onPrint={() => setScreen({ estimate: screen.billNo, back: screen })}
-      onBack={() => setScreen(screen.newFor ? 'transactions' : screen.back || 'list')}
-      onSaved={() => setScreen(screen.newFor ? 'transactions' : 'list')}
+      onBack={() => setScreen(afterSale)}
+      onSaved={() => setScreen(screen.newFor ? afterSale : 'list')}
+      onSavedPrint={(billNo) => setScreen({ estimate: billNo, back: screen.newFor ? afterSale : 'list' })}
     />
   )
 }

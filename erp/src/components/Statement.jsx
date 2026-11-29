@@ -6,14 +6,8 @@ import { fmtClock, fmtDMY, gramsText, money, sideText, statementInfo, txnLines }
 import EstimateSheet from './EstimateSheet'
 import PageHeader from './PageHeader'
 import { printStatement } from '../printer'
-
-const PrintIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M6 9V3h12v6" />
-    <rect x="3" y="9" width="18" height="9" rx="2" />
-    <path d="M7 14h10v7H7z" />
-  </svg>
-)
+import PrinterStatus from './PrinterStatus'
+import { IconDownload, IconPrint } from './Icons'
 
 const dayStart = (v) => (v ? new Date(`${v}T00:00:00`).getTime() : undefined)
 const dayEnd = (v) => (v ? new Date(`${v}T23:59:59.999`).getTime() : undefined)
@@ -127,25 +121,29 @@ export default function Statement({ party, range, onBack }) {
   const sales = data.items.filter((i) => i.kind === 'sale').length
   const txns = data.items.length - sales
 
+  const busy = printState === 'printing' || printState === 'finding'
+  const sideCls = (n) => (n < 0 ? 'jama' : n > 0 ? 'naam' : '')
+
   return (
-    <div className="est-page">
+    <div className="est-page page">
       <div className="est-toolbar">
-        <PageHeader title="Statement" onBack={onBack} />
-        <button type="button" className="btn-ghost est-btn" onClick={save} title="Download as PDF">
-          Download
-        </button>
-        <button
-          type="button"
-          className="btn-primary est-btn"
-          onClick={print}
-          disabled={printState === 'printing' || printState === 'finding'}
-          title="Print the whole range on the shop's receipt printer"
-        >
-          <PrintIcon />{' '}
-          {printState === 'finding' ? 'Finding printer…' : printState === 'printing' ? 'Printing…' : printState === 'done' ? 'Printed' : 'Print'}
-        </button>
+        <PageHeader title="Statement" subtitle={`${info.who} · ${info.period}`} onBack={onBack} />
       </div>
-      {printState && !['finding', 'printing', 'done'].includes(printState) && <div className="est-print-error">{printState}</div>}
+
+      <section className="hero-card stm-summary no-print" aria-label="Summary">
+        <div>
+          <span>Entries</span>
+          <b>
+            {sales} sale{sales === 1 ? '' : 's'} · {txns} payment{txns === 1 ? '' : 's'}
+          </b>
+        </div>
+        <div className="stm-summary-close">
+          <span>{party ? 'Current balance' : 'All parties now'}</span>
+          <b className={`hero-amount ${sideCls(data.balances.cash)}`}>
+            {cashText(data.balances.cash)} · {metalText(data.balances.metal)}
+          </b>
+        </div>
+      </section>
 
       <div className="est-sheet">
         <div className="est-title">
@@ -187,6 +185,19 @@ export default function Statement({ party, range, onBack }) {
               {cashText(data.balances.cash)} · {metalText(data.balances.metal)}
             </b>
           </div>
+        </div>
+      </div>
+
+      <div className="print-footer est-toolbar">
+        <PrinterStatus printState={printState} />
+        <div className="print-footer-buttons">
+          <button type="button" className="btn btn-ghost btn-lg btn-square" onClick={save} aria-label="Download as PDF" title="Download as PDF">
+            <IconDownload size={20} />
+          </button>
+          <button type="button" className="btn btn-dark btn-lg btn-grow" onClick={print} disabled={busy} title="Print the whole range on the shop's receipt printer">
+            <IconPrint size={18} />
+            {printState === 'finding' ? 'Finding printer…' : printState === 'printing' ? 'Printing…' : printState === 'done' ? 'Printed' : 'Print whole range'}
+          </button>
         </div>
       </div>
     </div>

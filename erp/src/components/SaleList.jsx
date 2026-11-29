@@ -1,50 +1,67 @@
 import { useEffect, useState } from 'react'
-import { deleteBill, getBills } from '../api'
+import { deleteBill, getBills, listParties } from '../api'
 import { askConfirm } from './ConfirmHost'
+import { SHOP_NAME } from '../data'
+import { watchLiveRates } from '../liveRates'
+import { IconClose, IconMore, IconPrint, IconSearch } from './Icons'
 
 // There is no due-date field on a bill yet, so it is shown as the sale date
 // plus a fixed credit period.
 const DUE_DAYS = 30
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
 const pad = (n) => String(n).padStart(2, '0')
-
-function fmtDate(ts) {
+const dayMonth = (ts) => {
   const d = new Date(ts)
-  return `${pad(d.getDate())} ${MONTHS[d.getMonth()]}, ${String(d.getFullYear()).slice(2)}`
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
+}
+const fmtTime = (ts) => {
+  const d = new Date(ts)
+  return `${d.getHours() % 12 || 12}:${pad(d.getMinutes())} ${d.getHours() >= 12 ? 'PM' : 'AM'}`
+}
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString()
+const dayLabel = (ts) => {
+  const now = Date.now()
+  if (sameDay(ts, now)) return `Today · ${dayMonth(ts)}`
+  if (sameDay(ts, now - 86400000)) return `Yesterday · ${dayMonth(ts)}`
+  const d = new Date(ts)
+  return `${dayMonth(ts)} ${d.getFullYear()}`
 }
 
-function fmtTime(ts) {
-  const d = new Date(ts)
-  const h = d.getHours() % 12 || 12
-  return `${pad(h)}:${pad(d.getMinutes())} ${d.getHours() >= 12 ? 'PM' : 'AM'}`
-}
+const money = (n) => Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-IN')
+const grams = (n) => `${Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-IN')} g`
 
 function statusOf(bill) {
-  if (bill.balance <= 0 && bill.metalDue <= 0) return { label: 'PAID', cls: 'paid' }
-  if (bill.received > 0) return { label: 'PARTIAL', cls: 'partial' }
-  return { label: 'UNPAID', cls: 'unpaid' }
+  if (bill.balance <= 0 && bill.metalDue <= 0) return { label: 'Paid', cls: 'paid' }
+  if (bill.received > 0) return { label: 'Partly paid', cls: 'partial' }
+  return { label: 'Unpaid', cls: 'unpaid' }
 }
 
-const rs = (n) => `₹ ${Math.round(n)}`
-const withMetal = (text, g) =>
-  g > 0 ? `${text} + ${Math.round(g)}g` : g < 0 ? `${text} − ${Math.round(-g)}g` : text
+// Live feed products by name (Silver 99.99 per kg, Gold 99.50 per 10 g).
+const num = (v) => {
+  const n = Number(String(v ?? '').replace(/,/g, ''))
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+const product = (state, name) => state?.rates?.products?.find((p) => String(p.name).trim().toLowerCase() === name)
 
-const Icon = ({ children }) => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    {children}
-  </svg>
-)
+function useLiveCard() {
+  const [state, setState] = useState(null)
+  useEffect(() => watchLiveRates(setState, { restUrl: '/api/live-latest' }), [])
+  return {
+    silver: num(product(state, 'silver 99.99')?.ask),
+    gold: num(product(state, 'gold 99.50')?.ask),
+    status: state?.status || 'connecting',
+  }
+}
 
-export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPaymentOut, onAlterParty, onAlterItem, onMemory, onLiveBhav, onPrint, onTransactions }) {
+export default function SaleList({ onOpen, onEdit, onPrint, onLiveBhav }) {
   const [bills, setBills] = useState([])
   const [loaded, setLoaded] = useState(false)
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
-
   const [menuFor, setMenuFor] = useState(null) // billNo whose ⋮ menu is open
-  const [plusOpen, setPlusOpen] = useState(false) // the + circle's pop-out menu
+  const [owed, setOwed] = useState(null) // { collect: {cash, metal}, pay: {cash, metal} }
+  const live = useLiveCard()
 
   const load = () =>
     getBills()
@@ -52,8 +69,23 @@ export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPayment
       .catch(() => {})
       .finally(() => setLoaded(true))
 
+  const loadTotals = () =>
+    listParties()
+      .then((ps) => {
+        const t = { collect: { cash: 0, metal: 0 }, pay: { cash: 0, metal: 0 } }
+        for (const p of ps) {
+          if (p.cash > 0) t.collect.cash += p.cash
+          if (p.cash < 0) t.pay.cash -= p.cash
+          if (p.metal > 0) t.collect.metal += p.metal
+          if (p.metal < 0) t.pay.metal -= p.metal
+        }
+        setOwed(t)
+      })
+      .catch(() => {})
+
   useEffect(() => {
     load()
+    loadTotals()
   }, [])
 
   const handleDelete = async (b) => {
@@ -66,6 +98,7 @@ export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPayment
     try {
       await deleteBill(b.billNo)
       await load()
+      await loadTotals()
     } catch (e) {
       window.alert(`Could not delete: ${e.message}`)
     }
@@ -76,153 +109,154 @@ export default function SaleList({ onAdd, onOpen, onEdit, onPaymentIn, onPayment
     ? bills.filter((b) => b.partyName.toLowerCase().includes(q) || String(b.billNo).includes(q.replace('#', '')))
     : bills
 
+  // Sales grouped by day, newest first (the server already sorts them).
+  const groups = []
+  for (const b of shown) {
+    const last = groups[groups.length - 1]
+    if (last && sameDay(last.ts, b.billTs)) last.bills.push(b)
+    else groups.push({ ts: b.billTs, bills: [b] })
+  }
+
+  const liveOn = live.status === 'live' || live.status === 'fallback'
+
   return (
-    <div className="salelist">
-      <div className="salelist-header">
-        <button type="button" className="topbar-icon-btn" title="Back">←</button>
+    <div className="page">
+      <header className="home-head">
+        <span className="brand-mark brand-mark-lg" aria-hidden="true">
+          DD
+        </span>
         {searching ? (
-          <input
-            className="salelist-search"
-            autoFocus
-            autoComplete="off"
-            placeholder="Search party or sale no."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <label className="search-field home-search">
+            <IconSearch size={18} />
+            <span className="sr-only">Search sales</span>
+            <input
+              autoFocus
+              autoComplete="off"
+              placeholder="Party or sale no."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
         ) : (
-          <span className="salelist-title">Sale list</span>
-        )}
-        {!searching && (
-          <button type="button" className="bhav-btn" title="Live bhav" onClick={onLiveBhav}>
-            Bhav
-          </button>
+          <div className="home-title">
+            <span className="home-om">{SHOP_NAME}</span>
+            <h1>DD Jewellers</h1>
+          </div>
         )}
         <button
           type="button"
-          className="topbar-icon-btn"
-          title="Search"
+          className="icon-btn"
+          aria-label={searching ? 'Close search' : 'Search sales'}
           onClick={() => {
             setSearching((s) => !s)
             setQuery('')
           }}
         >
-          <Icon>
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" />
-          </Icon>
+          {searching ? <IconClose size={18} /> : <IconSearch size={20} />}
         </button>
-      </div>
+      </header>
 
-      <div className="salelist-body">
+      <div className="page-body">
+        <button type="button" className="bhav-card" onClick={onLiveBhav}>
+          <span className="bhav-card-main">
+            <span className="bhav-card-label">
+              <span className={`live-pip ${liveOn ? 'on' : ''}`} aria-hidden="true" />
+              Silver 99.99 · live bhav
+            </span>
+            <span className="bhav-card-rate">
+              {live.silver ? `Rs ${money(live.silver)}` : 'Waiting for bhav…'}
+              {live.silver && <small> /kg</small>}
+            </span>
+          </span>
+          <span className="bhav-card-side">
+            {live.gold ? <span>Gold Rs {money(live.gold)}</span> : <span>Gold —</span>}
+            <span className="bhav-card-open">Open ›</span>
+          </span>
+        </button>
+
+        <section className="owed-grid" aria-label="Totals">
+          <div className="owed-tile">
+            <span>To collect · Naam</span>
+            <b className="naam">Rs {owed ? money(owed.collect.cash) : '…'}</b>
+            <small className="naam">{owed ? `${grams(owed.collect.metal)} silver` : ''}</small>
+          </div>
+          <div className="owed-tile">
+            <span>To pay · Jama</span>
+            <b className="jama">Rs {owed ? money(owed.pay.cash) : '…'}</b>
+            <small className="jama">{owed ? `${grams(owed.pay.metal)} silver` : ''}</small>
+          </div>
+        </section>
+
+        <div className="section-head">
+          <h2>Sales</h2>
+          {q && <span>{shown.length} found</span>}
+        </div>
+
         {loaded && shown.length === 0 && (
-          <div className="salelist-empty">{bills.length === 0 ? 'No sales yet. Tap “Add Sale” to create one.' : 'No matching sales.'}</div>
+          <div className="empty">{bills.length === 0 ? 'No sales yet. Tap + and choose New sale.' : 'No matching sales.'}</div>
         )}
 
-        {shown.map((b) => {
-          const st = statusOf(b)
-          return (
-            <div className="sale-card" key={b.billNo} onClick={() => onOpen(b.billNo)}>
-              <div className="sale-card-top">
-                <div className="sale-card-left">
-                  <div className="sale-card-name">
+        {groups.map((g) => (
+          <div className="day-group" key={g.ts}>
+            <div className="day-label">{dayLabel(g.ts)}</div>
+            {g.bills.map((b) => {
+              const st = statusOf(b)
+              return (
+                <div className="sale-card" key={b.billNo} onClick={() => onOpen(b.billNo)}>
+                  <div className="sale-card-top">
                     <span className="sale-card-party">{b.partyName}</span>
-                    <span className={`sale-badge sale-badge-${st.cls}`}>{st.label}</span>
+                    <span className={`pill pill-${st.cls}`}>{st.label}</span>
                   </div>
-                  <div className="sale-card-amount">{withMetal(rs(b.amount), b.metalDue)}</div>
-                </div>
-                <div className="sale-card-right">
-                  <div>Sale #{b.billNo}</div>
-                  <div>
-                    {fmtDate(b.billTs)} • {fmtTime(b.billTs)}
+                  <div className="sale-card-amount">
+                    <b>Rs {money(b.amount)}</b>
+                    {b.metalDue !== 0 && <span>· {grams(b.metalDue)} silver</span>}
                   </div>
-                </div>
-              </div>
-
-              <div className="sale-card-bottom">
-                <div className="sale-card-meta">
-                  <div>Balance: {withMetal(rs(b.balance), b.metalDue)}</div>
-                  <div>Due Date: {fmtDate(b.billTs + DUE_DAYS * 86400000)}</div>
-                </div>
-                <div className="sale-card-actions" onClick={(e) => e.stopPropagation()}>
-                  <button type="button" className="topbar-icon-btn" title="Print" onClick={() => onPrint(b.billNo)}>
-                    <Icon>
-                      <path d="M6 9V3h12v6" />
-                      <rect x="3" y="9" width="18" height="9" rx="2" />
-                      <path d="M7 14h10v7H7z" />
-                    </Icon>
-                  </button>
-                  <button type="button" className="topbar-icon-btn" title="Share">
-                    <Icon>
-                      <path d="M4 20v-3a8 8 0 0 1 8-8h8" />
-                      <path d="M16 4l4 5-4 5" />
-                    </Icon>
-                  </button>
-                  <div className="sale-menu-wrap">
-                    <button
-                      type="button"
-                      className="topbar-icon-btn"
-                      title="More"
-                      onClick={() => setMenuFor(menuFor === b.billNo ? null : b.billNo)}
-                    >
-                      ⋮
-                    </button>
-                    {menuFor === b.billNo && (
-                      <>
-                        <div className="sale-menu-backdrop" onClick={() => setMenuFor(null)} />
-                        <div className="sale-menu">
-                          <button type="button" onClick={() => onEdit(b.billNo)}>Edit</button>
-                          <button type="button" className="sale-menu-danger" onClick={() => handleDelete(b)}>
-                            Delete
-                          </button>
-                        </div>
-                      </>
-                    )}
+                  <div className="sale-card-bottom">
+                    <span className="sale-card-meta">
+                      Sale #{b.billNo} · {fmtTime(b.billTs)}
+                      {st.cls !== 'paid' && ` · Due ${dayMonth(b.billTs + DUE_DAYS * 86400000)}`}
+                    </span>
+                    <span className="sale-card-actions" onClick={(e) => e.stopPropagation()}>
+                      {st.cls !== 'paid' && (
+                        <span className={`sale-card-bal ${b.balance < 0 ? 'jama' : 'naam'}`}>
+                          Bal Rs {money(b.balance)} {b.balance < 0 ? 'Jama' : 'Naam'}
+                        </span>
+                      )}
+                      <button type="button" className="icon-btn icon-btn-sm" aria-label={`Print sale ${b.billNo}`} onClick={() => onPrint(b.billNo)}>
+                        <IconPrint size={18} />
+                      </button>
+                      <span className="sale-menu-wrap">
+                        <button
+                          type="button"
+                          className="icon-btn icon-btn-sm"
+                          aria-label={`More for sale ${b.billNo}`}
+                          onClick={() => setMenuFor(menuFor === b.billNo ? null : b.billNo)}
+                        >
+                          <IconMore size={18} />
+                        </button>
+                        {menuFor === b.billNo && (
+                          <>
+                            <span className="sale-menu-backdrop" onClick={() => setMenuFor(null)} />
+                            <span className="sale-menu">
+                              <button type="button" onClick={() => onEdit(b.billNo)}>
+                                Edit
+                              </button>
+                              <button type="button" className="sale-menu-danger" onClick={() => handleDelete(b)}>
+                                Delete
+                              </button>
+                            </span>
+                          </>
+                        )}
+                      </span>
+                    </span>
                   </div>
                 </div>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      {plusOpen && <div className="fab-backdrop" onClick={() => setPlusOpen(false)} />}
-      <div className="salelist-fabs">
-        <button type="button" className="salelist-fab" onClick={onAdd}>
-          <span className="salelist-fab-plus">+</span> Add Sale
-        </button>
-        <div className="fab-speed">
-          {plusOpen && (
-            <div className="fab-menu">
-              <button type="button" className="salelist-fab salelist-fab-secondary" onClick={onPaymentIn}>
-                Payment In
-              </button>
-              <button type="button" className="salelist-fab salelist-fab-secondary" onClick={onPaymentOut}>
-                Payment Out
-              </button>
-              <button type="button" className="salelist-fab salelist-fab-secondary" onClick={onAlterParty}>
-                Alter Party
-              </button>
-              <button type="button" className="salelist-fab salelist-fab-secondary" onClick={onAlterItem}>
-                Alter Items
-              </button>
-              <button type="button" className="salelist-fab salelist-fab-secondary" onClick={onMemory}>
-                Memory
-              </button>
-            </div>
-          )}
-          <button
-            type="button"
-            className={`fab-circle ${plusOpen ? 'fab-circle-open' : ''}`}
-            title="Alter party / items"
-            onClick={() => setPlusOpen((o) => !o)}
-          >
-            +
-          </button>
-        </div>
-        <button type="button" className="salelist-fab salelist-fab-secondary" onClick={onTransactions}>
-          Transaction
-        </button>
+              )
+            })}
+          </div>
+        ))}
       </div>
     </div>
   )
 }
+
