@@ -3400,3 +3400,15 @@ Updated the design (no stock line or warning on the sale form, grams only, no lo
 Removed the live bhav card from the Sales home in both apps (still reachable via Memory and the Pase/Metal popups). Made the To collect / To pay cards open a list of the parties behind each total (Naam or Jama cash and metal per party, largest first, total on top); tapping a party opens its page and back returns to the list. Tested on the web with `ZZ` parties (removed), mobile compile-checked, APK built.
 
 ---
+
+## 2026-11-30 — Request 187: Recent entries in detail
+
+**User:**
+
+> on a party, the recent entries must be detailed (metal and cash shown on each); clicking one opens the bill page
+
+**Agent:**
+
+Party detail's Recent list now shows each entry's cash and metal (with Naam/Jama), cash received/paid, remark and balance after; tapping a sale/purchase opens the bill, a Transaction In/Out opens the transaction, Back returns to the party. Both apps; tested on the web with `ZZ` data (removed); mobile compile-checked; APK built.
+
+---

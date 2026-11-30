@@ -591,6 +591,8 @@ function Screens() {
         onDone={() => setScreen(screen.back || 'alterParty')}
         onSale={(party) => setScreen({ newFor: party, back: here })}
         onPurchase={(party) => setScreen({ newFor: party, kind: 'purchase', back: here })}
+        onOpenBill={(billNo) => setScreen({ billNo, back: here })}
+        onOpenTxn={(t) => setScreen({ txn: t.kind === 'txn_in' ? 'in' : 'out', party: { id: t.partyId, name: t.partyName }, txnId: t.id, back: here })}
         onTxn={(direction, party) => setScreen({ txn: direction, party, back: here })}
         onStatement={(party) => {
           setTxnParty(party)

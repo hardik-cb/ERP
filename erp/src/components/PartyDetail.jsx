@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import PageHeader from './PageHeader'
 import { askConfirm } from './ConfirmHost'
 import { deleteParty, getItems, getParty, getPartyItemRates, getTransactions, updateParty } from '../api'
-import { gramsText, kindLabel, money } from '../txn'
-import { IconBag, IconDoc, IconIn, IconOut, IconReceipt } from './Icons'
+import { gramsText, kindLabel, money, sideText } from '../txn'
+import { IconBag, IconChevron, IconDoc, IconIn, IconOut, IconReceipt } from './Icons'
 import { initials } from './Transactions'
 
 const isNumber = (v) => v === '' || Number.isFinite(Number(v))
@@ -17,7 +17,8 @@ const dayMonth = (ts) => {
 
 // A party opened from the Parties tab: balance, quick actions, last rates and
 // recent entries; Edit changes the name, description and the opening cash and metal.
-export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchase, onTxn, onStatement }) {
+// onOpenBill(billNo) / onOpenTxn(entry): a Recent entry was clicked.
+export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchase, onTxn, onStatement, onOpenBill, onOpenTxn }) {
   const [mode, setMode] = useState('view') // view | edit
   const [loading, setLoading] = useState(true)
   const [info, setInfo] = useState(null)
@@ -220,18 +221,48 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchas
         <section className="card info-card">
           <span className="card-label">Recent</span>
           {recent.length === 0 && <span className="muted">No entries yet.</span>}
-          {recent.map((t) => (
-            <div className="info-row" key={`${t.id}-${t.kind}`}>
-              <span>
-                {kindLabel(t)} · {dayMonth(t.ts)}
-              </span>
-              <b className={(t.cash ?? t.metal ?? 0) > 0 ? 'naam' : 'jama'}>
-                {t.cash != null ? `Rs ${money(t.cash)}` : ''}
-                {t.cash != null && t.metal != null ? ' · ' : ''}
-                {t.metal != null ? gramsText(t.metal) : ''}
-              </b>
-            </div>
-          ))}
+          {recent.map((t) => {
+            // A sale / purchase opens its bill; a Transaction In / Out opens the transaction.
+            const open = t.billNo
+              ? () => onOpenBill?.(t.billNo)
+              : t.kind === 'txn_in' || t.kind === 'txn_out'
+                ? () => onOpenTxn?.(t)
+                : undefined
+            const purchase = t.billKind === 'purchase'
+            const Row = open ? 'button' : 'div'
+            return (
+              <Row type={open ? 'button' : undefined} className={`entry-row ${open ? 'entry-row-link' : ''}`} key={`${t.id}-${t.kind}`} onClick={open}>
+                <span className="entry-head">
+                  <b>{kindLabel(t)}</b>
+                  <span className="muted">{dayMonth(t.ts)}</span>
+                  {open && <IconChevron size={16} />}
+                </span>
+                {t.remark && <i className="entry-remark">{t.remark}</i>}
+                <span className="entry-grid">
+                  <span>
+                    <small>Cash</small>
+                    <b className={sideCls(t.cash || 0)}>{t.cash != null ? `Rs ${money(t.cash)} ${sideText(t.cash)}` : '—'}</b>
+                    {t.received != null && (
+                      <small className={purchase ? 'naam' : 'jama'}>
+                        {purchase ? 'Paid' : 'Received'} Rs {money(t.received)}
+                      </small>
+                    )}
+                  </span>
+                  <span>
+                    <small>Metal</small>
+                    <b className={sideCls(t.metal || 0)}>{t.metal != null ? `${gramsText(t.metal)} ${sideText(t.metal)}` : '—'}</b>
+                  </span>
+                </span>
+                {(t.cashAfter != null || t.metalAfter != null) && (
+                  <small className="muted">
+                    Balance after:{t.cashAfter != null ? ` Rs ${money(t.cashAfter)} ${sideText(t.cashAfter)}` : ''}
+                    {t.cashAfter != null && t.metalAfter != null ? ' ·' : ''}
+                    {t.metalAfter != null ? ` ${gramsText(t.metalAfter)} ${sideText(t.metalAfter)}` : ''}
+                  </small>
+                )}
+              </Row>
+            )
+          })}
           <p className="form-hint">
             Opening balance: Rs {money(info.openingCash || 0)} · {gramsText(info.openingMetal || 0)}
           </p>

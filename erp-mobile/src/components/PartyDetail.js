@@ -24,7 +24,8 @@ const isNumber = (v) => v === '' || Number.isFinite(Number(v))
 
 // A party opened from Alter Party: read-only with Edit and Delete; Edit changes
 // the name, description and the opening cash and metal.
-export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchase, onTxn, onStatement }) {
+// onOpenBill(billNo) / onOpenTxn(entry): a Recent entry was tapped.
+export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchase, onTxn, onStatement, onOpenBill, onOpenTxn }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [mode, setMode] = useState('view') // view | edit
@@ -195,18 +196,53 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchas
           <View style={styles.card}>
             <Text style={styles.label}>Recent</Text>
             {recent.length === 0 && <Text style={styles.hint}>Nothing yet.</Text>}
-            {recent.map((t) => (
-              <View key={`${t.id}-${t.kind}`} style={[styles.line, styles.lineBorder]}>
-                <Text style={styles.lineText} numberOfLines={1}>
-                  {kindLabel(t)} · {fmtDay(t.ts)}
-                </Text>
-                <Text style={[styles.lineValue, { color: sideColor(theme, t.cash ?? t.metal ?? 0) }]}>
-                  {t.cash != null ? `Rs ${money(t.cash)}` : ''}
-                  {t.cash != null && t.metal != null ? ' · ' : ''}
-                  {t.metal != null ? gramsText(t.metal) : ''}
-                </Text>
-              </View>
-            ))}
+            {recent.map((t) => {
+              // A sale / purchase opens its bill; a Transaction In / Out opens the transaction.
+              const open = t.billNo
+                ? () => onOpenBill?.(t.billNo)
+                : t.kind === 'txn_in' || t.kind === 'txn_out'
+                  ? () => onOpenTxn?.(t)
+                  : undefined
+              const purchase = t.billKind === 'purchase'
+              return (
+                <Pressable key={`${t.id}-${t.kind}`} style={styles.entry} onPress={open} disabled={!open}>
+                  <View style={styles.entryHead}>
+                    <Text style={styles.entryTitle} numberOfLines={1}>
+                      {kindLabel(t)}
+                    </Text>
+                    <Text style={styles.entryDate}>{fmtDay(t.ts)}</Text>
+                    {open && <Icon name="chevronRight" size={16} color={theme.inkSoft} strokeWidth={2} />}
+                  </View>
+                  {!!t.remark && <Text style={styles.entryRemark}>{t.remark}</Text>}
+                  <View style={styles.entryGrid}>
+                    <View style={styles.entryCell}>
+                      <Text style={styles.entryLabel}>Cash</Text>
+                      <Text style={[styles.entryValue, { color: sideColor(theme, t.cash || 0) }]}>
+                        {t.cash != null ? `Rs ${money(t.cash)} ${sideText(t.cash)}` : '—'}
+                      </Text>
+                      {t.received != null && (
+                        <Text style={[styles.entrySmall, { color: purchase ? theme.naam : theme.jama }]}>
+                          {purchase ? 'Paid' : 'Received'} Rs {money(t.received)}
+                        </Text>
+                      )}
+                    </View>
+                    <View style={styles.entryCell}>
+                      <Text style={styles.entryLabel}>Metal</Text>
+                      <Text style={[styles.entryValue, { color: sideColor(theme, t.metal || 0) }]}>
+                        {t.metal != null ? `${gramsText(t.metal)} ${sideText(t.metal)}` : '—'}
+                      </Text>
+                    </View>
+                  </View>
+                  {(t.cashAfter != null || t.metalAfter != null) && (
+                    <Text style={styles.entrySmall}>
+                      Balance after:{t.cashAfter != null ? ` Rs ${money(t.cashAfter)} ${sideText(t.cashAfter)}` : ''}
+                      {t.cashAfter != null && t.metalAfter != null ? ' ·' : ''}
+                      {t.metalAfter != null ? ` ${gramsText(t.metalAfter)} ${sideText(t.metalAfter)}` : ''}
+                    </Text>
+                  )}
+                </Pressable>
+              )
+            })}
             <Text style={styles.hint}>
               Opening balance: Rs {money(info.openingCash || 0)} · {gramsText(info.openingMetal || 0)}
             </Text>
@@ -332,6 +368,16 @@ function makeStyles(theme) {
     card: { backgroundColor: theme.cardBg, borderRadius: 16, padding: 14, gap: 8 },
     line: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 4 },
     lineBorder: { borderTopWidth: 1, borderColor: theme.bg, paddingTop: 8 },
+    entry: { borderTopWidth: 1, borderColor: theme.bg, paddingTop: 10, paddingBottom: 4, gap: 6 },
+    entryHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    entryTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: theme.ink },
+    entryDate: { fontSize: 12, color: theme.inkSoft },
+    entryRemark: { fontSize: 12, color: theme.inkSoft, fontStyle: 'italic' },
+    entryGrid: { flexDirection: 'row', gap: 8 },
+    entryCell: { flex: 1, backgroundColor: theme.chipBg, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, gap: 1 },
+    entryLabel: { fontSize: 11, fontWeight: '600', color: theme.inkSoft },
+    entryValue: { fontSize: 14, fontWeight: '700' },
+    entrySmall: { fontSize: 12, color: theme.inkSoft },
     lineText: { flex: 1, fontSize: 14, color: theme.ink },
     lineValue: { fontSize: 14, fontWeight: '700', color: theme.ink },
   })
