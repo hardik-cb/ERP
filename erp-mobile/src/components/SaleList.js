@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, FlatList, Modal, Platform, Pressable, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Alert, FlatList, Image, Modal, Platform, Pressable, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native'
 import Icon from './Icon'
 import { deleteBill, getBills, listParties } from '../db'
 import { shareEstimate } from '../estimate'
@@ -105,9 +105,8 @@ export default function SaleList({ onAdd, onOpen, onEdit, onPrint, onMemory, onO
           />
         ) : (
           <>
-            <View style={styles.logo}>
-              <Text style={styles.logoText}>DD</Text>
-            </View>
+            {/* The app icon (DD Jewellers logo), small copy in assets/logo-home.png. */}
+            <Image source={require('../../assets/logo-home.png')} style={styles.logo} accessibilityLabel="DD Jewellers" />
             <View style={styles.flex}>
               <Text style={styles.om}>ॐ भैरवाय नम</Text>
               <Text style={styles.shop}>DD Jewellers</Text>
@@ -266,8 +265,7 @@ function makeStyles(theme) {
     list: { paddingHorizontal: 16, paddingBottom: 24, gap: 10 },
     headWrap: { gap: 12, marginBottom: 2 },
     header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 14 },
-    logo: { width: 44, height: 44, borderRadius: 12, backgroundColor: theme.hero, alignItems: 'center', justifyContent: 'center' },
-    logoText: { fontFamily: fonts.display, fontSize: 17, color: theme.heroAccent },
+    logo: { width: 48, height: 48, borderRadius: 12 },
     om: { fontSize: 12, color: theme.inkSoft },
     shop: { fontFamily: fonts.display, fontSize: 21, color: theme.ink },
     roundBtn: {

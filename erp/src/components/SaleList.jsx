@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { deleteBill, getBills, listParties } from '../api'
 import { askConfirm } from './ConfirmHost'
+import homeLogo from '../assets/logo-home.png'
 import { SHOP_NAME } from '../data'
 import { IconClose, IconMore, IconNote, IconPrint, IconSearch } from './Icons'
 
@@ -103,9 +104,8 @@ export default function SaleList({ onOpen, onEdit, onPrint, onMemory, onOwed }) 
   return (
     <div className="page">
       <header className="home-head">
-        <span className="brand-mark brand-mark-lg" aria-hidden="true">
-          DD
-        </span>
+        {/* The app icon (DD Jewellers logo), same picture as the tablet's home. */}
+        <img className="brand-mark brand-mark-lg brand-logo" src={homeLogo} alt="" aria-hidden="true" />
         {searching ? (
           <label className="search-field home-search">
             <IconSearch size={18} />

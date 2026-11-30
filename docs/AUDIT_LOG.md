@@ -3460,3 +3460,15 @@ Removed the "Naam = you owe us, Jama = we owe you" line from the balance slip (r
 Switched the shared "hero" colour token (the black cards, tiles, + button, logo tile and header pills) to brass gold with dark text in both apps and both colour modes; icons/highlights that were gold-on-black now use a dark accent so they stay visible; web header pills made gold to match the tablet. Checked on the web at phone width; mobile compile-checked; APK built.
 
 ---
+
+## 2026-11-30 — Request 192: app-icon logo on the home page
+
+**User:**
+
+> use my logo on the home page, same as what we use for the icon
+
+**Agent:**
+
+Replaced the "DD" text tile on the Sales home with the app icon picture (192 px copy of the launcher icon) in both apps. Checked on the web at phone width; mobile compile-checked; APK built.
+
+---

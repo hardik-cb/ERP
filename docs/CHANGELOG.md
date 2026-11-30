@@ -258,5 +258,9 @@ Feature: a **Stock** module. Each item's stock is kept in **net grams** (packing
 - Tokens: M `src/theme.js` (`hero`, `heroInk`, `heroSoft`, new `heroAccent`, `heroTint`, `heroShort`); W `index.css` (`--hero*`, new `--hero-accent`, `--hero-tint`, `--hero-short`) and `App.css` (rules that used `--brass-bright` on the hero colour; web header pills `.btn-dark.btn-pill` now gold like the tablet's). Primary Save/Edit buttons are unchanged (ink in light mode, brass in dark).
 - Verified on the web at phone width in light mode (Sales home, (+) sheet, Stock); mobile compile-checked; APK rebuilt.
 
+## 2026-11-30 — Sales home shows the app-icon logo
+- The "DD" text tile at the top-left of the Sales home is replaced by the **app icon picture** (the DD Jewellers logo used for the launcher icon), 48 px with rounded corners. A 192 px copy of `erp-mobile/assets/icon.png` is used so the app stays small: M `assets/logo-home.png` (`Image` in `SaleList.js`), W `src/assets/logo-home.png` (imported in `SaleList.jsx`, CSS `.brand-logo`). On wide web screens the tile stays hidden as before (the left menu shows the brand).
+- Verified on the web at phone width; mobile compile-checked; APK rebuilt.
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).
