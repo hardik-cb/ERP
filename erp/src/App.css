@@ -704,3 +704,8 @@
 .entry-grid small.naam { color: var(--naam); }
 .entry-grid small.jama { color: var(--jama); }
 .entry-grid b { font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* Collapsible card header (Party detail: Last rates billed) */
+.collapse-head { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 32px; padding: 0; border: 0; background: none; color: var(--ink-soft); cursor: pointer; font: inherit; }
+.collapse-chev { display: flex; transition: transform 0.15s; }
+.collapse-head .chev-open { transform: rotate(90deg); }

@@ -39,6 +39,8 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchas
   const [saving, setSaving] = useState(false)
   const readOnly = mode === 'view'
   const [rates, setRates] = useState([]) // [[item name, %]]
+  // Last rates billed: always starts collapsed; tap the header to show them.
+  const [ratesOpen, setRatesOpen] = useState(false)
   const [recent, setRecent] = useState([])
 
   const load = async () => {
@@ -183,8 +185,11 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchas
 
           {rates.length > 0 && (
             <View style={styles.card}>
-              <Text style={styles.label}>Last rates billed</Text>
-              {rates.map(([item, pct]) => (
+              <Pressable style={styles.collapseHead} onPress={() => setRatesOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: ratesOpen }}>
+                <Text style={[styles.label, styles.flex1]}>Last rates billed · {rates.length}</Text>
+                <Icon name="chevronRight" size={18} color={theme.inkSoft} strokeWidth={2} style={{ transform: [{ rotate: ratesOpen ? '90deg' : '0deg' }] }} />
+              </Pressable>
+              {ratesOpen && rates.map(([item, pct]) => (
                 <View key={item} style={styles.line}>
                   <Text style={styles.lineText}>{item}</Text>
                   <Text style={styles.lineValue}>{pct}%</Text>
@@ -368,6 +373,8 @@ function makeStyles(theme) {
     card: { backgroundColor: theme.cardBg, borderRadius: 16, padding: 14, gap: 8 },
     line: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 4 },
     lineBorder: { borderTopWidth: 1, borderColor: theme.bg, paddingTop: 8 },
+    collapseHead: { flexDirection: 'row', alignItems: 'center', minHeight: 32 },
+    flex1: { flex: 1 },
     entry: { borderTopWidth: 1, borderColor: theme.bg, paddingTop: 10, paddingBottom: 4, gap: 6 },
     entryHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     entryTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: theme.ink },

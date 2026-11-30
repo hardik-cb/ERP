@@ -29,6 +29,8 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchas
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [rates, setRates] = useState({})
+  // Last rates billed: always starts collapsed; click the header to show them.
+  const [ratesOpen, setRatesOpen] = useState(false)
   const [recent, setRecent] = useState([])
   const [itemNames, setItemNames] = useState({}) // lower-case name -> name as typed in Items
   const readOnly = mode === 'view'
@@ -208,8 +210,13 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchas
 
         {rateList.length > 0 && (
           <section className="card info-card">
-            <span className="card-label">Last rates billed</span>
-            {rateList.map(([item, pct]) => (
+            <button type="button" className="collapse-head" aria-expanded={ratesOpen} onClick={() => setRatesOpen((o) => !o)}>
+              <span className="card-label">Last rates billed · {rateList.length}</span>
+              <span className={`collapse-chev ${ratesOpen ? 'chev-open' : ''}`}>
+                <IconChevron size={18} />
+              </span>
+            </button>
+            {ratesOpen && rateList.map(([item, pct]) => (
               <div className="info-row" key={item}>
                 <span>{itemNames[item] || item}</span>
                 <b>{pct}%</b>

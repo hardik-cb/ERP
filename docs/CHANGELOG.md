@@ -240,5 +240,9 @@ Feature: a **Stock** module. Each item's stock is kept in **net grams** (packing
 - Each entry in a party's **Recent** list now shows its **Cash** (Rs, Naam/Jama) and **Metal** (g, Naam/Jama) in two boxes, the cash **Received** (sale) or **Paid** (purchase) on it, the remark, and the party's **balance after** it (cash and metal). Tapping a sale or purchase opens its **bill**; tapping a Transaction In / Out opens that transaction; Back returns to the party. Opening-balance entries are not tappable. (W `PartyDetail.jsx` + `App.css` `.entry-*`, `App.jsx`; M `PartyDetail.js`, `App.js` — new props `onOpenBill`, `onOpenTxn`)
 - Verified: web in the browser with a `ZZ` party (sale with cash received, purchase, Transaction In): details shown, sale and transaction opened, Back returned to the party; test data removed. Mobile compile-checked; APK rebuilt.
 
+## 2026-11-30 — Party detail: Last rates billed collapsed
+- The **Last rates billed** card on a party's page always opens **collapsed**, showing only "Last rates billed · N" with a chevron; tapping the header shows the item / % list (and tapping again hides it). (W `PartyDetail.jsx`, `App.css` `.collapse-*`; M `PartyDetail.js`)
+- Verified on the web (collapsed on open, expands on click); mobile compile-checked; APK rebuilt.
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

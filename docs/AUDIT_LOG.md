@@ -3412,3 +3412,15 @@ Removed the live bhav card from the Sales home in both apps (still reachable via
 Party detail's Recent list now shows each entry's cash and metal (with Naam/Jama), cash received/paid, remark and balance after; tapping a sale/purchase opens the bill, a Transaction In/Out opens the transaction, Back returns to the party. Both apps; tested on the web with `ZZ` data (removed); mobile compile-checked; APK built.
 
 ---
+
+## 2026-11-30 — Request 188: Last rates billed collapsed
+
+**User:**
+
+> last rate billed must be collapsed, never expanded
+
+**Agent:**
+
+Made the Last rates billed card on Party detail always start collapsed (header with count and chevron; tap to show the list) in both apps. Tested on the web with `ZZ` data (removed), mobile compile-checked, APK built.
+
+---
