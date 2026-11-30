@@ -3,7 +3,7 @@ import PageHeader from './PageHeader'
 import { askConfirm } from './ConfirmHost'
 import { deleteParty, getItems, getParty, getPartyItemRates, getTransactions, updateParty } from '../api'
 import { gramsText, kindLabel, money, sideText } from '../txn'
-import { IconBag, IconChevron, IconDoc, IconIn, IconOut, IconReceipt } from './Icons'
+import { IconBag, IconChevron, IconDoc, IconIn, IconOut, IconPrint, IconReceipt } from './Icons'
 import { initials } from './Transactions'
 
 const isNumber = (v) => v === '' || Number.isFinite(Number(v))
@@ -18,7 +18,8 @@ const dayMonth = (ts) => {
 // A party opened from the Parties tab: balance, quick actions, last rates and
 // recent entries; Edit changes the name, description and the opening cash and metal.
 // onOpenBill(billNo) / onOpenTxn(entry): a Recent entry was clicked.
-export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchase, onTxn, onStatement, onOpenBill, onOpenTxn }) {
+// onPrintBalance(): the print button beside the name (balance slip preview).
+export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchase, onTxn, onStatement, onOpenBill, onOpenTxn, onPrintBalance }) {
   const [mode, setMode] = useState('view') // view | edit
   const [loading, setLoading] = useState(true)
   const [info, setInfo] = useState(null)
@@ -166,6 +167,11 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchas
             <h1>{info.name}</h1>
             {info.description && <span>{info.description}</span>}
           </div>
+          {onPrintBalance && (
+            <button type="button" className="btn btn-ghost btn-pill party-print" onClick={onPrintBalance} title="Print balance">
+              <IconPrint size={18} /> Balance
+            </button>
+          )}
         </section>
 
         <section className="owed-grid" aria-label="Balance">

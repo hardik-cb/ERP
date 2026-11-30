@@ -709,3 +709,8 @@
 .collapse-head { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 32px; padding: 0; border: 0; background: none; color: var(--ink-soft); cursor: pointer; font: inherit; }
 .collapse-chev { display: flex; transition: transform 0.15s; }
 .collapse-head .chev-open { transform: rotate(90deg); }
+
+/* Party detail: print-balance button beside the name */
+.party-hero > div { flex: 1; min-width: 0; }
+.party-print { flex: none; }
+.est-note { margin-top: 12px; font-size: 12px; }

@@ -6,6 +6,7 @@ import LiveBhav from './components/LiveBhav'
 import Memory from './components/Memory'
 import Stock from './components/Stock'
 import Owed from './components/Owed'
+import Balance from './components/Balance'
 import StockItem from './components/StockItem'
 import StockAdjust from './components/StockAdjust'
 import Transactions from './components/Transactions'
@@ -520,6 +521,7 @@ function Screens() {
         onTxn={(direction, party) => setScreen({ txn: direction, party })}
         onAddSale={(party) => setScreen({ newFor: party })}
         onAddPurchase={(party) => setScreen({ newFor: party, kind: 'purchase' })}
+        onPartyInfo={(party) => setScreen({ partyDetail: party.id, back: 'transactions' })}
         onOpenBill={(billNo) => setScreen({ billNo, back: 'transactions' })}
         onOpenTxn={(t) => setScreen({ txn: t.kind === 'txn_in' ? 'in' : 'out', party: { id: t.partyId, name: t.partyName }, txnId: t.id })}
       />
@@ -536,6 +538,9 @@ function Screens() {
         onDone={() => setScreen(back)}
       />
     )
+  }
+  if (screen.balance) {
+    return <Balance partyId={screen.balance} onBack={() => setScreen(screen.back || 'list')} />
   }
   if (screen.owed) {
     return <Owed side={screen.owed} onBack={() => setScreen('list')} onOpenParty={(p) => setScreen({ partyDetail: p.id, back: { owed: screen.owed } })} />
@@ -591,6 +596,7 @@ function Screens() {
         onDone={() => setScreen(screen.back || 'alterParty')}
         onSale={(party) => setScreen({ newFor: party, back: here })}
         onPurchase={(party) => setScreen({ newFor: party, kind: 'purchase', back: here })}
+        onPrintBalance={() => setScreen({ balance: screen.partyDetail, back: here })}
         onOpenBill={(billNo) => setScreen({ billNo, back: here })}
         onOpenTxn={(t) => setScreen({ txn: t.kind === 'txn_in' ? 'in' : 'out', party: { id: t.partyId, name: t.partyName }, txnId: t.id, back: here })}
         onTxn={(direction, party) => setScreen({ txn: direction, party, back: here })}

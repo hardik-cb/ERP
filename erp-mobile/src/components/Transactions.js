@@ -28,7 +28,8 @@ const signed = (n, text) => text
 const owed = (n, text) => `${text}${n < 0 ? ' (Jama)' : n > 0 ? ' (Naam)' : ''}`
 const grams = (n) => `${Math.round(Math.abs(n) * 1000) / 1000}g`
 
-export default function Transactions({ party, onPartyChange, onBack, onTxn, onAddSale, onAddPurchase, onOpenBill, onOpenTxn, range, onRangeChange, onPrint }) {
+// onPartyInfo(party): the Info button (opens the party's page, as from To collect / To pay).
+export default function Transactions({ party, onPartyChange, onBack, onTxn, onAddSale, onAddPurchase, onPartyInfo, onOpenBill, onOpenTxn, range, onRangeChange, onPrint }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [parties, setParties] = useState([])
@@ -172,6 +173,12 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
         </View>
         {party && (
           <View style={styles.partyActions}>
+            {onPartyInfo && (
+              <Pressable style={styles.actionBtn} onPress={() => onPartyInfo(party)} accessibilityLabel="Party info">
+                <Icon name="info" size={17} color={theme.ink} strokeWidth={2.2} />
+                <Text style={styles.actionText}>Info</Text>
+              </Pressable>
+            )}
             <Pressable style={styles.actionBtn} onPress={() => onTxn('in', party)}>
               <Icon name="arrowIn" size={17} color={theme.jama} strokeWidth={2.2} />
               <Text style={styles.actionText}>In</Text>
@@ -278,8 +285,8 @@ function makeStyles(theme) {
     total: { flex: 1, gap: 2, backgroundColor: theme.cardBg, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
     totalLabel: { fontSize: 12, fontWeight: '500', color: theme.inkSoft },
     totalValue: { fontFamily: fonts.displaySemi, fontSize: 16 },
-    partyActions: { flexDirection: 'row', gap: 8 },
-    actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: 12, backgroundColor: theme.cardBg, borderWidth: 1, borderColor: theme.border },
+    partyActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    actionBtn: { flexGrow: 1, flexBasis: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: 12, backgroundColor: theme.cardBg, borderWidth: 1, borderColor: theme.border },
     actionMain: { flex: 1.4, backgroundColor: theme.accent, borderColor: theme.accent },
     actionText: { fontSize: 14, fontWeight: '700', color: theme.ink },
     list: { padding: 16, paddingTop: 12, gap: 8, paddingBottom: 24 },

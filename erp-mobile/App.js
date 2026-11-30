@@ -22,6 +22,7 @@ import LiveBhav from './src/components/LiveBhav'
 import Memory from './src/components/Memory'
 import Stock from './src/components/Stock'
 import Owed from './src/components/Owed'
+import Balance from './src/components/Balance'
 import StockItem from './src/components/StockItem'
 import StockAdjust from './src/components/StockAdjust'
 import Transactions from './src/components/Transactions'
@@ -701,6 +702,7 @@ function Main() {
         onTxn={(direction, party) => setScreen({ txn: direction, party })}
         onAddSale={(party) => setScreen({ newFor: party })}
         onAddPurchase={(party) => setScreen({ newFor: party, kind: 'purchase' })}
+        onPartyInfo={(party) => setScreen({ partyDetail: party.id, back: 'transactions' })}
         onOpenBill={(billNo) => setScreen({ billNo, back: 'transactions' })}
         onOpenTxn={(t) => setScreen({ txn: t.kind === 'txn_in' ? 'in' : 'out', party: { id: t.partyId, name: t.partyName }, txnId: t.id })}
       />
@@ -722,6 +724,9 @@ function Main() {
   }
   if (screen.estimate) {
     return <Estimate billNo={screen.estimate} onBack={() => setScreen(screen.back || 'list')} />
+  }
+  if (screen.balance) {
+    return <Balance partyId={screen.balance} onBack={() => setScreen(screen.back || 'list')} />
   }
   if (screen.owed) {
     return <Owed side={screen.owed} onBack={() => setScreen('list')} onOpenParty={(p) => setScreen({ partyDetail: p.id, back: { owed: screen.owed } })} />
@@ -781,6 +786,7 @@ function Main() {
         onDone={() => setScreen(screen.back || 'alterParty')}
         onSale={(p) => setScreen({ newFor: p, back: here })}
         onPurchase={(p) => setScreen({ newFor: p, kind: 'purchase', back: here })}
+        onPrintBalance={() => setScreen({ balance: screen.partyDetail, back: here })}
         onOpenBill={(billNo) => setScreen({ billNo, back: here })}
         onOpenTxn={(t) => setScreen({ txn: t.kind === 'txn_in' ? 'in' : 'out', party: { id: t.partyId, name: t.partyName }, txnId: t.id, back: here })}
         onTxn={(direction, p) => setScreen({ txn: direction, party: p, back: here })}

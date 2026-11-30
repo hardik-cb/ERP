@@ -3424,3 +3424,15 @@ Party detail's Recent list now shows each entry's cash and metal (with Naam/Jama
 Made the Last rates billed card on Party detail always start collapsed (header with count and chevron; tap to show the list) in both apps. Tested on the web with `ZZ` data (removed), mobile compile-checked, APK built.
 
 ---
+
+## 2026-11-30 — Request 189: Ledger Info button; print party balance
+
+**User:**
+
+> when searching a party in the Ledger add an Info button that loads the same view we get from Sales → To collect → party name; also in that component, in front of the name, add a print button which prints the balance cash and silver — same flow: first show the preview to share or print
+
+**Agent:**
+
+Added an Info button to the Ledger's party actions (opens Party detail, Back returns to the Ledger) and a "Balance" print button beside the party name that opens a balance-slip preview (shop header, A/C, date/time, cash and silver with Naam/Jama) with Download / Share / Print receipt, like bills. Both apps; new shared `buildBalanceReceipt`. Tested on the web with a `ZZ` party (removed), receipt text checked in node, mobile compile-checked, APK built; no real printer test.
+
+---

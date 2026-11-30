@@ -25,7 +25,8 @@ const isNumber = (v) => v === '' || Number.isFinite(Number(v))
 // A party opened from Alter Party: read-only with Edit and Delete; Edit changes
 // the name, description and the opening cash and metal.
 // onOpenBill(billNo) / onOpenTxn(entry): a Recent entry was tapped.
-export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchase, onTxn, onStatement, onOpenBill, onOpenTxn }) {
+// onPrintBalance(): the print button beside the name (balance slip preview).
+export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchase, onTxn, onStatement, onOpenBill, onOpenTxn, onPrintBalance }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [mode, setMode] = useState('view') // view | edit
@@ -143,6 +144,12 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchas
               <Text style={styles.name}>{info.name}</Text>
               {!!info.description && <Text style={styles.desc}>{info.description}</Text>}
             </View>
+            {onPrintBalance && (
+              <Pressable style={styles.printBal} onPress={onPrintBalance} accessibilityLabel="Print balance">
+                <Icon name="print" size={18} color={theme.ink} />
+                <Text style={styles.printBalText}>Balance</Text>
+              </Pressable>
+            )}
           </View>
 
           <View style={styles.balances}>
@@ -373,6 +380,8 @@ function makeStyles(theme) {
     card: { backgroundColor: theme.cardBg, borderRadius: 16, padding: 14, gap: 8 },
     line: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 4 },
     lineBorder: { borderTopWidth: 1, borderColor: theme.bg, paddingTop: 8 },
+    printBal: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: theme.borderStrong, backgroundColor: theme.cardBg },
+    printBalText: { fontSize: 13, fontWeight: '700', color: theme.ink },
     collapseHead: { flexDirection: 'row', alignItems: 'center', minHeight: 32 },
     flex1: { flex: 1 },
     entry: { borderTopWidth: 1, borderColor: theme.bg, paddingTop: 10, paddingBottom: 4, gap: 6 },

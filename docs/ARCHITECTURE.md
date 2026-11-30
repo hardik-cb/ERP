@@ -47,13 +47,14 @@ The web app exists so features can be tested in a browser against a real SQLite 
 - Opening balance edits (Alter Party) shift the party balance and the running `balance_after` values; they are not logged.
 
 ## Screens and navigation
-Both apps use a single `screen` state in `App` (no router): `'list'`, `'new'`, `'newPurchase'`, `{ newFor: party, kind?: 'purchase' }`, `{ billNo, edit?, back? }`, `{ estimate: billNo, back? }`, `'transactions'`, `{ txn: 'in'|'out', party, txnId? }`, `{ newFor: party }`, `{ statement: true }`, `'stock'`, `{ stockItem: name }`, `{ owed: 'collect'|'pay' }`, `{ partyDetail: id, back? }`, `{ stockAdjust: true, name?, back }`, `'alterParty'`, `'addParty'`, `{ partyDetail: id }`, `'alterItem'`, `'addItem'`, `{ itemDetail: item }`. Mobile also maps Android back (`BackHandler`) up one level. `back` on a screen object says where ← returns.
+Both apps use a single `screen` state in `App` (no router): `'list'`, `'new'`, `'newPurchase'`, `{ newFor: party, kind?: 'purchase' }`, `{ billNo, edit?, back? }`, `{ estimate: billNo, back? }`, `'transactions'`, `{ txn: 'in'|'out', party, txnId? }`, `{ newFor: party }`, `{ statement: true }`, `'stock'`, `{ stockItem: name }`, `{ owed: 'collect'|'pay' }`, `{ balance: partyId, back }`, `{ partyDetail: id, back? }`, `{ stockAdjust: true, name?, back }`, `'alterParty'`, `'addParty'`, `{ partyDetail: id }`, `'alterItem'`, `'addItem'`, `{ itemDetail: item }`. Mobile also maps Android back (`BackHandler`) up one level. `back` on a screen object says where ← returns.
 
 Sale list → bottom pills: **Add Sale**, a round **+** (pop-out: Alter Party / Alter Items), **Transaction**. Transactions screen: totals, party search, from/to dates, print (statement), per-party pills (Transaction In / Out / Add Sale). Cards open the sale or the transaction (view → Edit / Delete).
 
 ## Printing
 - **Estimate** ("Rough Estimate", A4 portrait): per bill — numbered items with `Box :qnt x wt,` packing line, labour (`/kg` or `/pc`), katna row, Payment lines (metal given / Pase / cash received), Prev Bal and Final Balance (Naam/Jama). Shop name comes from `SHOP_NAME` in `src/data.js`.
 - **Statement**: for the Transactions filter (party + date range): every sale as its full estimate and every Transaction In/Out / opening balance as a voucher, oldest first. Voucher lines come from `txnLines` (`src/txn.js`): cash, **one line per metal row** (`Metal received 50g x 92% = 46g fine`), bhav katna. The statement page has Download, Share (mobile) and **Print** (receipt printer).
+- **Balance slip** (party's current cash + silver): W `Balance.jsx`, M `src/balance.js` + `components/Balance.js`, receipt `buildBalanceReceipt`. Duplicated like the estimate.
 - Web: React components (`EstimateSheet.jsx`, `Statement.jsx`) + browser print → "Save as PDF" (file name `<party>-<date>`). Mobile: HTML strings (`src/estimate.js`, `src/statement.js`) shown in a WebView with SAVE (system print dialog) and SHARE (`expo-print` → `expo-sharing`). **The two layouts are duplicated — change both.**
 
 ## Receipt printer

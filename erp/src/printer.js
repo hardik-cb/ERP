@@ -1,5 +1,5 @@
 import { findPrinter, printRaw } from './api'
-import { buildNotesReceipt, buildReceipt, buildStatementReceipt, buildTxnReceipt, toBase64 } from './receipt'
+import { buildBalanceReceipt, buildNotesReceipt, buildReceipt, buildStatementReceipt, buildTxnReceipt, toBase64 } from './receipt'
 
 // Web: the dev server finds the receipt printer (last address that worked, else a
 // network scan; server/printer.js) and prints. Keeps looking for up to a minute.
@@ -19,6 +19,9 @@ export const printStatement = (data, onStatus) => printBytes(buildStatementRecei
 
 // One Transaction In / Out (as returned by getTransaction).
 export const printTransaction = (t, onStatus) => printBytes(buildTxnReceipt(t), onStatus)
+
+// A party's cash and silver balance slip ({ partyName, cash, metal, ts }).
+export const printBalance = (data, onStatus) => printBytes(buildBalanceReceipt(data), onStatus)
 
 // Memory: all notes.
 export const printNotes = (notes, onStatus) => printBytes(buildNotesReceipt(notes), onStatus)

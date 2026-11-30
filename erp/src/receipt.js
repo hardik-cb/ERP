@@ -405,3 +405,24 @@ export function toBase64(bytes) {
   }
   return out
 }
+
+// Party balance slip: what the party owes the shop (Naam) or is owed (Jama),
+// cash and silver, as of now. data: { partyName, cash, metal, ts }.
+export function buildBalanceReceipt({ partyName, cash, metal, ts = Date.now() }, { banner } = {}) {
+  const b = new Bytes().raw(ESC, 0x40)
+  writeHeader(b, 'BALANCE', { banner })
+  b.rule('=')
+  b.bold(true).line(lr(`A/C: ${partyName}`, `Time: ${fmtTime(ts)}`)).bold(false)
+  b.line(lr('', `Date: ${fmtDate(ts)}`))
+  b.rule()
+  const row = (label, value) => b.line(left(label, 14) + right(value, RECEIPT_COLS - 14))
+  b.bold(true)
+  row('Cash', `Rs ${num(Math.abs(cash))} ${side(cash)}`)
+  row('Silver', `${wt(Math.abs(Math.round(metal * 100) / 100))} Gm ${side(metal)}`)
+  b.bold(false)
+  b.rule()
+  b.line('Naam = you owe us, Jama = we owe you')
+  b.rule('=')
+  b.feed(2).cut()
+  return b.bytes()
+}

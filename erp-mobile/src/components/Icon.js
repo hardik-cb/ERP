@@ -87,6 +87,13 @@ const SHAPES = {
       <Path d="M4 8v8l8 5 8-5V8" />
     </>
   ),
+  // Info (circle with an i): party info from the Ledger.
+  info: (
+    <>
+      <Circle cx="12" cy="12" r="8.5" />
+      <Path d="M12 11v5M12 7.6v.4" />
+    </>
+  ),
   // Shopping bag: New purchase.
   bag: (
     <>

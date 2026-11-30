@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import PageHeader from './PageHeader'
 import { getBalances, getParties, getTransactions } from '../api'
 import { kindLabel } from '../txn'
-import { IconBag, IconClose, IconIn, IconOut, IconPlus, IconPrint, IconReceipt, IconSearch } from './Icons'
+import { IconBag, IconClose, IconIn, IconInfo, IconOut, IconPlus, IconPrint, IconReceipt, IconSearch } from './Icons'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const pad = (n) => String(n).padStart(2, '0')
@@ -42,7 +42,8 @@ const kindIcon = (t) => {
   return { cls: 'kind-other', Icon: IconReceipt }
 }
 
-export default function Transactions({ party, onPartyChange, onBack, onTxn, onAddSale, onAddPurchase, onOpenBill, onOpenTxn, range, onRangeChange, onPrint }) {
+// onPartyInfo(party): the Info button (opens the party's page, as from To collect / To pay).
+export default function Transactions({ party, onPartyChange, onBack, onTxn, onAddSale, onAddPurchase, onPartyInfo, onOpenBill, onOpenTxn, range, onRangeChange, onPrint }) {
   const [parties, setParties] = useState([])
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
@@ -184,6 +185,11 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
 
           {party && (
             <div className="party-actions">
+              {onPartyInfo && (
+                <button type="button" className="btn btn-ghost" onClick={() => onPartyInfo(party)}>
+                  <IconInfo size={16} /> Info
+                </button>
+              )}
               <button type="button" className="btn btn-soft-jama" onClick={() => onTxn('in', party)}>
                 <IconIn size={16} /> Transaction In
               </button>

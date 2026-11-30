@@ -139,3 +139,11 @@ export const IconBag = (p) => (
     <path d="M9 10V7a3 3 0 0 1 6 0v3" />
   </Svg>
 )
+
+// Info (circle with an i): party info from the Ledger.
+export const IconInfo = (p) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 11v5M12 7.6v.4" />
+  </Svg>
+)
