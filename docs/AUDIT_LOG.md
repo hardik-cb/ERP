@@ -3344,3 +3344,17 @@ Added purchases to both apps as the mirror of a sale: new additive column `bill.
 Committed the purchase feature. `erp-mobile/android/` and the keystore were missing from this checkout, so it regenerated `android/` with `expo prebuild` (not `--clean`), confirmed it carries the standard React Native debug key and the same application id, and backed the keystore up outside git. Built the release APK (arm64) and copied it to `erp-mobile/erp-mobile.apk`. Walked the user through authorising USB debugging, pulled the installed app and confirmed it is signed with the same key, so `adb install -r` keeps the data. The user installed it successfully. Purchase not yet tried on the tablet.
 
 ---
+
+## 2026-11-30 — Requests 179–180: where is Purchase; split the top button
+
+**User:**
+
+> ok but where is the purchase button in ui
+>
+> i want to divide the top button new sale into 2 like one New sale New purchase
+
+**Agent:**
+
+Explained the three places (+ sheet list row, Party detail quick button, Ledger with a party picked). Then split the (+) sheet's top button into two side-by-side buttons, New sale and New purchase, in both apps, removed the old list row, checked the web sheet at phone width, rebuilt the APK.
+
+---

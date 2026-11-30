@@ -41,7 +41,7 @@ const ACTIONS = [
   { key: 'payOut', label: 'Payment Out', sub: 'Cash or metal given', icon: 'arrowOut', tone: 'naam' },
 ]
 
-// The (+) sheet: New sale (main), Payment In / Out, then New purchase, Note, Add party, Add item.
+// The (+) sheet: New sale | New purchase (main), Payment In / Out, then Note, Add party, Add item.
 export function NewSheet({ visible, onClose, onPick }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
@@ -62,16 +62,21 @@ export function NewSheet({ visible, onClose, onPick }) {
           </Pressable>
         </View>
 
-        <Pressable style={styles.primary} onPress={() => pick('sale')}>
-          <View style={styles.primaryIcon}>
-            <Icon name="receipt" size={22} color={theme.brassBright} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.primaryTitle}>New sale</Text>
-            <Text style={styles.primarySub}>Bill items, labour, pase or metal</Text>
-          </View>
-          <Icon name="chevronRight" size={18} color={theme.heroInk} strokeWidth={2} />
-        </Pressable>
+        {/* Top: New sale and New purchase side by side (same form; a purchase books the other way). */}
+        <View style={styles.pair}>
+          {[
+            ['sale', 'receipt', 'New sale', 'Party owes you'],
+            ['purchase', 'bag', 'New purchase', 'You owe the party'],
+          ].map(([key, icon, label, sub]) => (
+            <Pressable key={key} style={styles.primary} onPress={() => pick(key)}>
+              <View style={styles.primaryIcon}>
+                <Icon name={icon} size={22} color={theme.brassBright} />
+              </View>
+              <Text style={styles.primaryTitle}>{label}</Text>
+              <Text style={styles.primarySub}>{sub}</Text>
+            </Pressable>
+          ))}
+        </View>
 
         <View style={styles.pair}>
           {ACTIONS.map((a) => (
@@ -87,7 +92,6 @@ export function NewSheet({ visible, onClose, onPick }) {
 
         <View style={styles.list}>
           {[
-            ['purchase', 'bag', 'New purchase'],
             ['note', 'note', 'Note in Memory'],
             ['addParty', 'userPlus', 'Add party'],
             ['addItem', 'box', 'Add item'],
@@ -149,10 +153,10 @@ function makeStyles(theme) {
     sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     sheetTitle: { fontFamily: fonts.display, fontSize: 21, color: theme.ink },
     close: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' },
-    primary: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 16, backgroundColor: theme.hero },
+    primary: { flex: 1, padding: 14, borderRadius: 16, gap: 6, minHeight: 112, backgroundColor: theme.hero },
     primaryIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
     primaryTitle: { color: theme.heroInk, fontSize: 16, fontWeight: '700' },
-    primarySub: { color: theme.heroSoft, fontSize: 13, marginTop: 2 },
+    primarySub: { color: theme.heroSoft, fontSize: 12, marginTop: -2 },
     pair: { flexDirection: 'row', gap: 10 },
     tile: { flex: 1, padding: 14, borderRadius: 16, gap: 8, minHeight: 104 },
     tileIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: theme.cardBg, alignItems: 'center', justifyContent: 'center' },

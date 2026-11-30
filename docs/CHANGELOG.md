@@ -220,5 +220,9 @@ Feature: the shop can now record a **purchase** — buying items (silver by weig
 - Verified: DB logic with a node script on a throwaway DB (sale +, purchase −, purchase with metal rows, edit with cash paid, delete restores 0/0, statement and edit log); web in the browser — New purchase from the (+) sheet, saved and printed (Final Balance 900 g / Rs 300 **Jama**), list, ledger, view + edit log, then a sale for the same party netting to Rs 200 Naam / 0 g. Test data (`ZZ …`) removed. Mobile compile-checked with `npx expo export --platform android`; release APK built and installed on the tablet with `adb install -r` (same signing key as the installed app, data kept); purchase flow not yet tried on the tablet.
 - Build note: this checkout had no `erp-mobile/android/` (git-ignored); it was regenerated with `expo prebuild --platform android` (not `--clean`). Its `debug.keystore` is the standard React Native debug key (SHA-256 `fac61745…3b9c`), the same key as the installed app; backed up to `~/erp-keystore-backup/debug.keystore`.
 
+## 2026-11-30 — (+) sheet: New sale | New purchase side by side
+- The big **New sale** button at the top of the (+) sheet is split into two equal dark buttons, **New sale** ("Party owes you") and **New purchase** ("You owe the party"); the separate "New purchase" row in the list below is removed. (M `components/TabBar.js` `NewSheet`; W `components/Shell.jsx`, `App.css` `.new-sale-btn` now a column tile in `.new-pay-grid`)
+- Verified: web at 375 px (sheet layout, New purchase opens the purchase form); mobile compile-checked, APK rebuilt.
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).
