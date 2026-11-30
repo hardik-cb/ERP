@@ -27,7 +27,7 @@
 .tab-new {
   justify-self: center; width: 56px; height: 56px; margin-top: -26px; border: 0; border-radius: 28px; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
-  background: var(--hero); color: var(--brass-bright); box-shadow: 0 6px 16px rgba(22, 24, 29, 0.28);
+  background: var(--hero); color: var(--hero-accent); box-shadow: 0 6px 16px rgba(22, 24, 29, 0.28);
 }
 .tab-new-label { display: none; }
 
@@ -46,13 +46,13 @@
   .tab:hover { background: var(--field); }
   .tab-on { background: var(--field); }
   .tab-new { order: -1; width: auto; height: 48px; margin: 0 0 14px; border-radius: 14px; gap: 8px; justify-content: center; box-shadow: none; font-weight: 700; color: var(--hero-ink); }
-  .tab-new svg { color: var(--brass-bright); }
+  .tab-new svg { color: var(--hero-accent); }
   .tab-new-label { display: inline; font-size: 15px; }
 }
 
 .brand-mark {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: 36px; height: 36px; border-radius: 10px; background: var(--hero); color: var(--brass-bright);
+  width: 36px; height: 36px; border-radius: 10px; background: var(--hero); color: var(--hero-accent);
   font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: -0.3px;
 }
 .brand-mark-lg { width: 44px; height: 44px; border-radius: 12px; font-size: 17px; }
@@ -73,7 +73,7 @@
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; min-height: 112px; border: 0; border-radius: 16px; cursor: pointer; text-align: left;
   background: var(--hero); color: var(--hero-ink);
 }
-.new-sale-icon { width: 44px; height: 44px; border-radius: 12px; background: rgba(255, 255, 255, 0.08); color: var(--brass-bright); display: flex; align-items: center; justify-content: center; }
+.new-sale-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--hero-tint); color: var(--hero-accent); display: flex; align-items: center; justify-content: center; }
 .new-sale-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .new-sale-text b { font-size: 16px; }
 .new-sale-text small { font-size: 13px; color: var(--hero-soft); }
@@ -251,7 +251,7 @@
 .bhav-card-rate { font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
 .bhav-card-rate small { font-size: 14px; color: var(--hero-soft); font-weight: 500; }
 .bhav-card-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 12px; color: var(--hero-soft); font-variant-numeric: tabular-nums; }
-.bhav-card-open { color: var(--brass-bright); font-weight: 600; }
+.bhav-card-open { color: var(--hero-accent); font-weight: 600; }
 
 .owed-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .owed-tile { background: var(--card-bg); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -346,7 +346,7 @@
 /* ---------- Hero card (statement summary, live bhav) ---------- */
 .hero-card { background: var(--hero); color: var(--hero-ink); border-radius: 18px; padding: 16px; }
 .hero-card span { font-size: 12.5px; color: var(--hero-soft); }
-.hero-card .hero-amount { color: var(--brass-bright); }
+.hero-card .hero-amount { color: var(--hero-accent); }
 .stm-summary { width: calc(100% - 32px); max-width: 688px; margin: 4px auto 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .stm-summary > div { display: flex; flex-direction: column; gap: 2px; }
 .stm-summary b { font-size: 15px; }
@@ -544,8 +544,8 @@
 .live-hero { display: flex; flex-direction: column; gap: 6px; max-width: 688px; width: 100%; }
 .live-hero-top { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
 .hero-label { text-transform: uppercase; letter-spacing: 0.06em; font-size: 11.5px !important; }
-.live-hero-rate { font-family: var(--font-display); font-size: 40px; font-weight: 600; letter-spacing: -1px; color: var(--brass-bright); font-variant-numeric: tabular-nums; }
-.live-hero-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 10px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.live-hero-rate { font-family: var(--font-display); font-size: 40px; font-weight: 600; letter-spacing: -1px; color: var(--hero-accent); font-variant-numeric: tabular-nums; }
+.live-hero-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; border-top: 1px solid var(--hero-tint); padding-top: 10px; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .live-hero-grid > div { display: flex; flex-direction: column; gap: 2px; }
 .live-hero-grid b { font-size: 15px; white-space: nowrap; }
 .live-mini { max-width: 688px; width: 100%; font-variant-numeric: tabular-nums; }
@@ -654,15 +654,15 @@
 .stock-hero { background: var(--hero); color: var(--hero-ink); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .stock-hero-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--hero-soft); }
 .stock-hero-label { font-size: 13px; color: var(--hero-soft); }
-.stock-hero-count { font-size: 12px; font-weight: 600; color: var(--brass-bright); }
+.stock-hero-count { font-size: 12px; font-weight: 600; color: var(--hero-accent); }
 .stock-hero-value { font-family: var(--font-display); font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.stock-hero-neg { color: #F4B4AF; }
+.stock-hero-neg { color: var(--hero-short); }
 .stock-hero-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.stock-hero-grid > div { background: rgba(255, 255, 255, 0.07); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stock-hero-grid > div { background: var(--hero-tint); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .stock-hero-grid span { font-size: 11px; color: var(--hero-soft); }
 .stock-hero-grid b { font-size: 14px; font-variant-numeric: tabular-nums; }
-.stock-hero-grid .stock-hero-short { background: rgba(240, 113, 106, 0.16); }
-.stock-hero-grid .stock-hero-short span { color: #F4B4AF; }
+.stock-hero-grid .stock-hero-short { background: rgba(138, 28, 19, 0.14); }
+.stock-hero-grid .stock-hero-short span { color: var(--hero-short); }
 .stock-avatar { border-radius: 12px; }
 .stock-qty { font-family: var(--font-display); font-size: 16px; font-variant-numeric: tabular-nums; }
 .stock-short { color: var(--danger); }
@@ -713,3 +713,7 @@
 /* Party detail: print-balance button beside the name */
 .party-hero > div { flex: 1; min-width: 0; }
 .party-print { flex: none; }
+
+/* Header pill buttons (Add party, Adjust stock, Statement…) use the gold highlight, like the tablet. */
+.btn.btn-dark.btn-pill { background: var(--hero); color: var(--hero-ink); }
+.btn.btn-dark.btn-pill svg { color: var(--hero-accent); }

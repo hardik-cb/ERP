@@ -77,7 +77,7 @@ export default function Memory({ onItems, onLiveBhav }) {
       <View style={styles.bar}>
         <Text style={styles.bigTitle}>Memory</Text>
         <Pressable style={[styles.printBtn, noPrint && styles.disabled]} disabled={noPrint} onPress={print} accessibilityLabel="Print all notes">
-          <Icon name="print" size={17} color={theme.brassBright} strokeWidth={2} />
+          <Icon name="print" size={17} color={theme.heroAccent} strokeWidth={2} />
           <Text style={styles.printBtnText}>{printing ? '…' : printStep === 'done' ? 'Printed' : 'Print all'}</Text>
         </Pressable>
       </View>

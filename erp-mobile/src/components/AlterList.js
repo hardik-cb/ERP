@@ -30,7 +30,7 @@ export default function AlterList({ segment, onSwitch, title, searchPlaceholder,
       <View style={styles.header}>
         <Text style={styles.title}>{title}</Text>
         <Pressable style={styles.addBtn} onPress={onAdd}>
-          <Icon name="plus" size={16} color={theme.brassBright} strokeWidth={2.4} />
+          <Icon name="plus" size={16} color={theme.heroAccent} strokeWidth={2.4} />
           <Text style={styles.addText}>{addLabel}</Text>
         </Pressable>
       </View>

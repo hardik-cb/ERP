@@ -3448,3 +3448,15 @@ Added an Info button to the Ledger's party actions (opens Party detail, Back ret
 Removed the "Naam = you owe us, Jama = we owe you" line from the balance slip (receipt and both A4 layouts); the (Naam)/(Jama) next to each amount is kept. Compile-checked both apps, APK built.
 
 ---
+
+## 2026-11-30 — Request 191: black cards to gold
+
+**User:**
+
+> the black card wherever used, replace it with gold
+
+**Agent:**
+
+Switched the shared "hero" colour token (the black cards, tiles, + button, logo tile and header pills) to brass gold with dark text in both apps and both colour modes; icons/highlights that were gold-on-black now use a dark accent so they stay visible; web header pills made gold to match the tablet. Checked on the web at phone width; mobile compile-checked; APK built.
+
+---

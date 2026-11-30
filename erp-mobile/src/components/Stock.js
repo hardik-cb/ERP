@@ -54,7 +54,7 @@ export default function Stock({ onOpen, onAdjust }) {
       <View style={styles.header}>
         <Text style={styles.title}>Stock</Text>
         <Pressable style={styles.addBtn} onPress={() => onAdjust()}>
-          <Icon name="plus" size={16} color={theme.brassBright} strokeWidth={2.4} />
+          <Icon name="plus" size={16} color={theme.heroAccent} strokeWidth={2.4} />
           <Text style={styles.addText}>Adjust stock</Text>
         </Pressable>
       </View>
@@ -75,7 +75,7 @@ export default function Stock({ onOpen, onAdjust }) {
             <Text style={styles.heroCellValue}>{data ? grams(data.monthOut) : '…'}</Text>
           </View>
           <View style={[styles.heroCell, styles.heroCellShort]}>
-            <Text style={[styles.heroCellLabel, { color: '#F4B4AF' }]}>Short</Text>
+            <Text style={[styles.heroCellLabel, { color: theme.heroShort }]}>Short</Text>
             <Text style={styles.heroCellValue}>{data ? `${data.short} item${data.short === 1 ? '' : 's'}` : '…'}</Text>
           </View>
         </View>
@@ -153,11 +153,11 @@ function makeStyles(theme) {
     hero: { backgroundColor: theme.hero, borderRadius: 18, padding: 16, gap: 10 },
     heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
     heroLabel: { color: theme.heroSoft, fontSize: 13 },
-    heroCount: { color: theme.brassBright, fontSize: 12, fontWeight: '600' },
+    heroCount: { color: theme.heroAccent, fontSize: 12, fontWeight: '600' },
     heroValue: { fontFamily: fonts.display, fontSize: 32, color: theme.heroInk },
     heroGrid: { flexDirection: 'row', gap: 8 },
-    heroCell: { flex: 1, backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 12, padding: 10, gap: 2 },
-    heroCellShort: { backgroundColor: 'rgba(240,113,106,0.16)' },
+    heroCell: { flex: 1, backgroundColor: theme.heroTint, borderRadius: 12, padding: 10, gap: 2 },
+    heroCellShort: { backgroundColor: 'rgba(138,28,19,0.14)' },
     heroCellLabel: { color: theme.heroSoft, fontSize: 11 },
     heroCellValue: { color: theme.heroInk, fontSize: 14, fontWeight: '700' },
     searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: theme.cardBg, borderWidth: 1, borderColor: theme.border, borderRadius: 14, paddingHorizontal: 14, minHeight: 46 },

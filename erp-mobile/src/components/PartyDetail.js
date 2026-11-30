@@ -169,7 +169,7 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchas
 
           <View style={styles.quick}>
             <Pressable style={[styles.quickBtn, styles.quickMain]} onPress={() => onSale?.(party)}>
-              <Icon name="receipt" size={20} color={theme.brassBright} />
+              <Icon name="receipt" size={20} color={theme.heroAccent} />
               <Text style={[styles.quickText, { color: theme.heroInk }]}>Sale</Text>
             </Pressable>
             <Pressable style={styles.quickBtn} onPress={() => onPurchase?.(party)}>

@@ -115,7 +115,7 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
       <View style={styles.header}>
         <Text style={styles.title}>Ledger</Text>
         <Pressable style={[styles.statementBtn, rows.length === 0 && styles.off]} disabled={rows.length === 0} onPress={onPrint}>
-          <Icon name="print" size={16} color={theme.brassBright} strokeWidth={2} />
+          <Icon name="print" size={16} color={theme.heroAccent} strokeWidth={2} />
           <Text style={styles.statementText}>Statement</Text>
         </Pressable>
       </View>

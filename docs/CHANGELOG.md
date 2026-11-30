@@ -253,5 +253,10 @@ Feature: a **Stock** module. Each item's stock is kept in **net grams** (packing
 ## 2026-11-30 — Balance slip: Naam/Jama note removed
 - The line "Naam = you owe us, Jama = we owe you" is removed from the balance slip — receipt (`buildBalanceReceipt`, shared `receipt.js`), A4 (W `Balance.jsx`, M `src/balance.js`); unused CSS `.est-note` removed. The (Naam)/(Jama) beside each amount stays. Web build and mobile compile-checked; APK rebuilt.
 
+## 2026-11-30 — Black highlight cards are now gold
+- Everything drawn in the dark "hero" colour is now **brass gold** (`#D9B45A`) with **dark ink text** (`#16181D`, soft text `#4A3A12`), in light and dark mode: the New sale / New purchase tiles of the (+) sheet, the round (+) button, the DD logo tile, the Stock and item-stock total cards, the Live bhav card, the party page's Sale quick button, and the header pill buttons (Add party / Add item, Adjust stock, Statement, Print, Memory chips). Icons and highlights that were gold on black now use the new `heroAccent` (dark ink); the translucent inner boxes use `heroTint` and "Short" uses `heroShort` (dark red) so they stay readable on gold.
+- Tokens: M `src/theme.js` (`hero`, `heroInk`, `heroSoft`, new `heroAccent`, `heroTint`, `heroShort`); W `index.css` (`--hero*`, new `--hero-accent`, `--hero-tint`, `--hero-short`) and `App.css` (rules that used `--brass-bright` on the hero colour; web header pills `.btn-dark.btn-pill` now gold like the tablet's). Primary Save/Edit buttons are unchanged (ink in light mode, brass in dark).
+- Verified on the web at phone width in light mode (Sales home, (+) sheet, Stock); mobile compile-checked; APK rebuilt.
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

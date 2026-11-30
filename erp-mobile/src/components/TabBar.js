@@ -23,7 +23,7 @@ export default function TabBar({ active, onTab, onNew }) {
         t.key === 'new' ? (
           <View key="new" style={styles.cell}>
             <Pressable style={styles.plus} onPress={onNew} accessibilityRole="button" accessibilityLabel="New">
-              <Icon name="plus" size={26} color={theme.brassBright} strokeWidth={2.3} />
+              <Icon name="plus" size={26} color={theme.heroAccent} strokeWidth={2.3} />
             </Pressable>
           </View>
         ) : (
@@ -71,7 +71,7 @@ export function NewSheet({ visible, onClose, onPick }) {
           ].map(([key, icon, label, sub]) => (
             <Pressable key={key} style={styles.primary} onPress={() => pick(key)}>
               <View style={styles.primaryIcon}>
-                <Icon name={icon} size={22} color={theme.brassBright} />
+                <Icon name={icon} size={22} color={theme.heroAccent} />
               </View>
               <Text style={styles.primaryTitle}>{label}</Text>
               <Text style={styles.primarySub}>{sub}</Text>
@@ -155,7 +155,7 @@ function makeStyles(theme) {
     sheetTitle: { fontFamily: fonts.display, fontSize: 21, color: theme.ink },
     close: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' },
     primary: { flex: 1, padding: 14, borderRadius: 16, gap: 6, minHeight: 112, backgroundColor: theme.hero },
-    primaryIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
+    primaryIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: theme.heroTint, alignItems: 'center', justifyContent: 'center' },
     primaryTitle: { color: theme.heroInk, fontSize: 16, fontWeight: '700' },
     primarySub: { color: theme.heroSoft, fontSize: 12, marginTop: -2 },
     pair: { flexDirection: 'row', gap: 10 },

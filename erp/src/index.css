@@ -21,9 +21,13 @@
   --danger: #b42318;
   --field: #f7f8f9;
   --live: #16a34a;
-  --hero: #16181d;
-  --hero-ink: #ffffff;
-  --hero-soft: #c9cdd4;
+  /* Highlight cards / tiles / pill buttons: brass gold (was ink-black until 2026-11-30). */
+  --hero: #d9b45a;
+  --hero-ink: #16181d;
+  --hero-soft: #4a3a12;
+  --hero-accent: #16181d;
+  --hero-tint: rgba(0, 0, 0, 0.08);
+  --hero-short: #8a1c13;
 
   /* older names used across the components */
   --accent: var(--primary);
@@ -62,9 +66,9 @@
     --danger: #f0716a;
     --field: #20242a;
     --live: #22c55e;
-    --hero: #22262c;
-    --hero-ink: #eceef1;
-    --hero-soft: #9ba2ad;
+    --hero: #d9b45a;
+    --hero-ink: #16181d;
+    --hero-soft: #4a3a12;
     color-scheme: dark;
   }
 }

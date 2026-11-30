@@ -267,7 +267,7 @@ function makeStyles(theme) {
     headWrap: { gap: 12, marginBottom: 2 },
     header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 14 },
     logo: { width: 44, height: 44, borderRadius: 12, backgroundColor: theme.hero, alignItems: 'center', justifyContent: 'center' },
-    logoText: { fontFamily: fonts.display, fontSize: 17, color: theme.brassBright },
+    logoText: { fontFamily: fonts.display, fontSize: 17, color: theme.heroAccent },
     om: { fontSize: 12, color: theme.inkSoft },
     shop: { fontFamily: fonts.display, fontSize: 21, color: theme.ink },
     roundBtn: {

@@ -38,7 +38,7 @@ export default function TopBar({ title = 'Sale', readOnly, onBack, onPrint, invo
         <View style={styles.headerActions}>
           {onPrint && (
             <Pressable style={styles.printBtn} hitSlop={8} onPress={onPrint} accessibilityLabel="Bill preview and print">
-              <Icon name="print" size={18} color={theme.brassBright} strokeWidth={2} />
+              <Icon name="print" size={18} color={theme.heroAccent} strokeWidth={2} />
               <Text style={styles.printText}>Bill</Text>
             </Pressable>
           )}

@@ -53,7 +53,7 @@ export default function StockItem({ name, onBack, onAdjust, onOpenBill }) {
     <View style={styles.headWrap}>
       <View style={styles.hero}>
         <Text style={styles.heroLabel}>In stock now (net)</Text>
-        <Text style={[styles.heroValue, data.stock < 0 && { color: '#F4B4AF' }]}>{signedGrams(data.stock)}</Text>
+        <Text style={[styles.heroValue, data.stock < 0 && { color: theme.heroShort }]}>{signedGrams(data.stock)}</Text>
         <View style={styles.heroGrid}>
           {[
             ['Purchased', grams(data.inG)],
@@ -130,7 +130,7 @@ function makeStyles(theme) {
     heroLabel: { color: theme.heroSoft, fontSize: 13 },
     heroValue: { fontFamily: fonts.display, fontSize: 34, color: theme.heroInk },
     heroGrid: { flexDirection: 'row', gap: 8 },
-    heroCell: { flex: 1, backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 12, padding: 10, gap: 2 },
+    heroCell: { flex: 1, backgroundColor: theme.heroTint, borderRadius: 12, padding: 10, gap: 2 },
     heroCellLabel: { color: theme.heroSoft, fontSize: 11 },
     heroCellValue: { color: theme.heroInk, fontSize: 14, fontWeight: '700' },
     adjustBtn: { minHeight: 48, borderRadius: 14, backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center' },

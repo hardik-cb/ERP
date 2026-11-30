@@ -23,9 +23,14 @@ const light = {
   jama: '#0F766E',
   jamaSoft: '#E3F3F1',
   live: '#16A34A',
-  hero: '#16181D', // the dark bhav / summary cards
-  heroInk: '#FFFFFF',
-  heroSoft: '#C9CDD4',
+  // Highlight cards / tiles / pill buttons: brass gold (was ink-black until 2026-11-30)
+  // with dark text; heroAccent = icons and highlights drawn on it.
+  hero: '#D9B45A',
+  heroInk: '#16181D',
+  heroSoft: '#4A3A12',
+  heroAccent: '#16181D',
+  heroTint: 'rgba(0,0,0,0.08)',
+  heroShort: '#8A1C13',
   scrim: 'rgba(22,24,29,0.48)',
 }
 
@@ -48,9 +53,12 @@ const dark = {
   jama: '#34C3B0',
   jamaSoft: '#0F2E2A',
   live: '#22C55E',
-  hero: '#22262C',
-  heroInk: '#FFFFFF',
-  heroSoft: '#B5BBC4',
+  hero: '#D9B45A',
+  heroInk: '#16181D',
+  heroSoft: '#4A3A12',
+  heroAccent: '#16181D',
+  heroTint: 'rgba(0,0,0,0.08)',
+  heroShort: '#8A1C13',
   scrim: 'rgba(0,0,0,0.6)',
 }
 
