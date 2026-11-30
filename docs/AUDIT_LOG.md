@@ -3332,3 +3332,15 @@ Added a Gross / Less / Net / Silver totals row to the mockup, then built the who
 Added purchases to both apps as the mirror of a sale: new additive column `bill.kind` (`sale`/`purchase`, old bills = sale); the purchase uses the same form and maths, but its ledger rows carry the opposite sign, so cash and metal end up owed **to** the party (Jama) instead of by them; cash on a purchase is "Paid". Entry points: (+) sheet → New purchase, Party detail → Purchase, Ledger (party picked) → Purchase. Lists, ledger, edit log, A4 estimate, receipt and statements label it Purchase (heading PURCHASE, voucher P…, no payment-reminder footer). Separate last-% per party for purchases. Also fixed the settlement summary showing Total 0 when no Pase/Metal was applied (now the labour total). Verified DB logic with a script and the web UI in the browser with throwaway `ZZ` data (removed afterwards); mobile compile-checked only, no tablet test, APK not rebuilt. Not committed.
 
 ---
+
+## 2026-11-30 — Request 178: commit and build APK
+
+**User:**
+
+> Commit + build APK (then ran `adb install -r …` themselves; the tablet was first "unauthorized", then reconnected)
+
+**Agent:**
+
+Committed the purchase feature. `erp-mobile/android/` and the keystore were missing from this checkout, so it regenerated `android/` with `expo prebuild` (not `--clean`), confirmed it carries the standard React Native debug key and the same application id, and backed the keystore up outside git. Built the release APK (arm64) and copied it to `erp-mobile/erp-mobile.apk`. Walked the user through authorising USB debugging, pulled the installed app and confirmed it is signed with the same key, so `adb install -r` keeps the data. The user installed it successfully. Purchase not yet tried on the tablet.
+
+---
