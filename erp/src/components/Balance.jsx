@@ -57,7 +57,6 @@ function BalanceSheet({ d }) {
           </span>
         </div>
       </div>
-      <div className="est-note">Naam = you owe us, Jama = we owe you</div>
     </>
   )
 }

@@ -3436,3 +3436,15 @@ Made the Last rates billed card on Party detail always start collapsed (header w
 Added an Info button to the Ledger's party actions (opens Party detail, Back returns to the Ledger) and a "Balance" print button beside the party name that opens a balance-slip preview (shop header, A/C, date/time, cash and silver with Naam/Jama) with Download / Share / Print receipt, like bills. Both apps; new shared `buildBalanceReceipt`. Tested on the web with a `ZZ` party (removed), receipt text checked in node, mobile compile-checked, APK built; no real printer test.
 
 ---
+
+## 2026-11-30 — Request 190: remove the Naam/Jama note
+
+**User:**
+
+> Naam and Jama "we owe you" etc. — remove it from the code you added, don't want this info
+
+**Agent:**
+
+Removed the "Naam = you owe us, Jama = we owe you" line from the balance slip (receipt and both A4 layouts); the (Naam)/(Jama) next to each amount is kept. Compile-checked both apps, APK built.
+
+---

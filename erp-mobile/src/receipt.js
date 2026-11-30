@@ -420,8 +420,6 @@ export function buildBalanceReceipt({ partyName, cash, metal, ts = Date.now() },
   row('Cash', `Rs ${num(Math.abs(cash))} ${side(cash)}`)
   row('Silver', `${wt(Math.abs(Math.round(metal * 100) / 100))} Gm ${side(metal)}`)
   b.bold(false)
-  b.rule()
-  b.line('Naam = you owe us, Jama = we owe you')
   b.rule('=')
   b.feed(2).cut()
   return b.bytes()

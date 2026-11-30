@@ -30,8 +30,7 @@ export function balanceSectionHtml(d) {
     <div class="box bals">
       <div class="br"><span class="bl">Cash</span><span class="bv"><b>Rs. ${num(d.cash)}</b><small>${side(d.cash)}</small></span></div>
       <div class="br"><span class="bl">Silver</span><span class="bv"><b>${num(d.metal)} Gm</b><small>${side(d.metal)}</small></span></div>
-    </div>
-    <div class="foot" style="font-size:12px;font-weight:400">Naam = you owe us, Jama = we owe you</div>`
+    </div>`
 }
 
 export const buildBalanceHtml = (d, { preview = false } = {}) =>
