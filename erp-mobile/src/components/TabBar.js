@@ -41,7 +41,7 @@ const ACTIONS = [
   { key: 'payOut', label: 'Payment Out', sub: 'Cash or metal given', icon: 'arrowOut', tone: 'naam' },
 ]
 
-// The (+) sheet: New sale (main), Payment In / Out, then Note, Add party, Add item.
+// The (+) sheet: New sale (main), Payment In / Out, then New purchase, Note, Add party, Add item.
 export function NewSheet({ visible, onClose, onPick }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
@@ -87,6 +87,7 @@ export function NewSheet({ visible, onClose, onPick }) {
 
         <View style={styles.list}>
           {[
+            ['purchase', 'bag', 'New purchase'],
             ['note', 'note', 'Note in Memory'],
             ['addParty', 'userPlus', 'Add party'],
             ['addItem', 'box', 'Add item'],

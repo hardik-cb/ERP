@@ -1,6 +1,6 @@
 import { SHOP_NAME } from '../data'
 import { DD_LOGO } from '../logo'
-import { itemTotals, katnaRow, paymentLines, labourRows } from '../calc'
+import { billSign, isPurchase, itemTotals, katnaRow, paymentLines, labourRows } from '../calc'
 
 const pad = (n) => String(n).padStart(2, '0')
 export const fmtDate = (ts) => {
@@ -13,7 +13,8 @@ const wt = (n) => {
   const v = Math.round((Number(n) || 0) * 100) / 100
   return Number.isInteger(v) ? v.toLocaleString('en-IN') : String(v)
 }
-export const voucherNo = (billNo) => `S${String(billNo).padStart(7, '0')}`
+// S = sale, P = purchase (bill numbers are shared).
+export const voucherNo = (billNo, kind) => `${kind === 'purchase' ? 'P' : 'S'}${String(billNo).padStart(7, '0')}`
 
 // Positive = the party owes the shop ("Naam"), negative = the shop owes the party ("Jama").
 const side = (n) => (n < 0 ? '(Jama)' : '(Naam)')
@@ -64,9 +65,11 @@ export default function EstimateSheet({ bill, showShop = true }) {
   const s = bill.settlement
   const cashDue = s ? s.amount : totalAmount
   const metalDue = !s ? totalSilver : s.mode === 'metal' ? s.metalBalance : 0
-  const finalCash = bill.prevDues.rs + cashDue - bill.received
-  const finalMetal = bill.prevDues.metal + metalDue
-  const payment = paymentLines({ settlement: s, received: bill.received, weightTotal: totalSilver, labourTotal: totalAmount })
+  // A purchase moves the party's balance the other way (the shop owes them).
+  const sign = billSign(bill.kind)
+  const finalCash = bill.prevDues.rs + sign * (cashDue - bill.received)
+  const finalMetal = bill.prevDues.metal + sign * metalDue
+  const payment = paymentLines({ settlement: s, received: bill.received, weightTotal: totalSilver, labourTotal: totalAmount, kind: bill.kind })
 
   return (
     <>
@@ -77,7 +80,7 @@ export default function EstimateSheet({ bill, showShop = true }) {
           <img className="est-logo" src={DD_LOGO} alt="DD Jewellers" />
         </>
       )}
-      <div className="est-heading">ROUGH ESTIMATE</div>
+      <div className="est-heading">{isPurchase(bill.kind) ? 'PURCHASE' : 'ROUGH ESTIMATE'}</div>
     </div>
 
     <div className="est-box est-head">
@@ -91,7 +94,7 @@ export default function EstimateSheet({ bill, showShop = true }) {
       </div>
       <div className="est-head-right">
         <div>
-          <b>Voucher No. :</b> {voucherNo(bill.billNo)}
+          <b>Voucher No. :</b> {voucherNo(bill.billNo, bill.kind)}
         </div>
         <div>
           <b>Date :</b> {fmtDate(bill.billTs)}
@@ -192,7 +195,7 @@ export default function EstimateSheet({ bill, showShop = true }) {
       </div>
     </div>
 
-    {showShop && <div className="est-footer">PLEASE MAKE THE PAYMENT WITHIN 15 Days</div>}
+    {showShop && !isPurchase(bill.kind) && <div className="est-footer">PLEASE MAKE THE PAYMENT WITHIN 15 Days</div>}
     </>
   )
 }

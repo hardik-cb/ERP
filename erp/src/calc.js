@@ -126,7 +126,17 @@ export function fmtRs(n) {
 
 // Lines describing how the customer settled a bill (metal given, Pase, cash
 // received), for the printed estimate. Each line is { label, value }.
-export function paymentLines({ settlement, received, weightTotal, labourTotal }) {
+// A purchase is the mirror of a sale: same form and maths, but the shop buys the
+// items, so every cash and metal amount moves the party's balance the other way
+// (it is what the shop owes the party), and cash "received" is cash "paid".
+export const isPurchase = (kind) => kind === 'purchase'
+export const billSign = (kind) => (isPurchase(kind) ? -1 : 1)
+export const billTitle = (kind) => (isPurchase(kind) ? 'Purchase' : 'Sale')
+export const paidWord = (kind) => (isPurchase(kind) ? 'Paid' : 'Received')
+
+// For purchases (kind 'purchase') the metal rows are what the shop gave and the
+// cash line is cash paid.
+export function paymentLines({ settlement, received, weightTotal, labourTotal, kind }) {
   const group = (n) => Math.round(n).toLocaleString('en-IN')
   const rs = (n) => `Rs. ${group(Math.abs(n))}`
   const g = (n) => {
@@ -147,17 +157,17 @@ export function paymentLines({ settlement, received, weightTotal, labourTotal })
     const rows = (settlement.rows || []).filter((r) => Number(r.wt))
     for (const row of rows) {
       lines.push({
-        label: `Metal given ${g(row.wt)}g x ${g(row.tunch)}%`,
+        label: `${isPurchase(kind) ? 'Metal paid' : 'Metal given'} ${g(row.wt)}g x ${g(row.tunch)}%`,
         value: `${g(metalRowNetWeight(row))}g fine`,
       })
     }
     if (rows.length > 1) {
       const fine = rows.reduce((sum, r) => sum + metalRowNetWeight(r), 0)
-      lines.push({ label: 'Total metal given', value: `${g(fine)}g fine` })
+      lines.push({ label: isPurchase(kind) ? 'Total metal paid' : 'Total metal given', value: `${g(fine)}g fine` })
     }
   }
 
-  if (Number(received) > 0) lines.push({ label: 'Cash received', value: rs(received) })
+  if (Number(received) > 0) lines.push({ label: isPurchase(kind) ? 'Cash paid' : 'Cash received', value: rs(received) })
   return lines
 }
 

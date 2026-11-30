@@ -89,7 +89,7 @@ export function apiPlugin() {
       }
       const partyRates = url.pathname.match(/^\/api\/party\/([^/]+)\/rates$/)
       if (partyRates && req.method === 'GET') {
-        return send(res, 200, await getPartyItemRates(decodeURIComponent(partyRates[1])))
+        return send(res, 200, await getPartyItemRates(decodeURIComponent(partyRates[1]), url.searchParams.get('kind') || 'sale'))
       }
       const party = url.pathname.match(/^\/api\/party\/([^/]+)$/)
       if (req.method === 'GET' && party) {

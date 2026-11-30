@@ -28,7 +28,7 @@ const signed = (n, text) => text
 const owed = (n, text) => `${text}${n < 0 ? ' (Jama)' : n > 0 ? ' (Naam)' : ''}`
 const grams = (n) => `${Math.round(Math.abs(n) * 1000) / 1000}g`
 
-export default function Transactions({ party, onPartyChange, onBack, onTxn, onAddSale, onOpenBill, onOpenTxn, range, onRangeChange, onPrint }) {
+export default function Transactions({ party, onPartyChange, onBack, onTxn, onAddSale, onAddPurchase, onOpenBill, onOpenTxn, range, onRangeChange, onPrint }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [parties, setParties] = useState([])
@@ -184,6 +184,12 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
               <Icon name="receipt" size={17} color={theme.accentInk} />
               <Text style={[styles.actionText, { color: theme.accentInk }]}>New sale</Text>
             </Pressable>
+            {onAddPurchase && (
+              <Pressable style={styles.actionBtn} onPress={() => onAddPurchase(party)}>
+                <Icon name="bag" size={17} color={theme.ink} />
+                <Text style={styles.actionText}>Purchase</Text>
+              </Pressable>
+            )}
           </View>
         )}
       </View>
@@ -227,7 +233,11 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
               </View>
               <View style={styles.amounts}>
                 {t.cash != null && <Text style={[styles.amount, { color: tone(t.cash) }]}>{signed(t.cash, `Rs ${group(t.cash)}`)}</Text>}
-                {t.received != null && <Text style={[styles.sub, { color: theme.jama }]}>received Rs {group(t.received)}</Text>}
+                {t.received != null && (
+                  <Text style={[styles.sub, { color: t.billKind === 'purchase' ? theme.naam : theme.jama }]}>
+                    {t.billKind === 'purchase' ? 'paid' : 'received'} Rs {group(t.received)}
+                  </Text>
+                )}
                 {t.metal != null && <Text style={[styles.sub, { color: tone(t.metal), fontWeight: '700' }]}>{signed(t.metal, grams(t.metal))}</Text>}
                 {t.cashAfter != null && <Text style={styles.balance}>Bal Rs {group(t.cashAfter)}</Text>}
               </View>

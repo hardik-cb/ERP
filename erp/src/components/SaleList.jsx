@@ -91,7 +91,7 @@ export default function SaleList({ onOpen, onEdit, onPrint, onLiveBhav }) {
   const handleDelete = async (b) => {
     setMenuFor(null)
     const ok = await askConfirm({
-      title: `Delete sale #${b.billNo}?`,
+      title: `Delete ${b.kind === 'purchase' ? 'purchase' : 'sale'} #${b.billNo}?`,
       message: `${b.partyName}\n\nWarning: its entries are reversed and the party balance is restored. This cannot be undone.`,
     })
     if (!ok) return
@@ -188,7 +188,7 @@ export default function SaleList({ onOpen, onEdit, onPrint, onLiveBhav }) {
         </section>
 
         <div className="section-head">
-          <h2>Sales</h2>
+          <h2>Sales &amp; purchases</h2>
           {q && <span>{shown.length} found</span>}
         </div>
 
@@ -201,6 +201,9 @@ export default function SaleList({ onOpen, onEdit, onPrint, onLiveBhav }) {
             <div className="day-label">{dayLabel(g.ts)}</div>
             {g.bills.map((b) => {
               const st = statusOf(b)
+              // A purchase's balance is what the shop still owes the party (Jama).
+              const purchase = b.kind === 'purchase'
+              const balSide = (b.balance < 0) !== purchase ? 'jama' : 'naam'
               return (
                 <div className="sale-card" key={b.billNo} onClick={() => onOpen(b.billNo)}>
                   <div className="sale-card-top">
@@ -213,13 +216,13 @@ export default function SaleList({ onOpen, onEdit, onPrint, onLiveBhav }) {
                   </div>
                   <div className="sale-card-bottom">
                     <span className="sale-card-meta">
-                      Sale #{b.billNo} · {fmtTime(b.billTs)}
-                      {st.cls !== 'paid' && ` · Due ${dayMonth(b.billTs + DUE_DAYS * 86400000)}`}
+                      {purchase ? 'Purchase' : 'Sale'} #{b.billNo} · {fmtTime(b.billTs)}
+                      {st.cls !== 'paid' && !purchase && ` · Due ${dayMonth(b.billTs + DUE_DAYS * 86400000)}`}
                     </span>
                     <span className="sale-card-actions" onClick={(e) => e.stopPropagation()}>
                       {st.cls !== 'paid' && (
-                        <span className={`sale-card-bal ${b.balance < 0 ? 'jama' : 'naam'}`}>
-                          Bal Rs {money(b.balance)} {b.balance < 0 ? 'Jama' : 'Naam'}
+                        <span className={`sale-card-bal ${balSide}`}>
+                          Bal Rs {money(b.balance)} {balSide === 'jama' ? 'Jama' : 'Naam'}
                         </span>
                       )}
                       <button type="button" className="icon-btn icon-btn-sm" aria-label={`Print sale ${b.billNo}`} onClick={() => onPrint(b.billNo)}>

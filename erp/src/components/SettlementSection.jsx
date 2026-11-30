@@ -8,8 +8,14 @@ export default function SettlementSection({
   onClearSettlement,
   readOnly,
   totalWeight,
+  labourTotal,
+  kind,
 }) {
-  const due = settlement?.amount ?? 0
+  // A purchase: cash is paid to the party and a positive metal balance is metal the shop owes.
+  const purchase = kind === 'purchase'
+  const paid = purchase ? 'Paid' : 'Received'
+  // Without Pase/Metal the bill's cash is its labour (what is saved to the ledger).
+  const due = settlement ? settlement.amount : (labourTotal ?? 0)
   const receivedNum = Number(received) || 0
   const balance = due - receivedNum
   // Metal still owed (grams, signed): the whole bill weight when nothing was
@@ -38,7 +44,7 @@ export default function SettlementSection({
       )}
 
       <div className="field-row">
-        <span className="field-label">Received</span>
+        <span className="field-label">{paid}</span>
         <input
           className="bhav-input"
           type="number"
@@ -55,16 +61,16 @@ export default function SettlementSection({
           <span>{round(due)}</span>
         </div>
         <div className="settlement-summary-row">
-          <span>Received</span>
+          <span>{paid}</span>
           <span>{round(receivedNum)}</span>
         </div>
         <div className="settlement-summary-row settlement-balance">
-          <span>Balance</span>
+          <span>{purchase ? 'Balance (we owe)' : 'Balance'}</span>
           <span>Rs {round(balance)}</span>
         </div>
         {metalBalance !== 0 && (
           <div className="settlement-summary-row settlement-balance">
-            <span>{metalBalance < 0 ? 'Metal we owe' : 'Metal balance'}</span>
+            <span>{(purchase ? metalBalance > 0 : metalBalance < 0) ? 'Metal we owe' : purchase ? 'Metal they owe' : 'Metal balance'}</span>
             <span>{round(metalBalance)}g</span>
           </div>
         )}

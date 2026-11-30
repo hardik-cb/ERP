@@ -48,7 +48,7 @@ export default function Estimate({ billNo, onBack }) {
   return (
     <div className="est-page page">
       <div className="est-toolbar">
-        <PageHeader title={`Sale #${bill.billNo}`} subtitle={`${bill.partyName} · ${when}`} onBack={onBack} />
+        <PageHeader title={`${bill.kind === 'purchase' ? 'Purchase' : 'Sale'} #${bill.billNo}`} subtitle={`${bill.partyName} · ${when}`} onBack={onBack} />
       </div>
 
       <div className="est-sheet">

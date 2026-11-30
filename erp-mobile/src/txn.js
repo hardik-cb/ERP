@@ -4,19 +4,22 @@ import { metalRowNetWeight, transactionEffect } from './calc'
 
 export function kindLabel(t) {
   const no = t.billNo ? ` #${t.billNo}` : ''
+  // A bill is a sale or a purchase (t.billKind); cash on a purchase is paid, not received.
+  const Bill = t.billKind === 'purchase' ? 'Purchase' : 'Sale'
+  const got = t.billKind === 'purchase' ? 'Paid on purchase' : 'Received on sale'
   switch (t.kind) {
     case 'bill':
-      return `Sale${no}`
+      return `${Bill}${no}`
     case 'received':
-      return `Received on sale${no}`
+      return `${got}${no}`
     case 'edit_bill':
-      return `Sale${no} (edited)`
+      return `${Bill}${no} (edited)`
     case 'edit_received':
-      return `Received on sale${no} (edited)`
+      return `${got}${no} (edited)`
     case 'edit_reversal':
-      return `Sale${no} edit reversed`
+      return `${Bill}${no} edit reversed`
     case 'delete_reversal':
-      return `Sale${no} deleted`
+      return `${Bill}${no} deleted`
     case 'opening':
       return 'Opening balance'
     case 'txn_in':

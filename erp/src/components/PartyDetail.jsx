@@ -3,7 +3,7 @@ import PageHeader from './PageHeader'
 import { askConfirm } from './ConfirmHost'
 import { deleteParty, getItems, getParty, getPartyItemRates, getTransactions, updateParty } from '../api'
 import { gramsText, kindLabel, money } from '../txn'
-import { IconDoc, IconIn, IconOut, IconReceipt } from './Icons'
+import { IconBag, IconDoc, IconIn, IconOut, IconReceipt } from './Icons'
 import { initials } from './Transactions'
 
 const isNumber = (v) => v === '' || Number.isFinite(Number(v))
@@ -17,7 +17,7 @@ const dayMonth = (ts) => {
 
 // A party opened from the Parties tab: balance, quick actions, last rates and
 // recent entries; Edit changes the name, description and the opening cash and metal.
-export default function PartyDetail({ partyId, onBack, onDone, onSale, onTxn, onStatement }) {
+export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchase, onTxn, onStatement }) {
   const [mode, setMode] = useState('view') // view | edit
   const [loading, setLoading] = useState(true)
   const [info, setInfo] = useState(null)
@@ -72,7 +72,7 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onTxn, on
 
   const remove = async () => {
     if (info.bills || info.txns) {
-      const parts = [info.bills && `${info.bills} sale${info.bills > 1 ? 's' : ''}`, info.txns && `${info.txns} transaction${info.txns > 1 ? 's' : ''}`].filter(Boolean)
+      const parts = [info.bills && `${info.bills} bill${info.bills > 1 ? 's' : ''}`, info.txns && `${info.txns} transaction${info.txns > 1 ? 's' : ''}`].filter(Boolean)
       return setError(`This party still has ${parts.join(' and ')}. Delete ${parts.length > 1 ? 'those' : 'it'} first.`)
     }
     const ok = await askConfirm({
@@ -182,6 +182,10 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onTxn, on
           <button type="button" className="quick quick-dark" onClick={() => onSale(party)}>
             <IconReceipt size={20} />
             Sale
+          </button>
+          <button type="button" className="quick" onClick={() => onPurchase?.(party)}>
+            <IconBag size={20} />
+            Purchase
           </button>
           <button type="button" className="quick" onClick={() => onTxn('in', party)}>
             <span className="jama">

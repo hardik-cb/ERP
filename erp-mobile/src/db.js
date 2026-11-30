@@ -1,6 +1,6 @@
 import * as SQLite from 'expo-sqlite'
 import { createId } from './id'
-import { itemTotals, labourRows, metalRowNetWeight, transactionEffect } from './calc'
+import { billSign, itemTotals, labourRows, metalRowNetWeight, transactionEffect } from './calc'
 
 // Storage units: money in paise, weight in milligrams, time in epoch ms.
 // Integers only, so balances never drift with floating point.
@@ -184,6 +184,11 @@ async function init() {
   const billColsNow = await db.getAllAsync('PRAGMA table_info(bill)')
   if (!billColsNow.some((c) => c.name === 'remark')) {
     await db.execAsync("ALTER TABLE bill ADD COLUMN remark TEXT NOT NULL DEFAULT '';")
+  }
+  // A bill is a sale (every older bill) or a purchase. A purchase's bill columns
+  // hold what was typed, like a sale; only its ledger rows carry the opposite sign.
+  if (!billColsNow.some((c) => c.name === 'kind')) {
+    await db.execAsync("ALTER TABLE bill ADD COLUMN kind TEXT NOT NULL DEFAULT 'sale';")
   }
 
   // Party/item descriptions and item defaults arrived later than the tables.
@@ -403,7 +408,7 @@ export async function deleteParty(id) {
   const info = await getParty(id)
   if (info.bills || info.txns) {
     const parts = []
-    if (info.bills) parts.push(`${info.bills} sale${info.bills > 1 ? 's' : ''}`)
+    if (info.bills) parts.push(`${info.bills} bill${info.bills > 1 ? 's' : ''} (sales/purchases)`)
     if (info.txns) parts.push(`${info.txns} transaction${info.txns > 1 ? 's' : ''}`)
     throw new Error(`This party still has ${parts.join(' and ')}. Delete ${parts.length > 1 ? 'those' : 'it'} first.`)
   }
@@ -468,7 +473,7 @@ export async function getItems() {
 export async function getBills() {
   const db = await getDb()
   const rows = await db.getAllAsync(
-    `SELECT b.bill_no, b.bill_ts, b.settlement_amount, b.received, b.balance, b.metal_balance, p.name AS party_name
+    `SELECT b.bill_no, b.bill_ts, b.kind, b.settlement_amount, b.received, b.balance, b.metal_balance, p.name AS party_name
        FROM bill b JOIN party p ON p.id = b.party_id
       WHERE b.status != 'deleted'
       ORDER BY b.bill_ts DESC, b.bill_no DESC`
@@ -476,6 +481,9 @@ export async function getBills() {
   return rows.map((r) => ({
     billNo: r.bill_no,
     billTs: r.bill_ts,
+    // 'sale' or 'purchase'. Amounts below are as typed (a purchase's balance is
+    // what the shop still owes the party).
+    kind: r.kind || 'sale',
     partyName: r.party_name,
     amount: fromPaise(r.settlement_amount),
     received: fromPaise(r.received),
@@ -500,14 +508,16 @@ export async function getPartyDues(partyId) {
 // The % last billed to this party for each item (latest bill first, deleted
 // bills ignored), keyed by lower-case item name: { 'chain': 92, ... }. The sale
 // form prefills these instead of the item's default %, so a customer keeps the
-// rate they were last given until a different one is billed.
-export async function getPartyItemRates(partyId) {
+// rate they were last given until a different one is billed. Sales and
+// purchases keep separate rates (kind 'sale' | 'purchase').
+export async function getPartyItemRates(partyId, kind = 'sale') {
   const db = await getDb()
   const rows = await db.getAllAsync(
     `SELECT bi.item_name, bi.pct FROM bill_item bi JOIN bill b ON b.id = bi.bill_id
-      WHERE b.party_id = ? AND b.status != 'deleted'
+      WHERE b.party_id = ? AND b.status != 'deleted' AND b.kind = ?
       ORDER BY b.bill_ts DESC, b.bill_no DESC, bi.line_no DESC`,
-    partyId
+    partyId,
+    kind
   )
   const rates = {}
   for (const r of rows) {
@@ -823,7 +833,7 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
   }
   const rows = await db.getAllAsync(
     `SELECT l.tno, l.epoch, COALESCE(b.bill_ts, l.epoch) AS when_ts, l.party_id, p.name AS party_name,
-            l.bill_no, l.type, l.kind, l.amount, l.balance_after, l.detail, b.remark AS bill_remark
+            l.bill_no, l.type, l.kind, l.amount, l.balance_after, l.detail, b.remark AS bill_remark, b.kind AS bill_kind
        FROM ledger l JOIN party p ON p.id = l.party_id
        LEFT JOIN bill b ON b.bill_no = l.bill_no
       WHERE ${where.join(' AND ')}
@@ -842,7 +852,7 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
     const key = sale ? `sale|${r.bill_no}` : `${r.epoch}|${r.party_id}|${kind}`
     let entry = entries.get(key)
     if (!entry) {
-      entry = { id: r.tno, ts: r.when_ts, partyId: r.party_id, partyName: r.party_name, kind, billNo: r.bill_no, billDeleted: false, voided: false, cash: null, received: null, metal: null, cashAfter: null, metalAfter: null, remark: '' }
+      entry = { id: r.tno, ts: r.when_ts, partyId: r.party_id, partyName: r.party_name, kind, billNo: r.bill_no, billKind: sale ? r.bill_kind || 'sale' : null, billDeleted: false, voided: false, cash: null, received: null, metal: null, cashAfter: null, metalAfter: null, remark: '' }
       entries.set(key, entry)
     }
     // Remark: a sale's own remark, or the one typed on a Transaction In/Out.
@@ -856,7 +866,8 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
     }
     const isReceived = r.kind === 'received' || r.kind === 'edit_received'
     if (r.type === 'cash') {
-      if (isReceived) entry.received = (entry.received || 0) + fromPaise(-r.amount)
+      // Cash received on a sale / paid on a purchase, as a positive amount.
+      if (isReceived) entry.received = (entry.received || 0) + fromPaise(Math.abs(r.amount))
       else entry.cash = (entry.cash || 0) + fromPaise(r.amount)
       if (entry.cashAfter == null) entry.cashAfter = fromPaise(r.balance_after)
     } else {
@@ -873,7 +884,7 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
 // What happened to a sale: when it was created and each later edit.
 export async function getBillLog(billNo) {
   const db = await getDb()
-  const bill = await db.getFirstAsync('SELECT created_at FROM bill WHERE bill_no = ?', billNo)
+  const bill = await db.getFirstAsync('SELECT created_at, kind FROM bill WHERE bill_no = ?', billNo)
   if (!bill) throw new Error('Bill not found')
   const rows = await db.getAllAsync('SELECT * FROM ledger WHERE bill_no = ? ORDER BY tno', billNo)
   const byEpoch = new Map()
@@ -883,13 +894,15 @@ export async function getBillLog(billNo) {
   }
   const sum = (list, kinds, type) =>
     list.filter((r) => kinds.includes(r.kind) && r.type === type).reduce((t, r) => t + r.amount, 0)
-  const log = [{ ts: bill.created_at, kind: 'created' }]
+  // received: cash received on a sale / paid on a purchase, always positive.
+  const billKind = bill.kind || 'sale'
+  const log = [{ ts: bill.created_at, kind: 'created', billKind }]
   for (const [ts, list] of byEpoch) {
     if (!list.some((r) => r.kind === 'edit_reversal')) {
       // The original entry: what the sale first did to the party's balance.
       Object.assign(log[0], {
         cash: fromPaise(sum(list, ['bill'], 'cash')),
-        received: fromPaise(-sum(list, ['received'], 'cash')),
+        received: fromPaise(Math.abs(sum(list, ['received'], 'cash'))),
         metal: fromMg(sum(list, ['bill'], 'metal')),
       })
       continue
@@ -897,10 +910,11 @@ export async function getBillLog(billNo) {
     log.push({
       ts,
       kind: 'edited',
+      billKind,
       // The net the previous version had, which the reversal cancels out.
       previous: { cash: fromPaise(-sum(list, ['edit_reversal'], 'cash')), metal: fromMg(-sum(list, ['edit_reversal'], 'metal')) },
       cash: fromPaise(sum(list, ['edit_bill'], 'cash')),
-      received: fromPaise(-sum(list, ['edit_received'], 'cash')),
+      received: fromPaise(Math.abs(sum(list, ['edit_received'], 'cash'))),
       metal: fromMg(sum(list, ['edit_bill'], 'metal')),
     })
   }
@@ -1011,13 +1025,20 @@ const katnaWtMg = (settlement) =>
     ? toMg(settlement.katnaWt)
     : null
 
-function billEffects({ totals, settlement, received }) {
+// cashDue / metalDue / receivedP / balance are as typed (what the bill columns
+// store); `ledger` is the change to the party's balances: the same for a sale,
+// the opposite for a purchase (the shop owes the party for what it bought, and
+// cash paid to the party raises what they owe back).
+function billEffects({ totals, settlement, received, kind }) {
   const cashDue = settlement ? toPaise(settlement.amount) : toPaise(totals.rs)
   // Metal still owed (signed): everything if no settlement; the unpriced
   // difference for a Metal settlement without bhav katna; otherwise none.
   const metalDue = !settlement ? toMg(totals.wt) : settlement.mode === 'metal' ? toMg(settlement.metalBalance) : 0
   const receivedP = toPaise(received)
-  return { cashDue, metalDue, receivedP, balance: cashDue - receivedP }
+  const sign = billSign(kind)
+  // `|| 0` keeps -0 out of the ledger.
+  const ledger = { cashDue: sign * cashDue || 0, receivedP: sign * receivedP || 0, metalDue: sign * metalDue || 0 }
+  return { cashDue, metalDue, receivedP, balance: cashDue - receivedP, ledger }
 }
 
 // Ledger rows for a bill. Cash: a debit row for what the bill comes to and a
@@ -1025,8 +1046,10 @@ function billEffects({ totals, settlement, received }) {
 // party's cash balance. Metal: one row for whatever metal is still owed - all
 // of it with no settlement, the unpriced remainder of a Metal settlement, and
 // nothing after Pase.
+// For a purchase the amounts carry the opposite sign (fx.ledger).
 // Updates the party row and returns nothing.
-async function writeLedger(db, partyId, billNo, fx, now, kinds = { bill: 'bill', received: 'received' }) {
+async function writeLedger(db, partyId, billNo, effects, now, kinds = { bill: 'bill', received: 'received' }) {
+  const fx = effects.ledger
   const party = await db.getFirstAsync('SELECT cash, metal FROM party WHERE id = ?', partyId)
   let cash = party.cash
   let metal = party.metal
@@ -1057,7 +1080,9 @@ async function writeLedger(db, partyId, billNo, fx, now, kinds = { bill: 'bill',
   await db.runAsync('UPDATE party SET cash = ?, metal = ? WHERE id = ?', cash, metal, partyId)
 }
 
-export async function saveBill({ partyId, billTs, items, totals, settlement, received, remark }) {
+// kind: 'sale' (default) or 'purchase'. Sales and purchases share one bill-number sequence.
+export async function saveBill({ partyId, billTs, items, totals, settlement, received, remark, kind = 'sale' }) {
+  if (kind !== 'sale' && kind !== 'purchase') throw new Error('Unknown bill kind')
   const db = await getDb()
   let billNo
 
@@ -1068,13 +1093,13 @@ export async function saveBill({ partyId, billTs, items, totals, settlement, rec
     const next = await db.getFirstAsync('SELECT COALESCE(MAX(bill_no), 0) + 1 AS n FROM bill')
     billNo = next.n
     const now = Date.now()
-    const fx = billEffects({ totals, settlement, received })
+    const fx = billEffects({ totals, settlement, received, kind })
 
     const bill = await db.runAsync(
       `INSERT INTO bill (bill_no, party_id, bill_ts, prev_cash, prev_metal, total_labour, total_weight,
          settlement_type, settlement_rate, settlement_amount, received, balance, bhav_katna, metal_balance,
-         bhav_katna_wt, remark, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'final', ?)`,
+         bhav_katna_wt, remark, kind, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'final', ?)`,
       billNo,
       partyId,
       billTs,
@@ -1091,6 +1116,7 @@ export async function saveBill({ partyId, billTs, items, totals, settlement, rec
       fx.metalDue,
       katnaWtMg(settlement),
       String(remark || '').trim(),
+      kind,
       now
     )
 
@@ -1144,6 +1170,7 @@ export async function getBill(billNo) {
 
   return {
     billNo: b.bill_no,
+    kind: b.kind || 'sale',
     partyId: b.party_id,
     partyName: b.party_name,
     billTs: b.bill_ts,
@@ -1188,13 +1215,14 @@ export async function updateBill(billNo, { billTs, items, totals, settlement, re
   const db = await getDb()
 
   await db.withTransactionAsync(async () => {
-    const b = await db.getFirstAsync('SELECT id, party_id, status FROM bill WHERE bill_no = ?', billNo)
+    const b = await db.getFirstAsync('SELECT id, party_id, status, kind FROM bill WHERE bill_no = ?', billNo)
     if (!b || b.status === 'deleted') throw new Error('Bill not found')
     const now = Date.now()
 
     await reverseLedger(db, billNo, b.party_id, now, 'edit_reversal')
 
-    const fx = billEffects({ totals, settlement, received })
+    // A bill stays a sale or a purchase when edited.
+    const fx = billEffects({ totals, settlement, received, kind: b.kind })
     await db.runAsync(
       `UPDATE bill SET bill_ts = ?, total_labour = ?, total_weight = ?, settlement_type = ?, settlement_rate = ?,
          settlement_amount = ?, received = ?, balance = ?, bhav_katna = ?, metal_balance = ?,

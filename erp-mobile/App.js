@@ -38,7 +38,7 @@ import PackagingPopup from './src/components/PackagingPopup'
 import PasePopup from './src/components/PasePopup'
 import MetalPopup from './src/components/MetalPopup'
 import SettlementSection from './src/components/SettlementSection'
-import { grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './src/calc'
+import { billTitle, grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './src/calc'
 import { createId } from './src/id'
 import EditLog from './src/components/EditLog'
 import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyItemRates, saveBill, updateBill } from './src/db'
@@ -47,13 +47,17 @@ import { resumeBhavLive } from './modules/bhav-live'
 import { warmUpPrinter } from './src/printer'
 
 // billNo given: opens that bill read-only, with an Edit button.
-function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint }) {
+// kind: 'sale' or 'purchase' for a new bill (a saved bill keeps its own kind).
+// A purchase is the same form; only its effect on the party is the opposite.
+function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, onBack, onSaved, onPrint }) {
   const [mode, setMode] = useState(billNo ? (startEditing ? 'edit' : 'view') : 'new') // new | view | edit
   const [loading, setLoading] = useState(Boolean(billNo))
   const theme = useTheme()
   const scheme = useColorScheme()
   const styles = makeStyles(theme)
 
+  const [kind, setKind] = useState(newKind)
+  const title = billTitle(kind)
   const [partyId, setPartyId] = useState(null)
   const [partyName, setPartyName] = useState('')
   const [previousDues, setPreviousDues] = useState({ rs: 0, metal: 0 })
@@ -112,10 +116,11 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
 
   const loadBill = async () => {
     const b = await getBill(billNo)
+    setKind(b.kind)
     setPartyId(b.partyId)
     setPartyName(b.partyName)
     setPreviousDues(b.prevDues)
-    getPartyItemRates(b.partyId).then(setPartyRates).catch(() => {})
+    getPartyItemRates(b.partyId, b.kind).then(setPartyRates).catch(() => {})
     setInvoiceNo(b.billNo)
     setDate(new Date(b.billTs))
     setTime(new Date(b.billTs))
@@ -140,7 +145,7 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
   const handleSelectParty = async (party) => {
     setPartyId(party.id)
     setPartyName(party.name)
-    const [dues, rates] = await Promise.all([getPartyDues(party.id), getPartyItemRates(party.id).catch(() => ({}))])
+    const [dues, rates] = await Promise.all([getPartyDues(party.id), getPartyItemRates(party.id, kind).catch(() => ({}))])
     setPreviousDues(dues)
     setPartyRates(rates)
     // Items already on the form take this party's last % too.
@@ -174,15 +179,15 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
 
     setSaving(true)
     try {
-      const payload = { partyId, billTs, items, totals, settlement: liveSettlement, received, remark }
+      const payload = { partyId, billTs, items, totals, settlement: liveSettlement, received, remark, kind }
       if (mode === 'edit') {
         await updateBill(billNo, payload)
-        Alert.alert('Updated', `Bill #${billNo} updated.`)
+        Alert.alert('Updated', `${title} #${billNo} updated.`)
         await loadBill()
         setMode('view')
       } else {
         const savedNo = await saveBill(payload)
-        Alert.alert('Saved', `Bill #${savedNo} saved.`)
+        Alert.alert('Saved', `${title} #${savedNo} saved.`)
         onSaved()
       }
     } catch (e) {
@@ -207,7 +212,7 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
 
   const confirmDelete = () =>
     Alert.alert(
-      `Delete sale #${billNo}?`,
+      `Delete ${title.toLowerCase()} #${billNo}?`,
       `${partyName}\n\nWarning: its entries are reversed and the party balance is restored. This cannot be undone.`,
       [
         { text: 'Cancel', style: 'cancel' },
@@ -266,7 +271,7 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
   return (
     <View style={styles.root}>
       <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
-      <TopBar readOnly={readOnly} onBack={onBack} onPrint={billNo && mode === 'view' ? onPrint : undefined} invoiceNo={invoiceNo} date={date} onDateChange={setDate} time={time} onTimeChange={setTime} />
+      <TopBar title={title} readOnly={readOnly} onBack={onBack} onPrint={billNo && mode === 'view' ? onPrint : undefined} invoiceNo={invoiceNo} date={date} onDateChange={setDate} time={time} onTimeChange={setTime} />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -347,8 +352,10 @@ function SaleForm({ billNo, startEditing, initialParty, onBack, onSaved, onPrint
             </View>
 
             <SettlementSection
+              kind={kind}
               readOnly={readOnly}
               totalWeight={totals.wt}
+              labourTotal={totals.rs}
               settlement={liveSettlement}
               received={received}
               onReceivedChange={setReceived}
@@ -607,7 +614,7 @@ function Main() {
   }, [screen])
 
   const pickNew = (key) => {
-    const to = { sale: 'new', payIn: { txn: 'in', party: null }, payOut: { txn: 'out', party: null }, note: 'memory', addParty: 'addParty', addItem: 'addItem' }[key]
+    const to = { sale: 'new', purchase: 'newPurchase', payIn: { txn: 'in', party: null }, payOut: { txn: 'out', party: null }, note: 'memory', addParty: 'addParty', addItem: 'addItem' }[key]
     if (to) setScreen(to)
   }
   // Main screens sit above the bottom tab bar; the (+) opens the New sheet.
@@ -648,6 +655,7 @@ function Main() {
         onBack={() => setScreen('list')}
         onTxn={(direction, party) => setScreen({ txn: direction, party })}
         onAddSale={(party) => setScreen({ newFor: party })}
+        onAddPurchase={(party) => setScreen({ newFor: party, kind: 'purchase' })}
         onOpenBill={(billNo) => setScreen({ billNo, back: 'transactions' })}
         onOpenTxn={(t) => setScreen({ txn: t.kind === 'txn_in' ? 'in' : 'out', party: { id: t.partyId, name: t.partyName }, txnId: t.id })}
       />
@@ -699,6 +707,7 @@ function Main() {
         onBack={() => setScreen('alterParty')}
         onDone={() => setScreen('alterParty')}
         onSale={(p) => setScreen({ newFor: p, back: { partyDetail: p.id } })}
+        onPurchase={(p) => setScreen({ newFor: p, kind: 'purchase', back: { partyDetail: p.id } })}
         onTxn={(direction, p) => setScreen({ txn: direction, party: p, back: { partyDetail: p.id } })}
         onStatement={(p) => {
           setTxnParty(p)
@@ -724,11 +733,15 @@ function Main() {
   if (screen.itemDetail) {
     return <ItemDetail item={screen.itemDetail} onBack={() => setScreen('alterItem')} onDone={() => setScreen('alterItem')} />
   }
+  // 'new' / 'newPurchase' / { newFor, kind? } start a bill; { billNo } opens one.
+  const fresh = screen === 'new' || screen === 'newPurchase' || Boolean(screen.newFor)
+  const newKind = screen === 'newPurchase' || screen.kind === 'purchase' ? 'purchase' : 'sale'
   return (
     <SaleForm
-      key={screen === 'new' ? 'new' : screen.newFor ? `new-${screen.newFor.id}` : screen.billNo}
-      billNo={screen === 'new' || screen.newFor ? undefined : screen.billNo}
-      startEditing={screen !== 'new' && !screen.newFor && screen.edit}
+      key={fresh ? `new-${newKind}-${screen.newFor?.id ?? ''}` : screen.billNo}
+      billNo={fresh ? undefined : screen.billNo}
+      kind={newKind}
+      startEditing={!fresh && screen.edit}
       initialParty={screen.newFor}
       onPrint={() => setScreen({ estimate: screen.billNo, back: screen })}
       onBack={() => setScreen(screen.back || (screen.newFor ? 'transactions' : 'list'))}

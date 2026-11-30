@@ -53,7 +53,7 @@ export default function Estimate({ billNo, onBack }) {
   const off = !bill || busy
   return (
     <View style={styles.root}>
-      <PageHeader title={`Sale #${billNo}`} onBack={onBack} />
+      <PageHeader title={`${bill?.kind === 'purchase' ? 'Purchase' : 'Sale'} #${billNo}`} onBack={onBack} />
       {!!printStep && (
         <View style={styles.printBanner}>
           <ActivityIndicator size="small" color={theme.accent} />

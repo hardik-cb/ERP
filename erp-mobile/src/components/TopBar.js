@@ -19,7 +19,7 @@ function formatTime12h(d) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`
 }
 
-export default function TopBar({ readOnly, onBack, onPrint, invoiceNo, date, onDateChange, time, onTimeChange }) {
+export default function TopBar({ title = 'Sale', readOnly, onBack, onPrint, invoiceNo, date, onDateChange, time, onTimeChange }) {
   const theme = useTheme()
   const [showDate, setShowDate] = useState(false)
   const [showTime, setShowTime] = useState(false)
@@ -32,7 +32,7 @@ export default function TopBar({ readOnly, onBack, onPrint, invoiceNo, date, onD
           <Icon name="chevronLeft" size={23} color={theme.ink} strokeWidth={2.1} />
         </Pressable>
         <View style={styles.titles}>
-          <Text style={styles.title}>Sale #{invoiceNo}</Text>
+          <Text style={styles.title}>{title} #{invoiceNo}</Text>
           <Text style={styles.subtitle}>{readOnly ? 'Saved bill' : 'Fill items, then save'}</Text>
         </View>
         <View style={styles.headerActions}>

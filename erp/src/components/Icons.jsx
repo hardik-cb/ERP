@@ -131,3 +131,11 @@ export const IconTrash = (p) => (
     <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
   </Svg>
 )
+
+// Shopping bag: New purchase.
+export const IconBag = (p) => (
+  <Svg {...p}>
+    <path d="M5 8h14l-1 12H6z" />
+    <path d="M9 10V7a3 3 0 0 1 6 0v3" />
+  </Svg>
+)

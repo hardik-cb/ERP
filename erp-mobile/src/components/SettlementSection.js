@@ -12,11 +12,17 @@ export default function SettlementSection({
   onClearSettlement,
   readOnly,
   totalWeight,
+  labourTotal,
+  kind,
 }) {
+  // A purchase: cash is paid to the party and a positive metal balance is metal the shop owes.
+  const purchase = kind === 'purchase'
+  const paid = purchase ? 'Paid' : 'Received'
   const theme = useTheme()
   const styles = makeStyles(theme)
 
-  const due = settlement?.amount ?? 0
+  // Without Pase/Metal the bill's cash is its labour (what is saved to the ledger).
+  const due = settlement ? settlement.amount : (labourTotal ?? 0)
   const receivedNum = Number(received) || 0
   const balance = due - receivedNum
   // Metal still owed (grams, signed): the whole bill weight when nothing was
@@ -49,7 +55,7 @@ export default function SettlementSection({
       )}
 
       <View style={styles.fieldRow}>
-        <Text style={styles.fieldLabel}>Received</Text>
+        <Text style={styles.fieldLabel}>{paid}</Text>
         <TextInput
           style={styles.receivedInput}
           keyboardType="numeric"
@@ -65,16 +71,16 @@ export default function SettlementSection({
           <Text style={styles.summaryText}>{round(due)}</Text>
         </View>
         <View style={styles.summaryRow}>
-          <Text style={styles.summaryText}>Received</Text>
+          <Text style={styles.summaryText}>{paid}</Text>
           <Text style={styles.summaryText}>{round(receivedNum)}</Text>
         </View>
         <View style={[styles.summaryRow, styles.balanceRow]}>
-          <Text style={styles.balanceText}>Balance</Text>
+          <Text style={styles.balanceText}>{purchase ? 'Balance (we owe)' : 'Balance'}</Text>
           <Text style={styles.balanceText}>Rs {round(balance)}</Text>
         </View>
         {metalBalance !== 0 && (
           <View style={[styles.summaryRow, styles.balanceRow]}>
-            <Text style={styles.balanceText}>{metalBalance < 0 ? 'Metal we owe' : 'Metal balance'}</Text>
+            <Text style={styles.balanceText}>{(purchase ? metalBalance > 0 : metalBalance < 0) ? 'Metal we owe' : purchase ? 'Metal they owe' : 'Metal balance'}</Text>
             <Text style={styles.balanceText}>{round(metalBalance)}g</Text>
           </View>
         )}

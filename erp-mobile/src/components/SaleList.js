@@ -83,7 +83,7 @@ export default function SaleList({ onAdd, onOpen, onEdit, onLiveBhav, onPrint })
 
   const confirmDelete = (b) => {
     setMenuBill(null)
-    Alert.alert(`Delete sale #${b.billNo}?`, `${b.partyName}. Its entries are reversed and the party balance is restored.`, [
+    Alert.alert(`Delete ${b.kind === 'purchase' ? 'purchase' : 'sale'} #${b.billNo}?`, `${b.partyName}. Its entries are reversed and the party balance is restored.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -173,7 +173,7 @@ export default function SaleList({ onAdd, onOpen, onEdit, onLiveBhav, onPrint })
           )}
         </>
       )}
-      <Text style={styles.section}>{q ? 'Matching sales' : 'Sales'}</Text>
+      <Text style={styles.section}>{q ? 'Matching bills' : 'Sales & purchases'}</Text>
     </View>
   )
 
@@ -200,7 +200,9 @@ export default function SaleList({ onAdd, onOpen, onEdit, onLiveBhav, onPrint })
         renderItem={({ item: b, index }) => {
           const st = statusOf(b)
           const showDay = !q && (index === 0 || !sameDay(b.billTs, shown[index - 1].billTs))
-          const tone = st === 'paid' ? 'jama' : st === 'partial' ? 'brass' : 'naam'
+          const purchase = b.kind === 'purchase'
+          // A purchase's balance is what the shop still owes the party (Jama).
+          const tone = st === 'paid' ? (purchase ? 'naam' : 'jama') : st === 'partial' ? 'brass' : purchase ? 'jama' : 'naam'
           return (
             <View>
               {showDay && <Text style={styles.day}>{dayLabel(b.billTs)}</Text>}
@@ -222,12 +224,12 @@ export default function SaleList({ onAdd, onOpen, onEdit, onLiveBhav, onPrint })
                 <View style={styles.cardFoot}>
                   <View style={styles.flex}>
                     <Text style={styles.meta}>
-                      Sale #{b.billNo} · {fmtTime(b.billTs)}
-                      {st !== 'paid' ? ` · Due ${fmtDay(b.billTs + DUE_DAYS * 86400000)}` : ''}
+                      {purchase ? 'Purchase' : 'Sale'} #{b.billNo} · {fmtTime(b.billTs)}
+                      {st !== 'paid' && !purchase ? ` · Due ${fmtDay(b.billTs + DUE_DAYS * 86400000)}` : ''}
                     </Text>
                     {st !== 'paid' ? (
-                      <Text style={[styles.balance, { color: theme.naam }]}>
-                        Balance {[Math.round(b.balance) > 0 && `Rs ${money(b.balance)}`, b.metalDue > 0 && grams(b.metalDue)].filter(Boolean).join(' · ')} Naam
+                      <Text style={[styles.balance, { color: purchase ? theme.jama : theme.naam }]}>
+                        Balance {[Math.round(b.balance) > 0 && `Rs ${money(b.balance)}`, b.metalDue > 0 && grams(b.metalDue)].filter(Boolean).join(' · ')} {purchase ? 'Jama' : 'Naam'}
                       </Text>
                     ) : (
                       <Text style={styles.meta}>Settled</Text>
@@ -253,7 +255,7 @@ export default function SaleList({ onAdd, onOpen, onEdit, onLiveBhav, onPrint })
         <Pressable style={styles.menuBackdrop} onPress={() => setMenuBill(null)}>
           <View style={styles.menuCard}>
             <Text style={styles.menuTitle} numberOfLines={1}>
-              Sale #{menuBill?.billNo} · {menuBill?.partyName}
+              {menuBill?.kind === 'purchase' ? 'Purchase' : 'Sale'} #{menuBill?.billNo} · {menuBill?.partyName}
             </Text>
             <Pressable
               style={styles.menuItem}

@@ -134,7 +134,7 @@ export default function Statement({ party, range, onBack }) {
         <div>
           <span>Entries</span>
           <b>
-            {sales} sale{sales === 1 ? '' : 's'} · {txns} payment{txns === 1 ? '' : 's'}
+            {sales} bill{sales === 1 ? '' : 's'} · {txns} payment{txns === 1 ? '' : 's'}
           </b>
         </div>
         <div className="stm-summary-close">
@@ -166,7 +166,7 @@ export default function Statement({ party, range, onBack }) {
               <b>Printed :</b> {fmtDMY(Date.now())}
             </div>
             <div>
-              <b>Entries :</b> {sales} sales, {txns} transactions
+              <b>Entries :</b> {sales} bills, {txns} transactions
             </div>
           </div>
         </div>

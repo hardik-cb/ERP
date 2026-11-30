@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IconAddPerson, IconBox, IconChevron, IconClose, IconIn, IconLedger, IconMore, IconNote, IconOut, IconPeople, IconPlus, IconReceipt } from './Icons'
+import { IconAddPerson, IconBag, IconBox, IconChevron, IconClose, IconIn, IconLedger, IconMore, IconNote, IconOut, IconPeople, IconPlus, IconReceipt } from './Icons'
 
 // The four main tabs plus the "+ New" button. Phone width: a bar at the bottom.
 // Wide screens (≥ 900 px): a menu on the left.
@@ -89,6 +89,10 @@ export default function Shell({ tab, onTab, actions, children }) {
             </div>
 
             <div className="new-list">
+              <button type="button" onClick={run(actions.newPurchase)}>
+                <IconBag size={20} />
+                <span>New purchase</span>
+              </button>
               <button type="button" onClick={run(actions.note)}>
                 <IconNote size={20} />
                 <span>Note in Memory</span>

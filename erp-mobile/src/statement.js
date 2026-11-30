@@ -57,7 +57,7 @@ export function buildStatementHtml({ items, balances, party, from, to }, { previ
     <div class="title"><div class="om">${esc(SHOP_NAME)}</div><img class="logo" src="${DD_LOGO}" alt="DD Jewellers"><div class="h">TRANSACTION STATEMENT</div></div>
     <div class="box head">
       <div class="hl"><div><b>Party :</b> ${esc(info.who)}</div><div style="margin-top:3px"><b>Period :</b> ${esc(info.period)}</div></div>
-      <div class="hr"><div><b>Printed :</b> ${fmtDMY(Date.now())}</div><div><b>Entries :</b> ${sales} sales, ${items.length - sales} transactions</div></div>
+      <div class="hr"><div><b>Printed :</b> ${fmtDMY(Date.now())}</div><div><b>Entries :</b> ${sales} bills, ${items.length - sales} transactions</div></div>
     </div>
     ${items.length ? sections : '<p style="text-align:center;margin:16px 0">No transactions in this range.</p>'}
     <div class="box tot"><div class="tr"><span>${party ? 'Current balance' : 'Total balance of all parties'}</span><b>${esc(cashText(balances.cash))} · ${esc(metalText(balances.metal))}</b></div></div>`

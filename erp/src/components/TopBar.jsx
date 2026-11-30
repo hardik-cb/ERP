@@ -20,7 +20,8 @@ function formatTime12h(hhmm) {
 
 // Sale page header: back, title with the sale number, and date / time chips
 // (tap to change while the sale is editable).
-export default function TopBar({ title = 'Sale', readOnly, onBack, onPrint, invoiceNo, date, onDateChange, time, onTimeChange }) {
+// billName: 'Sale' or 'Purchase'.
+export default function TopBar({ title = 'Sale', billName = 'Sale', readOnly, onBack, onPrint, invoiceNo, date, onDateChange, time, onTimeChange }) {
   const [editingDate, setEditingDate] = useState(false)
   const [editingTime, setEditingTime] = useState(false)
 
@@ -31,7 +32,7 @@ export default function TopBar({ title = 'Sale', readOnly, onBack, onPrint, invo
       </button>
       <div className="page-header-title">
         <h1>{title}</h1>
-        {invoiceNo !== '' && <span>Sale #{invoiceNo}</span>}
+        {invoiceNo !== '' && <span>{billName} #{invoiceNo}</span>}
       </div>
       <div className="page-header-actions">
         <span className="when-chip">

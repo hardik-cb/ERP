@@ -87,6 +87,13 @@ const SHAPES = {
       <Path d="M4 8v8l8 5 8-5V8" />
     </>
   ),
+  // Shopping bag: New purchase.
+  bag: (
+    <>
+      <Path d="M5 8h14l-1 12H6z" />
+      <Path d="M9 10V7a3 3 0 0 1 6 0v3" />
+    </>
+  ),
   calendar: (
     <>
       <Rect x="4" y="5" width="16" height="15" rx="2" />

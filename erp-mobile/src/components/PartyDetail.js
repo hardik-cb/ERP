@@ -24,7 +24,7 @@ const isNumber = (v) => v === '' || Number.isFinite(Number(v))
 
 // A party opened from Alter Party: read-only with Edit and Delete; Edit changes
 // the name, description and the opening cash and metal.
-export default function PartyDetail({ partyId, onBack, onDone, onSale, onTxn, onStatement }) {
+export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchase, onTxn, onStatement }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [mode, setMode] = useState('view') // view | edit
@@ -77,7 +77,7 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onTxn, on
 
   const remove = () => {
     if (info.bills || info.txns) {
-      const parts = [info.bills && `${info.bills} sale${info.bills > 1 ? 's' : ''}`, info.txns && `${info.txns} transaction${info.txns > 1 ? 's' : ''}`].filter(Boolean)
+      const parts = [info.bills && `${info.bills} bill${info.bills > 1 ? 's' : ''}`, info.txns && `${info.txns} transaction${info.txns > 1 ? 's' : ''}`].filter(Boolean)
       return setError(`This party still has ${parts.join(' and ')}. Delete ${parts.length > 1 ? 'those' : 'it'} first.`)
     }
     Alert.alert(
@@ -161,6 +161,10 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onTxn, on
             <Pressable style={[styles.quickBtn, styles.quickMain]} onPress={() => onSale?.(party)}>
               <Icon name="receipt" size={20} color={theme.brassBright} />
               <Text style={[styles.quickText, { color: theme.heroInk }]}>Sale</Text>
+            </Pressable>
+            <Pressable style={styles.quickBtn} onPress={() => onPurchase?.(party)}>
+              <Icon name="bag" size={20} color={theme.ink} />
+              <Text style={styles.quickText}>Purchase</Text>
             </Pressable>
             <Pressable style={styles.quickBtn} onPress={() => onTxn?.('in', party)}>
               <Icon name="arrowIn" size={20} color={theme.jama} strokeWidth={2.2} />

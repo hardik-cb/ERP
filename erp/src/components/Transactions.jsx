@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import PageHeader from './PageHeader'
 import { getBalances, getParties, getTransactions } from '../api'
 import { kindLabel } from '../txn'
-import { IconClose, IconIn, IconOut, IconPlus, IconPrint, IconReceipt, IconSearch } from './Icons'
+import { IconBag, IconClose, IconIn, IconOut, IconPlus, IconPrint, IconReceipt, IconSearch } from './Icons'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const pad = (n) => String(n).padStart(2, '0')
@@ -31,7 +31,7 @@ const grams = (n) => `${Math.round(Math.abs(n) * 1000) / 1000} g`
 
 const FILTERS = [
   { id: 'all', label: 'All' },
-  { id: 'sales', label: 'Sales' },
+  { id: 'sales', label: 'Bills' },
   { id: 'inout', label: 'In / Out' },
 ]
 
@@ -42,7 +42,7 @@ const kindIcon = (t) => {
   return { cls: 'kind-other', Icon: IconReceipt }
 }
 
-export default function Transactions({ party, onPartyChange, onBack, onTxn, onAddSale, onOpenBill, onOpenTxn, range, onRangeChange, onPrint }) {
+export default function Transactions({ party, onPartyChange, onBack, onTxn, onAddSale, onAddPurchase, onOpenBill, onOpenTxn, range, onRangeChange, onPrint }) {
   const [parties, setParties] = useState([])
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
@@ -193,6 +193,11 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
               <button type="button" className="btn btn-dark" onClick={() => onAddSale(party)}>
                 <IconPlus size={16} /> Add sale
               </button>
+              {onAddPurchase && (
+                <button type="button" className="btn btn-ghost" onClick={() => onAddPurchase(party)}>
+                  <IconBag size={16} /> Add purchase
+                </button>
+              )}
             </div>
           )}
 
@@ -235,7 +240,7 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
                     </span>
                     <span className="ledger-row-amounts">
                       {t.cash != null && <b className={t.cash > 0 ? 'naam' : 'jama'}>Rs {group(t.cash)}</b>}
-                      {t.received != null && <span>received Rs {group(t.received)}</span>}
+                      {t.received != null && <span>{t.billKind === 'purchase' ? 'paid' : 'received'} Rs {group(t.received)}</span>}
                       {t.metal != null && <span className={t.metal > 0 ? 'naam' : 'jama'}>{grams(t.metal)}</span>}
                       {t.cashAfter != null && (
                         <small>

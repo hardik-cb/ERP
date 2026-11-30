@@ -3320,3 +3320,15 @@ Built `playground/image-print/` (outside the ERP repo, not committed): a Node pa
 Added a Gross / Less / Net / Silver totals row to the mockup, then built the whole approved redesign into both apps (web done by a parallel helper agent, phone by the main session): new palette and fonts, bottom tab bar + New sheet, redesigned Sales home, sale form with the gross-metal totals, Ledger, Parties/Items, Party detail, More/Memory, Live bhav, bill/statement footers. Confirmed no database code changed and the same app id and signing key are used, so updating keeps the data. After the user installed it, checked the phone by screenshots, fixed "Rs 0" displays for metal-only amounts and party rows, rebuilt and reinstalled; committed locally.
 
 ---
+
+## 2026-11-30 — Request 177: Purchase
+
+**User:**
+
+> this project have sale but no purcase add purchase functionlity where cash and metal at last will be opposite behaviour to sale
+
+**Agent:**
+
+Added purchases to both apps as the mirror of a sale: new additive column `bill.kind` (`sale`/`purchase`, old bills = sale); the purchase uses the same form and maths, but its ledger rows carry the opposite sign, so cash and metal end up owed **to** the party (Jama) instead of by them; cash on a purchase is "Paid". Entry points: (+) sheet → New purchase, Party detail → Purchase, Ledger (party picked) → Purchase. Lists, ledger, edit log, A4 estimate, receipt and statements label it Purchase (heading PURCHASE, voucher P…, no payment-reminder footer). Separate last-% per party for purchases. Also fixed the settlement summary showing Total 0 when no Pase/Metal was applied (now the labour total). Verified DB logic with a script and the web UI in the browser with throwaway `ZZ` data (removed afterwards); mobile compile-checked only, no tablet test, APK not rebuilt. Not committed.
+
+---

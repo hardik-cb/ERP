@@ -3,7 +3,7 @@
 // rounding, bhav katna row, payment lines, Prev Bal / Final Balance.
 // The printer only has ASCII, so "₹" is printed as "Rs" and other non-ASCII
 // characters as "?".
-import { groupIN, itemTotals, katnaRow, labourRows, paymentLines } from './calc'
+import { billSign, groupIN, isPurchase, itemTotals, katnaRow, labourRows, paymentLines } from './calc'
 import { kindLabel, statementInfo, txnLines } from './txn'
 
 export const RECEIPT_COLS = 48
@@ -44,7 +44,8 @@ const wt = (n) => {
   const v = Math.round((Number(n) || 0) * 100) / 100
   return Number.isInteger(v) ? groupIN(v) : String(v)
 }
-const voucherNo = (billNo) => `S${String(billNo).padStart(7, '0')}`
+// S = sale, P = purchase (bill numbers are shared).
+const voucherNo = (billNo, kind) => `${kind === 'purchase' ? 'P' : 'S'}${String(billNo).padStart(7, '0')}`
 const side = (n) => (n < 0 ? 'Jama' : 'Naam')
 
 const ascii = (s) =>
@@ -189,13 +190,15 @@ export function estimateModel(bill) {
   const s = bill.settlement
   const cashDue = s ? s.amount : totalAmount
   const metalDue = !s ? totalSilver : s.mode === 'metal' ? s.metalBalance : 0
+  // A purchase moves the party's balance the other way (the shop owes them).
+  const sign = billSign(bill.kind)
   return {
     rows,
     totals: { gross: sum('gross'), less: sum('less'), net: sum('net'), silver: totalSilver, amount: totalAmount },
     katna,
-    payment: paymentLines({ settlement: s, received: bill.received, weightTotal: totalSilver, labourTotal: totalAmount }),
+    payment: paymentLines({ settlement: s, received: bill.received, weightTotal: totalSilver, labourTotal: totalAmount, kind: bill.kind }),
     prev: { cash: bill.prevDues.rs, metal: bill.prevDues.metal },
-    final: { cash: bill.prevDues.rs + cashDue - bill.received, metal: bill.prevDues.metal + metalDue },
+    final: { cash: bill.prevDues.rs + sign * (cashDue - bill.received), metal: bill.prevDues.metal + sign * metalDue },
   }
 }
 
@@ -219,7 +222,7 @@ function writeEstimateBody(b, bill) {
   const W = RECEIPT_COLS
   b.rule('=')
   b.bold(true).line(lr(`A/C: ${bill.partyName}`, `Time: ${fmtTime(bill.billTs)}`)).bold(false)
-  b.line(lr(`No: ${voucherNo(bill.billNo)}`, `Date: ${fmtDate(bill.billTs)}`))
+  b.line(lr(`No: ${voucherNo(bill.billNo, bill.kind)}`, `Date: ${fmtDate(bill.billTs)}`))
   if (bill.remark && String(bill.remark).trim()) {
     wrap(`Remark: ${String(bill.remark).trim()}`, W).forEach((l) => b.line(l))
   }
@@ -260,10 +263,12 @@ function writeEstimateBody(b, bill) {
 // ESC/POS bytes for one estimate. banner (e.g. "TEST PRINT") prints above the heading.
 export function buildReceipt(bill, { banner, footer } = {}) {
   const b = new Bytes().raw(ESC, 0x40) // initialise
-  writeHeader(b, 'ROUGH ESTIMATE', { banner })
+  const purchase = isPurchase(bill.kind)
+  writeHeader(b, purchase ? 'PURCHASE' : 'ROUGH ESTIMATE', { banner })
   writeEstimateBody(b, bill)
   b.rule('=')
-  writeFooter(b, footer)
+  // The payment reminder is for customers, not for a purchase.
+  writeFooter(b, purchase && footer === undefined ? '' : footer)
   return b.bytes()
 }
 
@@ -350,14 +355,14 @@ export function buildStatementReceipt({ items, balances, party, from, to }, { ba
   b.line(`Period: ${info.period}`)
   b.line(`Printed: ${fmtDate(Date.now())} ${fmtTime(Date.now())}`)
   const sales = items.filter((i) => i.kind === 'sale').length
-  b.line(`Entries: ${sales} sales, ${items.length - sales} transactions`)
+  b.line(`Entries: ${sales} bills, ${items.length - sales} transactions`)
   if (!items.length) {
     b.rule()
     b.line('No transactions in this range.')
   }
   for (const item of items) {
     if (item.kind === 'sale') {
-      b.feed(1).align(1).bold(true).line(`SALE #${item.bill.billNo}`).bold(false).align(0)
+      b.feed(1).align(1).bold(true).line(`${isPurchase(item.bill.kind) ? 'PURCHASE' : 'SALE'} #${item.bill.billNo}`).bold(false).align(0)
       writeEstimateBody(b, item.bill)
     } else {
       b.rule('=')

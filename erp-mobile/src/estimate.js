@@ -3,7 +3,7 @@ import * as Print from 'expo-print'
 import * as Sharing from 'expo-sharing'
 import { SHOP_NAME } from './data'
 import { DD_LOGO } from './logo'
-import { itemTotals, katnaRow, paymentLines, labourRows } from './calc'
+import { billSign, isPurchase, itemTotals, katnaRow, paymentLines, labourRows } from './calc'
 import { getBill } from './db'
 
 
@@ -17,7 +17,8 @@ const wt = (n) => {
   const v = Math.round((Number(n) || 0) * 100) / 100
   return Number.isInteger(v) ? v.toLocaleString('en-IN') : String(v)
 }
-const voucherNo = (billNo) => `S${String(billNo).padStart(7, '0')}`
+// S = sale, P = purchase (bill numbers are shared).
+const voucherNo = (billNo, kind) => `${kind === 'purchase' ? 'P' : 'S'}${String(billNo).padStart(7, '0')}`
 // Positive = the party owes the shop ("Naam"), negative = the shop owes the party ("Jama").
 const side = (n) => (n < 0 ? '(Jama)' : '(Naam)')
 // File name: <party name>-<bill date>, with characters Android disallows removed.
@@ -73,9 +74,11 @@ export function estimateSectionHtml(bill, { showShop = true } = {}) {
   const s = bill.settlement
   const cashDue = s ? s.amount : totalAmount
   const metalDue = !s ? totalSilver : s.mode === 'metal' ? s.metalBalance : 0
-  const finalCash = bill.prevDues.rs + cashDue - bill.received
-  const finalMetal = bill.prevDues.metal + metalDue
-  const payment = paymentLines({ settlement: s, received: bill.received, weightTotal: totalSilver, labourTotal: totalAmount })
+  // A purchase moves the party's balance the other way (the shop owes them).
+  const sign = billSign(bill.kind)
+  const finalCash = bill.prevDues.rs + sign * (cashDue - bill.received)
+  const finalMetal = bill.prevDues.metal + sign * metalDue
+  const payment = paymentLines({ settlement: s, received: bill.received, weightTotal: totalSilver, labourTotal: totalAmount, kind: bill.kind })
   const paymentHtml = payment.length
     ? `<div class="box pay"><div class="pt">Payment</div>${payment
       .map((l) => `<div class="pr"><span>${esc(l.label)}</span><b>${esc(l.value)}</b></div>`)
@@ -100,10 +103,10 @@ export function estimateSectionHtml(bill, { showShop = true } = {}) {
     <span class="bv"><b>${num(Math.abs(metal))} Gm</b><small>${side(metal)}</small></span>
     <span class="bv"><b>Rs. ${num(Math.abs(cash))}</b><small>${side(cash)}</small></span></div>`
 
-  return `    <div class="title">${showShop ? `<div class="om">${esc(SHOP_NAME)}</div><img class="logo" src="${DD_LOGO}" alt="DD Jewellers">` : ''}<div class="h">ROUGH ESTIMATE</div></div>
+  return `    <div class="title">${showShop ? `<div class="om">${esc(SHOP_NAME)}</div><img class="logo" src="${DD_LOGO}" alt="DD Jewellers">` : ''}<div class="h">${isPurchase(bill.kind) ? 'PURCHASE' : 'ROUGH ESTIMATE'}</div></div>
     <div class="box head">
       <div class="hl"><div><b>A/C of :</b> ${esc(bill.partyName)}</div><div style="margin-top:3px"><b>Remark :</b> ${esc(bill.remark)}</div></div>
-      <div class="hr"><div><b>Voucher No. :</b> ${voucherNo(bill.billNo)}</div><div><b>Date :</b> ${fmtDate(bill.billTs)}</div></div>
+      <div class="hr"><div><b>Voucher No. :</b> ${voucherNo(bill.billNo, bill.kind)}</div><div><b>Date :</b> ${fmtDate(bill.billTs)}</div></div>
     </div>
     <table>
       <thead><tr><th class="d">Description</th><th>Gr. Wt.</th><th>L. Wt.</th><th>Net Wt.</th>
@@ -115,7 +118,7 @@ export function estimateSectionHtml(bill, { showShop = true } = {}) {
     </table>
     ${paymentHtml}
     <div class="box bals">${bal('Prev Bal', bill.prevDues.metal, bill.prevDues.rs)}${bal('Final Balance', finalMetal, finalCash)}</div>
-    ${showShop ? '<div class="foot">PLEASE MAKE THE PAYMENT WITHIN 15 Days</div>' : ''}`
+    ${showShop && !isPurchase(bill.kind) ? '<div class="foot">PLEASE MAKE THE PAYMENT WITHIN 15 Days</div>' : ''}`
 }
 
 // preview: HTML for the in-app WebView (fits the screen width); otherwise the
@@ -199,7 +202,7 @@ export const sharePdf = (bill) =>
   sharePdfHtml({
     html: buildEstimateHtml(bill),
     fileName: estimateFileName(bill),
-    dialogTitle: `Estimate ${voucherNo(bill.billNo)}`,
+    dialogTitle: `Estimate ${voucherNo(bill.billNo, bill.kind)}`,
   })
 
 export const savePdf = (bill) => savePdfHtml(buildEstimateHtml(bill))
