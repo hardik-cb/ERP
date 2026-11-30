@@ -47,7 +47,7 @@ The web app exists so features can be tested in a browser against a real SQLite 
 - Opening balance edits (Alter Party) shift the party balance and the running `balance_after` values; they are not logged.
 
 ## Screens and navigation
-Both apps use a single `screen` state in `App` (no router): `'list'`, `'new'`, `'newPurchase'`, `{ newFor: party, kind?: 'purchase' }`, `{ billNo, edit?, back? }`, `{ estimate: billNo, back? }`, `'transactions'`, `{ txn: 'in'|'out', party, txnId? }`, `{ newFor: party }`, `{ statement: true }`, `'stock'`, `{ stockItem: name }`, `{ stockAdjust: true, name?, back }`, `'alterParty'`, `'addParty'`, `{ partyDetail: id }`, `'alterItem'`, `'addItem'`, `{ itemDetail: item }`. Mobile also maps Android back (`BackHandler`) up one level. `back` on a screen object says where ← returns.
+Both apps use a single `screen` state in `App` (no router): `'list'`, `'new'`, `'newPurchase'`, `{ newFor: party, kind?: 'purchase' }`, `{ billNo, edit?, back? }`, `{ estimate: billNo, back? }`, `'transactions'`, `{ txn: 'in'|'out', party, txnId? }`, `{ newFor: party }`, `{ statement: true }`, `'stock'`, `{ stockItem: name }`, `{ owed: 'collect'|'pay' }`, `{ partyDetail: id, back? }`, `{ stockAdjust: true, name?, back }`, `'alterParty'`, `'addParty'`, `{ partyDetail: id }`, `'alterItem'`, `'addItem'`, `{ itemDetail: item }`. Mobile also maps Android back (`BackHandler`) up one level. `back` on a screen object says where ← returns.
 
 Sale list → bottom pills: **Add Sale**, a round **+** (pop-out: Alter Party / Alter Items), **Transaction**. Transactions screen: totals, party search, from/to dates, print (statement), per-party pills (Transaction In / Out / Add Sale). Cards open the sale or the transaction (view → Edit / Delete).
 

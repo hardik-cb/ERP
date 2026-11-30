@@ -679,3 +679,13 @@
 .stock-line span { flex: 1; }
 .stock-total { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--jama-soft); color: var(--jama); font-size: 13px; font-weight: 600; }
 .stock-total b { font-family: var(--font-display); font-size: 16px; }
+
+/* ---------- To collect / To pay (Sales home totals open the parties behind them) ---------- */
+.owed-tile-link { border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.owed-tile-link:hover { background: var(--field); }
+.owed-hero { border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 2px; }
+.owed-hero span { font-size: 13px; font-weight: 600; }
+.owed-hero b { font-family: var(--font-display); font-size: 30px; font-variant-numeric: tabular-nums; }
+.owed-hero small { font-size: 14px; font-weight: 600; }
+.owed-hero-naam { background: var(--naam-soft); color: var(--naam); }
+.owed-hero-jama { background: var(--jama-soft); color: var(--jama); }

@@ -21,6 +21,7 @@ import SaleList from './src/components/SaleList'
 import LiveBhav from './src/components/LiveBhav'
 import Memory from './src/components/Memory'
 import Stock from './src/components/Stock'
+import Owed from './src/components/Owed'
 import StockItem from './src/components/StockItem'
 import StockAdjust from './src/components/StockAdjust'
 import Transactions from './src/components/Transactions'
@@ -624,6 +625,10 @@ function Main() {
   // Android's back button goes up one level: Add Party/Items -> Alter Party/Items -> list.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (screen.partyDetail && screen.back) {
+        setScreen(screen.back)
+        return true
+      }
       if (screen === 'addParty' || screen.partyDetail) {
         setScreen('alterParty')
         return true
@@ -676,9 +681,9 @@ function Main() {
         onPaymentIn={() => setScreen({ txn: 'in', party: null })}
         onPaymentOut={() => setScreen({ txn: 'out', party: null })}
         onAlterParty={() => setScreen('alterParty')}
-        onLiveBhav={() => setScreen('liveBhav')}
         onAlterItem={() => setScreen('alterItem')}
         onMemory={() => setScreen('memory')}
+        onOwed={(side) => setScreen({ owed: side })}
         onPrint={(billNo) => setScreen({ estimate: billNo })}
         onTransactions={() => setScreen('transactions')}
       />
@@ -717,6 +722,9 @@ function Main() {
   }
   if (screen.estimate) {
     return <Estimate billNo={screen.estimate} onBack={() => setScreen(screen.back || 'list')} />
+  }
+  if (screen.owed) {
+    return <Owed side={screen.owed} onBack={() => setScreen('list')} onOpenParty={(p) => setScreen({ partyDetail: p.id, back: { owed: screen.owed } })} />
   }
   if (screen === 'stock') {
     return withTabs(<Stock onOpen={(name) => setScreen({ stockItem: name })} onAdjust={() => setScreen({ stockAdjust: true, back: 'stock' })} />)
@@ -764,18 +772,20 @@ function Main() {
     return <AddParty onBack={() => setScreen('alterParty')} onDone={() => setScreen('alterParty')} />
   }
   if (screen.partyDetail) {
+    // Opened from To collect / To pay: back returns there (kept through its sub-screens).
+    const here = { partyDetail: screen.partyDetail, back: screen.back }
     return (
       <PartyDetail
         partyId={screen.partyDetail}
-        onBack={() => setScreen('alterParty')}
-        onDone={() => setScreen('alterParty')}
-        onSale={(p) => setScreen({ newFor: p, back: { partyDetail: p.id } })}
-        onPurchase={(p) => setScreen({ newFor: p, kind: 'purchase', back: { partyDetail: p.id } })}
-        onTxn={(direction, p) => setScreen({ txn: direction, party: p, back: { partyDetail: p.id } })}
+        onBack={() => setScreen(screen.back || 'alterParty')}
+        onDone={() => setScreen(screen.back || 'alterParty')}
+        onSale={(p) => setScreen({ newFor: p, back: here })}
+        onPurchase={(p) => setScreen({ newFor: p, kind: 'purchase', back: here })}
+        onTxn={(direction, p) => setScreen({ txn: direction, party: p, back: here })}
         onStatement={(p) => {
           setTxnParty(p)
           setTxnRange({ from: null, to: null })
-          setScreen({ statement: true, back: { partyDetail: p.id } })
+          setScreen({ statement: true, back: here })
         }}
       />
     )

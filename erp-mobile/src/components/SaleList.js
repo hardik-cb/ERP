@@ -3,7 +3,6 @@ import { Alert, FlatList, Modal, Platform, Pressable, StatusBar, StyleSheet, Tex
 import Icon from './Icon'
 import { deleteBill, getBills, listParties } from '../db'
 import { shareEstimate } from '../estimate'
-import { silverAsk, watchLiveRates } from '../liveRates'
 import { fonts, useTheme } from '../theme'
 
 // There is no due-date field on a bill yet, so it is shown as the sale date
@@ -32,14 +31,8 @@ function statusOf(bill) {
 }
 const STATUS = { unpaid: 'Unpaid', partial: 'Partly paid', paid: 'Paid' }
 
-// Gold 99.50 ask from the same feed (shown small on the bhav card).
-function goldAsk(state) {
-  const p = state?.rates?.products?.find((x) => String(x.name).trim().toLowerCase().startsWith('gold 99.5'))
-  const v = Number(String(p?.ask ?? '').replace(/,/g, ''))
-  return Number.isFinite(v) && v > 0 ? v : null
-}
-
-export default function SaleList({ onAdd, onOpen, onEdit, onLiveBhav, onPrint, onMemory }) {
+// onOwed('collect' | 'pay') opens the list of parties behind a total.
+export default function SaleList({ onAdd, onOpen, onEdit, onPrint, onMemory, onOwed }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [bills, setBills] = useState([])
@@ -48,7 +41,6 @@ export default function SaleList({ onAdd, onOpen, onEdit, onLiveBhav, onPrint, o
   const [query, setQuery] = useState('')
   const [menuBill, setMenuBill] = useState(null) // bill whose ⋮ menu is open
   const [totals, setTotals] = useState(null) // { collect: {cash, metal}, pay: {cash, metal} }
-  const [feed, setFeed] = useState(null)
 
   const load = () =>
     Promise.all([getBills(), listParties()])
@@ -68,10 +60,6 @@ export default function SaleList({ onAdd, onOpen, onEdit, onLiveBhav, onPrint, o
   useEffect(() => {
     load()
   }, [])
-  useEffect(() => watchLiveRates(setFeed), [])
-  const silver = silverAsk(feed)
-  const gold = goldAsk(feed)
-  const live = feed?.status === 'live' || feed?.status === 'fallback'
 
   const share = async (billNo) => {
     try {
@@ -145,35 +133,24 @@ export default function SaleList({ onAdd, onOpen, onEdit, onLiveBhav, onPrint, o
 
       {!searching && (
         <>
-          <Pressable style={styles.bhav} onPress={onLiveBhav}>
-            <View style={styles.flex}>
-              <View style={styles.bhavLabelRow}>
-                <View style={[styles.dot, { backgroundColor: live ? '#4ADE80' : theme.heroSoft }]} />
-                <Text style={styles.bhavLabel}>Silver 99.99 · {live ? 'live bhav' : 'connecting…'}</Text>
-              </View>
-              <Text style={styles.bhavRate}>
-                {silver ? `Rs ${money(silver)}` : 'Rs —'}
-                <Text style={styles.bhavUnit}> /kg</Text>
-              </Text>
-            </View>
-            <View style={styles.bhavRight}>
-              {gold ? <Text style={styles.bhavSmall}>Gold Rs {money(gold)}</Text> : null}
-              <Icon name="chevronRight" size={18} color={theme.heroSoft} strokeWidth={2} />
-            </View>
-          </Pressable>
-
           {totals && (
             <View style={styles.totals}>
-              <View style={styles.totalCard}>
-                <Text style={styles.totalLabel}>To collect · Naam</Text>
+              <Pressable style={styles.totalCard} onPress={() => onOwed?.('collect')} accessibilityLabel="Show parties to collect from">
+                <View style={styles.totalHead}>
+                  <Text style={styles.totalLabel}>To collect · Naam</Text>
+                  <Icon name="chevronRight" size={16} color={theme.inkSoft} strokeWidth={2} />
+                </View>
                 <Text style={[styles.totalValue, { color: theme.naam }]}>Rs {money(totals.collect.cash)}</Text>
                 <Text style={[styles.totalSub, { color: theme.naam }]}>{grams(totals.collect.metal)} silver</Text>
-              </View>
-              <View style={styles.totalCard}>
-                <Text style={styles.totalLabel}>To pay · Jama</Text>
+              </Pressable>
+              <Pressable style={styles.totalCard} onPress={() => onOwed?.('pay')} accessibilityLabel="Show parties to pay">
+                <View style={styles.totalHead}>
+                  <Text style={styles.totalLabel}>To pay · Jama</Text>
+                  <Icon name="chevronRight" size={16} color={theme.inkSoft} strokeWidth={2} />
+                </View>
                 <Text style={[styles.totalValue, { color: theme.jama }]}>Rs {money(totals.pay.cash)}</Text>
                 <Text style={[styles.totalSub, { color: theme.jama }]}>{grams(totals.pay.metal)} silver</Text>
-              </View>
+              </Pressable>
             </View>
           )}
         </>
@@ -314,15 +291,8 @@ function makeStyles(theme) {
       fontSize: 16,
       color: theme.ink,
     },
-    bhav: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: theme.hero, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16 },
-    bhavLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    dot: { width: 7, height: 7, borderRadius: 4 },
-    bhavLabel: { fontSize: 12, color: theme.heroSoft, fontWeight: '500' },
-    bhavRate: { fontFamily: fonts.displaySemi, fontSize: 26, color: theme.heroInk, marginTop: 2 },
-    bhavUnit: { fontSize: 14, color: theme.heroSoft },
-    bhavRight: { alignItems: 'flex-end', gap: 6 },
-    bhavSmall: { fontSize: 12, color: theme.heroSoft },
     totals: { flexDirection: 'row', gap: 10 },
+    totalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     totalCard: { flex: 1, backgroundColor: theme.cardBg, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, gap: 2 },
     totalLabel: { fontSize: 12, color: theme.inkSoft, fontWeight: '500' },
     totalValue: { fontFamily: fonts.displaySemi, fontSize: 19 },

@@ -5,6 +5,7 @@ import ConfirmHost, { askConfirm } from './components/ConfirmHost'
 import LiveBhav from './components/LiveBhav'
 import Memory from './components/Memory'
 import Stock from './components/Stock'
+import Owed from './components/Owed'
 import StockItem from './components/StockItem'
 import StockAdjust from './components/StockAdjust'
 import Transactions from './components/Transactions'
@@ -536,6 +537,9 @@ function Screens() {
       />
     )
   }
+  if (screen.owed) {
+    return <Owed side={screen.owed} onBack={() => setScreen('list')} onOpenParty={(p) => setScreen({ partyDetail: p.id, back: { owed: screen.owed } })} />
+  }
   if (screen === 'stock') {
     return inShell(<Stock onOpen={(name) => setScreen({ stockItem: name })} onAdjust={() => setScreen({ stockAdjust: true, back: 'stock' })} />)
   }
@@ -578,12 +582,13 @@ function Screens() {
     return <AddParty onBack={() => setScreen('alterParty')} onDone={() => setScreen('alterParty')} />
   }
   if (screen.partyDetail) {
-    const here = { partyDetail: screen.partyDetail }
+    // Opened from To collect / To pay: back returns there (kept through its sub-screens).
+    const here = { partyDetail: screen.partyDetail, back: screen.back }
     return (
       <PartyDetail
         partyId={screen.partyDetail}
-        onBack={() => setScreen('alterParty')}
-        onDone={() => setScreen('alterParty')}
+        onBack={() => setScreen(screen.back || 'alterParty')}
+        onDone={() => setScreen(screen.back || 'alterParty')}
         onSale={(party) => setScreen({ newFor: party, back: here })}
         onPurchase={(party) => setScreen({ newFor: party, kind: 'purchase', back: here })}
         onTxn={(direction, party) => setScreen({ txn: direction, party, back: here })}
@@ -612,7 +617,7 @@ function Screens() {
   if (screen === 'list') {
     return inShell(
       <SaleList
-        onLiveBhav={() => setScreen('liveBhav')}
+        onOwed={(side) => setScreen({ owed: side })}
         onMemory={() => setScreen('memory')}
         onOpen={(billNo) => setScreen({ billNo })}
         onEdit={(billNo) => setScreen({ billNo, edit: true })}

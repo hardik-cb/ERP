@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { deleteBill, getBills, listParties } from '../api'
 import { askConfirm } from './ConfirmHost'
 import { SHOP_NAME } from '../data'
-import { watchLiveRates } from '../liveRates'
 import { IconClose, IconMore, IconNote, IconPrint, IconSearch } from './Icons'
 
 // There is no due-date field on a bill yet, so it is shown as the sale date
@@ -37,31 +36,14 @@ function statusOf(bill) {
   return { label: 'Unpaid', cls: 'unpaid' }
 }
 
-// Live feed products by name (Silver 99.99 per kg, Gold 99.50 per 10 g).
-const num = (v) => {
-  const n = Number(String(v ?? '').replace(/,/g, ''))
-  return Number.isFinite(n) && n > 0 ? n : null
-}
-const product = (state, name) => state?.rates?.products?.find((p) => String(p.name).trim().toLowerCase() === name)
-
-function useLiveCard() {
-  const [state, setState] = useState(null)
-  useEffect(() => watchLiveRates(setState, { restUrl: '/api/live-latest' }), [])
-  return {
-    silver: num(product(state, 'silver 99.99')?.ask),
-    gold: num(product(state, 'gold 99.50')?.ask),
-    status: state?.status || 'connecting',
-  }
-}
-
-export default function SaleList({ onOpen, onEdit, onPrint, onLiveBhav, onMemory }) {
+// onOwed('collect' | 'pay') opens the list of parties behind a total.
+export default function SaleList({ onOpen, onEdit, onPrint, onMemory, onOwed }) {
   const [bills, setBills] = useState([])
   const [loaded, setLoaded] = useState(false)
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
   const [menuFor, setMenuFor] = useState(null) // billNo whose ⋮ menu is open
   const [owed, setOwed] = useState(null) // { collect: {cash, metal}, pay: {cash, metal} }
-  const live = useLiveCard()
 
   const load = () =>
     getBills()
@@ -117,7 +99,6 @@ export default function SaleList({ onOpen, onEdit, onPrint, onLiveBhav, onMemory
     else groups.push({ ts: b.billTs, bills: [b] })
   }
 
-  const liveOn = live.status === 'live' || live.status === 'fallback'
 
   return (
     <div className="page">
@@ -162,34 +143,17 @@ export default function SaleList({ onOpen, onEdit, onPrint, onLiveBhav, onMemory
       </header>
 
       <div className="page-body">
-        <button type="button" className="bhav-card" onClick={onLiveBhav}>
-          <span className="bhav-card-main">
-            <span className="bhav-card-label">
-              <span className={`live-pip ${liveOn ? 'on' : ''}`} aria-hidden="true" />
-              Silver 99.99 · live bhav
-            </span>
-            <span className="bhav-card-rate">
-              {live.silver ? `Rs ${money(live.silver)}` : 'Waiting for bhav…'}
-              {live.silver && <small> /kg</small>}
-            </span>
-          </span>
-          <span className="bhav-card-side">
-            {live.gold ? <span>Gold Rs {money(live.gold)}</span> : <span>Gold —</span>}
-            <span className="bhav-card-open">Open ›</span>
-          </span>
-        </button>
-
         <section className="owed-grid" aria-label="Totals">
-          <div className="owed-tile">
-            <span>To collect · Naam</span>
+          <button type="button" className="owed-tile owed-tile-link" onClick={() => onOwed?.('collect')}>
+            <span>To collect · Naam ›</span>
             <b className="naam">Rs {owed ? money(owed.collect.cash) : '…'}</b>
             <small className="naam">{owed ? `${grams(owed.collect.metal)} silver` : ''}</small>
-          </div>
-          <div className="owed-tile">
-            <span>To pay · Jama</span>
+          </button>
+          <button type="button" className="owed-tile owed-tile-link" onClick={() => onOwed?.('pay')}>
+            <span>To pay · Jama ›</span>
             <b className="jama">Rs {owed ? money(owed.pay.cash) : '…'}</b>
             <small className="jama">{owed ? `${grams(owed.pay.metal)} silver` : ''}</small>
-          </div>
+          </button>
         </section>
 
         <div className="section-head">

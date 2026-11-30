@@ -3388,3 +3388,15 @@ Took read-only screenshots of the tablet (Sales home, Parties list): every party
 Updated the design (no stock line or warning on the sale form, grams only, no low-stock alert), explained the purchase/sale artboards were the existing form, removed the sale artboard. Built inventory in both apps: stock computed from live bill lines (purchase +, sale −, net grams) plus manual adjustments, counted from install time (`meta.stock_start`) so old sales don't go negative; Stock tab (replaces More; Memory via a button on the Sales home), item stock with movements, Adjust stock, stock line under each item on the purchase form only. Verified with a DB script and in the browser with `ZZ` test data (removed); mobile compile-checked; APK built.
 
 ---
+
+## 2026-11-30 — Request 186: remove live bhav card; To collect / To pay lists
+
+**User:**
+
+> remove the live bhav from top for now; clicking on to collect and to pay will load all entries to collect and to pay
+
+**Agent:**
+
+Removed the live bhav card from the Sales home in both apps (still reachable via Memory and the Pase/Metal popups). Made the To collect / To pay cards open a list of the parties behind each total (Naam or Jama cash and metal per party, largest first, total on top); tapping a party opens its page and back returns to the list. Tested on the web with `ZZ` parties (removed), mobile compile-checked, APK built.
+
+---
