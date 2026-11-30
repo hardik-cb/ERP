@@ -4,6 +4,9 @@ import { warmUpPrinter } from './printer'
 import ConfirmHost, { askConfirm } from './components/ConfirmHost'
 import LiveBhav from './components/LiveBhav'
 import Memory from './components/Memory'
+import Stock from './components/Stock'
+import StockItem from './components/StockItem'
+import StockAdjust from './components/StockAdjust'
 import Transactions from './components/Transactions'
 import TransactionForm from './components/TransactionForm'
 import Statement from './components/Statement'
@@ -28,7 +31,7 @@ import { createId } from './id'
 import EditLog from './components/EditLog'
 import Shell from './components/Shell'
 import { IconPrint } from './components/Icons'
-import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyItemRates, saveBill, updateBill } from './api'
+import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyItemRates, getStockMap, saveBill, updateBill } from './api'
 import './App.css'
 
 const dateStr = (d) =>
@@ -65,6 +68,25 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
   const [popup, setPopup] = useState(null)
 
   const totals = useMemo(() => grandTotals(items), [items])
+  // Purchase only: current stock per item (this bill left out), to show
+  // "Stock before -> after" under each line. Sales change stock without showing it.
+  const [stockMap, setStockMap] = useState(null)
+  useEffect(() => {
+    if (kind === 'purchase') getStockMap({ excludeBillNo: billNo }).then(setStockMap).catch(() => {})
+  }, [kind, billNo])
+  const stockLines = useMemo(() => {
+    if (kind !== 'purchase' || !stockMap) return {}
+    const running = { ...stockMap }
+    const out = {}
+    for (const it of items) {
+      const key = String(it.name).trim().toLowerCase()
+      const before = running[key] || 0
+      const add = Math.round(itemTotals(it).netWt)
+      running[key] = before + add
+      out[it.id] = { before, after: before + add, add }
+    }
+    return out
+  }, [kind, stockMap, items])
   // Gross / less (packing) / net weight of all items, for the totals row.
   const weights = useMemo(
     () =>
@@ -327,6 +349,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
                 onOpenPackaging={() => openPopup('packaging', item.id)}
                 onRemove={() => removeItem(item.id)}
                 readOnly={readOnly}
+                stock={stockLines[item.id]}
               />
             ))}
             {items.length === 0 && <p className="muted items-empty">No items yet.</p>}
@@ -357,6 +380,12 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
               <span className="muted">Labour</span>
               <b>{fmtRs(totals.rs)}</b>
             </div>
+            {kind === 'purchase' && weights.net > 0 && (
+              <div className="stock-total">
+                <span>{readOnly ? 'Added to stock' : 'Adds to stock on save'}</span>
+                <b>+{fmtWt(weights.net)}</b>
+              </div>
+            )}
 
             <SettlementSection
               kind={kind}
@@ -449,8 +478,8 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
 }
 
 // Screens with the tab bar, and which tab each belongs to.
-const TAB_OF = { list: 'sales', transactions: 'ledger', alterParty: 'parties', alterItem: 'parties', memory: 'more' }
-const TAB_SCREEN = { sales: 'list', ledger: 'transactions', parties: 'alterParty', more: 'memory' }
+const TAB_OF = { list: 'sales', transactions: 'ledger', alterParty: 'parties', alterItem: 'parties', stock: 'stock', memory: undefined }
+const TAB_SCREEN = { sales: 'list', ledger: 'transactions', parties: 'alterParty', stock: 'stock' }
 
 function Screens() {
   // 'list' | 'new' | 'alterParty' | 'addParty' | 'alterItem' | 'addItem' | { billNo, edit? } to view (or edit) a bill
@@ -504,6 +533,29 @@ function Screens() {
         txnId={screen.txnId}
         onBack={() => setScreen(back)}
         onDone={() => setScreen(back)}
+      />
+    )
+  }
+  if (screen === 'stock') {
+    return inShell(<Stock onOpen={(name) => setScreen({ stockItem: name })} onAdjust={() => setScreen({ stockAdjust: true, back: 'stock' })} />)
+  }
+  if (screen.stockItem) {
+    const here = { stockItem: screen.stockItem }
+    return (
+      <StockItem
+        name={screen.stockItem}
+        onBack={() => setScreen('stock')}
+        onAdjust={(name) => setScreen({ stockAdjust: true, name, back: here })}
+        onOpenBill={(billNo) => setScreen({ billNo, back: here })}
+      />
+    )
+  }
+  if (screen.stockAdjust) {
+    return (
+      <StockAdjust
+        name={screen.name}
+        onBack={() => setScreen(screen.back || 'stock')}
+        onDone={(name) => setScreen(screen.name ? screen.back : { stockItem: name })}
       />
     )
   }
@@ -561,6 +613,7 @@ function Screens() {
     return inShell(
       <SaleList
         onLiveBhav={() => setScreen('liveBhav')}
+        onMemory={() => setScreen('memory')}
         onOpen={(billNo) => setScreen({ billNo })}
         onEdit={(billNo) => setScreen({ billNo, edit: true })}
         onPrint={(billNo) => setScreen({ estimate: billNo })}

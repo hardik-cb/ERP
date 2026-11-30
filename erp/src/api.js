@@ -105,3 +105,11 @@ export const printRaw = (data) => post('/api/print', { data })
 export const listNotes = () => request('/api/notes')
 export const addNote = (text) => post('/api/notes', { text })
 export const deleteNote = (id) => request(`/api/notes/${encodeURIComponent(id)}`, { method: 'DELETE' })
+
+// Inventory (stock per item in net grams; see db.js getStock)
+export const getStock = () => request('/api/stock')
+export const getItemStock = (name) => request(`/api/stock/item?name=${encodeURIComponent(name)}`)
+export const getStockMap = ({ excludeBillNo } = {}) =>
+  request(`/api/stock/map${excludeBillNo ? `?excludeBillNo=${excludeBillNo}` : ''}`)
+export const addStockAdjustment = (fields) => post('/api/stock/adjust', fields)
+export const deleteStockAdjustment = (id) => request(`/api/stock/adjust/${encodeURIComponent(id)}`, { method: 'DELETE' })

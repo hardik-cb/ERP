@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IconAddPerson, IconBag, IconBox, IconClose, IconIn, IconLedger, IconMore, IconNote, IconOut, IconPeople, IconPlus, IconReceipt } from './Icons'
+import { IconAddPerson, IconBag, IconBox, IconClose, IconIn, IconLedger, IconNote, IconOut, IconPeople, IconPlus, IconReceipt } from './Icons'
 
 // The four main tabs plus the "+ New" button. Phone width: a bar at the bottom.
 // Wide screens (≥ 900 px): a menu on the left.
@@ -7,7 +7,7 @@ const TABS = [
   { id: 'sales', label: 'Sales', Icon: IconReceipt },
   { id: 'ledger', label: 'Ledger', Icon: IconLedger },
   { id: 'parties', label: 'Parties', Icon: IconPeople },
-  { id: 'more', label: 'More', Icon: IconMore },
+  { id: 'stock', label: 'Stock', Icon: IconBox },
 ]
 
 export default function Shell({ tab, onTab, actions, children }) {

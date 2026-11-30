@@ -20,6 +20,9 @@ import TabBar, { NewSheet } from './src/components/TabBar'
 import SaleList from './src/components/SaleList'
 import LiveBhav from './src/components/LiveBhav'
 import Memory from './src/components/Memory'
+import Stock from './src/components/Stock'
+import StockItem from './src/components/StockItem'
+import StockAdjust from './src/components/StockAdjust'
 import Transactions from './src/components/Transactions'
 import TransactionForm from './src/components/TransactionForm'
 import Statement from './src/components/Statement'
@@ -41,7 +44,7 @@ import SettlementSection from './src/components/SettlementSection'
 import { billTitle, grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './src/calc'
 import { createId } from './src/id'
 import EditLog from './src/components/EditLog'
-import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyItemRates, saveBill, updateBill } from './src/db'
+import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyItemRates, getStockMap, saveBill, updateBill } from './src/db'
 import { fonts, sideColor, useTheme } from './src/theme'
 import { resumeBhavLive } from './modules/bhav-live'
 import { warmUpPrinter } from './src/printer'
@@ -76,6 +79,25 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
   const [popup, setPopup] = useState(null)
 
   const totals = useMemo(() => grandTotals(items), [items])
+  // Purchase only: current stock per item (this bill left out), to show
+  // "Stock before -> after" under each line. Sales change stock without showing it.
+  const [stockMap, setStockMap] = useState(null)
+  useEffect(() => {
+    if (kind === 'purchase') getStockMap({ excludeBillNo: billNo }).then(setStockMap).catch(() => {})
+  }, [kind, billNo])
+  const stockLines = useMemo(() => {
+    if (kind !== 'purchase' || !stockMap) return {}
+    const running = { ...stockMap }
+    const out = {}
+    for (const it of items) {
+      const key = String(it.name).trim().toLowerCase()
+      const before = running[key] || 0
+      const add = Math.round(itemTotals(it).netWt)
+      running[key] = before + add
+      out[it.id] = { before, after: before + add, add }
+    }
+    return out
+  }, [kind, stockMap, items])
   // Metal totals for the summary card: gross, packing (less), net and fine silver,
   // each item rounded like the bill.
   const metal = useMemo(
@@ -323,6 +345,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
                 onOpenPackaging={() => openPopup('packaging', item.id)}
                 onRemove={() => removeItem(item.id)}
                 readOnly={readOnly}
+                stock={stockLines[item.id]}
               />
             ))}
 
@@ -350,6 +373,12 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
               <Text style={styles.totalLineLabel}>Labour total</Text>
               <Text style={styles.totalLineValue}>{fmtRs(totals.rs)}</Text>
             </View>
+            {kind === 'purchase' && metal.net > 0 && (
+              <View style={styles.stockTotal}>
+                <Text style={styles.stockTotalLabel}>{readOnly ? 'Added to stock' : 'Adds to stock on save'}</Text>
+                <Text style={styles.stockTotalValue}>+{fmtWt(metal.net)}</Text>
+              </View>
+            )}
 
             <SettlementSection
               kind={kind}
@@ -480,6 +509,9 @@ function makeStyles(theme) {
     metalLabel: { fontSize: 11, color: theme.inkSoft, fontWeight: '600' },
     metalValue: { fontFamily: fonts.displaySemi, fontSize: 15, color: theme.ink },
     totalLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+    stockTotal: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: theme.jamaSoft, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 },
+    stockTotalLabel: { fontSize: 13, fontWeight: '600', color: theme.jama },
+    stockTotalValue: { fontFamily: fonts.displaySemi, fontSize: 16, color: theme.jama },
     totalLineLabel: { fontSize: 14, color: theme.inkSoft },
     totalLineValue: { fontSize: 15, fontWeight: '700', color: theme.ink },
     duesRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -569,8 +601,8 @@ export default function App() {
 }
 
 // Which bottom tab a screen belongs to (main screens only).
-const TAB_OF = { list: 'sales', transactions: 'ledger', alterParty: 'parties', alterItem: 'parties', memory: 'more' }
-const TAB_SCREEN = { sales: 'list', ledger: 'transactions', parties: 'alterParty', more: 'memory' }
+const TAB_OF = { list: 'sales', transactions: 'ledger', alterParty: 'parties', alterItem: 'parties', stock: 'stock' }
+const TAB_SCREEN = { sales: 'list', ledger: 'transactions', parties: 'alterParty', stock: 'stock' }
 
 function Main() {
   const theme = useTheme()
@@ -598,6 +630,14 @@ function Main() {
       }
       if (screen === 'addItem' || screen.itemDetail) {
         setScreen('alterItem')
+        return true
+      }
+      if (screen.stockItem) {
+        setScreen('stock')
+        return true
+      }
+      if (screen.stockAdjust) {
+        setScreen(screen.back || 'stock')
         return true
       }
       if (screen.txn || screen.newFor) {
@@ -677,6 +717,29 @@ function Main() {
   }
   if (screen.estimate) {
     return <Estimate billNo={screen.estimate} onBack={() => setScreen(screen.back || 'list')} />
+  }
+  if (screen === 'stock') {
+    return withTabs(<Stock onOpen={(name) => setScreen({ stockItem: name })} onAdjust={() => setScreen({ stockAdjust: true, back: 'stock' })} />)
+  }
+  if (screen.stockItem) {
+    const here = { stockItem: screen.stockItem }
+    return (
+      <StockItem
+        name={screen.stockItem}
+        onBack={() => setScreen('stock')}
+        onAdjust={(name) => setScreen({ stockAdjust: true, name, back: here })}
+        onOpenBill={(billNo) => setScreen({ billNo, back: here })}
+      />
+    )
+  }
+  if (screen.stockAdjust) {
+    return (
+      <StockAdjust
+        name={screen.name}
+        onBack={() => setScreen(screen.back || 'stock')}
+        onDone={(name) => setScreen(screen.name ? screen.back : { stockItem: name })}
+      />
+    )
   }
   if (screen === 'memory') {
     return withTabs(<Memory onBack={() => setScreen('list')} onItems={() => setScreen('alterItem')} onLiveBhav={() => setScreen({ liveBhav: true, back: 'memory' })} />)

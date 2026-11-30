@@ -2,7 +2,7 @@ import { findPrinter, sendRaw } from './printer.js'
 
 // Dev-server API so the web app can save to and read from data/erp.db.
 // Only runs under `vite` (dev/preview); a static build has no backend.
-import { getPartyItemRates, addNote, deleteNote, listNotes, getBillLog, getTransactionLog, addItem, addParty, deleteItem, deleteParty, getParty, listParties, updateItem, updateParty, addTransaction, deleteTransaction, getBalances, getStatement, getTransaction, getTransactions, updateTransaction, createItem, createParty, deleteBill, getBill, getBills, getItems, getNextBillNo, getParties, getPartyDues, saveBill, updateBill } from './db.js'
+import { getStock, getItemStock, getStockMap, addStockAdjustment, deleteStockAdjustment, getPartyItemRates, addNote, deleteNote, listNotes, getBillLog, getTransactionLog, addItem, addParty, deleteItem, deleteParty, getParty, listParties, updateItem, updateParty, addTransaction, deleteTransaction, getBalances, getStatement, getTransaction, getTransactions, updateTransaction, createItem, createParty, deleteBill, getBill, getBills, getItems, getNextBillNo, getParties, getPartyDues, saveBill, updateBill } from './db.js'
 
 function readJson(req) {
   return new Promise((resolve, reject) => {
@@ -59,6 +59,19 @@ export function apiPlugin() {
           await deleteItem(id)
           return send(res, 200, { ok: true })
         }
+      }
+      // Inventory
+      if (req.method === 'GET' && url.pathname === '/api/stock') return send(res, 200, await getStock())
+      if (req.method === 'GET' && url.pathname === '/api/stock/map') {
+        const ex = url.searchParams.get('excludeBillNo')
+        return send(res, 200, await getStockMap({ excludeBillNo: ex ? Number(ex) : undefined }))
+      }
+      if (req.method === 'GET' && url.pathname === '/api/stock/item') return send(res, 200, await getItemStock(url.searchParams.get('name') || ''))
+      if (req.method === 'POST' && url.pathname === '/api/stock/adjust') return send(res, 200, { id: await addStockAdjustment(await readJson(req)) })
+      const adjMatch = url.pathname.match(/^\/api\/stock\/adjust\/([^/]+)$/)
+      if (adjMatch && req.method === 'DELETE') {
+        await deleteStockAdjustment(decodeURIComponent(adjMatch[1]))
+        return send(res, 200, { ok: true })
       }
       if (url.pathname === '/api/notes') {
         if (req.method === 'GET') return send(res, 200, await listNotes())

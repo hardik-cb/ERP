@@ -1,7 +1,10 @@
 import { IconBox } from './Icons'
 import { itemTotals, labourRows, labourRowText } from '../calc'
 
-export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPackaging, onRemove, readOnly }) {
+const g = (n) => `${n < 0 ? '-' : ''}${Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-IN')} g`
+
+// stock (purchases only): { before, after, add } in grams, shown as a line under the item.
+export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPackaging, onRemove, readOnly, stock }) {
   const totals = itemTotals(item)
 
   const update = (field, value) => onChange({ ...item, [field]: value })
@@ -58,6 +61,14 @@ export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPac
           <span className="net-wt-final" title="Silver (final net weight)">{round(totals.finalNetWt)} g silver</span>
         </div>
       </div>
+      {stock && (
+        <div className="stock-line">
+          <span>
+            Stock {g(stock.before)} → {g(stock.after)}
+          </span>
+          <b>+{g(stock.add)}</b>
+        </div>
+      )}
     </div>
   )
 }

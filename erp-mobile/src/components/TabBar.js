@@ -8,10 +8,11 @@ const TABS = [
   { key: 'ledger', label: 'Ledger', icon: 'ledger' },
   { key: 'new' },
   { key: 'parties', label: 'Parties', icon: 'users' },
-  { key: 'more', label: 'More', icon: 'dots' },
+  { key: 'stock', label: 'Stock', icon: 'box' },
 ]
 
-// Bottom navigation on the main screens: Sales · Ledger · (+) · Parties · More.
+// Bottom navigation on the main screens: Sales · Ledger · (+) · Parties · Stock.
+// Memory and Live bhav (the old More tab) open from the Sales home header.
 export default function TabBar({ active, onTab, onNew }) {
   const theme = useTheme()
   const styles = makeStyles(theme)

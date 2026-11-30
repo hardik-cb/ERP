@@ -39,7 +39,7 @@ function goldAsk(state) {
   return Number.isFinite(v) && v > 0 ? v : null
 }
 
-export default function SaleList({ onAdd, onOpen, onEdit, onLiveBhav, onPrint }) {
+export default function SaleList({ onAdd, onOpen, onEdit, onLiveBhav, onPrint, onMemory }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [bills, setBills] = useState([])
@@ -125,6 +125,11 @@ export default function SaleList({ onAdd, onOpen, onEdit, onLiveBhav, onPrint })
               <Text style={styles.shop}>DD Jewellers</Text>
             </View>
           </>
+        )}
+        {!searching && onMemory && (
+          <Pressable style={styles.roundBtn} accessibilityLabel="Memory and more" onPress={onMemory}>
+            <Icon name="note" size={19} color={theme.ink} strokeWidth={2} />
+          </Pressable>
         )}
         <Pressable
           style={styles.roundBtn}

@@ -3358,3 +3358,33 @@ Committed the purchase feature. `erp-mobile/android/` and the keystore were miss
 Explained the three places (+ sheet list row, Party detail quick button, Ledger with a party picked). Then split the (+) sheet's top button into two side-by-side buttons, New sale and New purchase, in both apps, removed the old list row, checked the web sheet at phone width, rebuilt the APK.
 
 ---
+
+## 2026-11-30 — Requests 181–182: "to pay metal is broken"; inventory design
+
+**User:**
+
+> to pay metal is broken fix it (clarified: the one on the Sales home)
+>
+> since we have added purchase i want an inventory module: items are purchased and sold, stock must decrease / increase accordingly; use Claude design to create the UI
+
+**Agent:**
+
+Took read-only screenshots of the tablet (Sales home, Parties list): every party's metal balance shown was Naam, so "To pay · Jama … 0 g silver" is the correct sum; no code changed, asked the user what they expect there. For inventory, made 5 phone mockups on a Claude design canvas for approval (no code yet): Stock list (new Stock tab), item stock with movement history, Adjust stock sheet (in/out with reason), purchase form showing stock going up per line, sale form showing stock going down with a "selling more than in stock" warning. Proposed rules: stock per item in net grams (+ pieces), purchase in / sale out, bill edits move only the difference, deletes restore, adjustments need a reason. Open questions: Stock tab placement, pieces, low-stock alert.
+
+---
+
+## 2026-11-30 — Requests 183–185: inventory built
+
+**User:**
+
+> i don't want warning at sale, this must only be shown on purchase; after designing make changes and create build
+>
+> wait why do we need this (the sale/purchase mockups), we sell and purchase from the pre-existing form
+>
+> remove the fifth page and make changes
+
+**Agent:**
+
+Updated the design (no stock line or warning on the sale form, grams only, no low-stock alert), explained the purchase/sale artboards were the existing form, removed the sale artboard. Built inventory in both apps: stock computed from live bill lines (purchase +, sale −, net grams) plus manual adjustments, counted from install time (`meta.stock_start`) so old sales don't go negative; Stock tab (replaces More; Memory via a button on the Sales home), item stock with movements, Adjust stock, stock line under each item on the purchase form only. Verified with a DB script and in the browser with `ZZ` test data (removed); mobile compile-checked; APK built.
+
+---

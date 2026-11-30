@@ -3,7 +3,7 @@ import { deleteBill, getBills, listParties } from '../api'
 import { askConfirm } from './ConfirmHost'
 import { SHOP_NAME } from '../data'
 import { watchLiveRates } from '../liveRates'
-import { IconClose, IconMore, IconPrint, IconSearch } from './Icons'
+import { IconClose, IconMore, IconNote, IconPrint, IconSearch } from './Icons'
 
 // There is no due-date field on a bill yet, so it is shown as the sale date
 // plus a fixed credit period.
@@ -54,7 +54,7 @@ function useLiveCard() {
   }
 }
 
-export default function SaleList({ onOpen, onEdit, onPrint, onLiveBhav }) {
+export default function SaleList({ onOpen, onEdit, onPrint, onLiveBhav, onMemory }) {
   const [bills, setBills] = useState([])
   const [loaded, setLoaded] = useState(false)
   const [searching, setSearching] = useState(false)
@@ -142,6 +142,11 @@ export default function SaleList({ onOpen, onEdit, onPrint, onLiveBhav }) {
             <span className="home-om">{SHOP_NAME}</span>
             <h1>DD Jewellers</h1>
           </div>
+        )}
+        {!searching && onMemory && (
+          <button type="button" className="icon-btn" aria-label="Memory and more" onClick={onMemory}>
+            <IconNote size={20} />
+          </button>
         )}
         <button
           type="button"

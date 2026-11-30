@@ -3,7 +3,10 @@ import Icon from './Icon'
 import { itemTotals, labourRows, labourRowText } from '../calc'
 import { useTheme } from '../theme'
 
-export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPackaging, onRemove, readOnly }) {
+const g = (n) => `${n < 0 ? '-' : ''}${Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-IN')} g`
+
+// stock (purchases only): { before, after, add } in grams, shown as a line under the item.
+export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPackaging, onRemove, readOnly, stock }) {
   const theme = useTheme()
   const totals = itemTotals(item)
   const styles = makeStyles(theme)
@@ -65,6 +68,15 @@ export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPac
           <Text style={styles.netWtFinal}>{round(totals.finalNetWt)}g</Text>
         </View>
       </View>
+      {stock && (
+        <View style={styles.stockLine}>
+          <Icon name="plus" size={14} color={theme.jama} strokeWidth={2.4} />
+          <Text style={styles.stockText}>
+            Stock {g(stock.before)} → {g(stock.after)}
+          </Text>
+          <Text style={styles.stockAdd}>+{g(stock.add)}</Text>
+        </View>
+      )}
     </View>
   )
 }
@@ -75,6 +87,9 @@ function round(n) {
 
 function makeStyles(theme) {
   return StyleSheet.create({
+    stockLine: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: theme.jamaSoft, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 10 },
+    stockText: { flex: 1, fontSize: 13, fontWeight: '600', color: theme.jama },
+    stockAdd: { fontSize: 13, fontWeight: '700', color: theme.jama },
     row: {
       borderBottomWidth: 1,
       borderStyle: 'dashed',

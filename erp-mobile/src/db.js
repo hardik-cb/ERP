@@ -97,6 +97,25 @@ async function init() {
       balance_after INTEGER NOT NULL
     );
 
+    -- Inventory: manual stock changes (opening stock, recount, damaged...). amount is
+    -- signed net weight in mg (+ in, - out). Deleting only hides a row (deleted = 1).
+    CREATE TABLE IF NOT EXISTS stock_adjust (
+      id         TEXT PRIMARY KEY,
+      item_name  TEXT NOT NULL,
+      amount     INTEGER NOT NULL,
+      reason     TEXT NOT NULL,
+      note       TEXT NOT NULL DEFAULT '',
+      ts         INTEGER NOT NULL,
+      created_at INTEGER NOT NULL,
+      deleted    INTEGER NOT NULL DEFAULT 0
+    );
+
+    -- Small app settings (key/value), e.g. when stock counting started.
+    CREATE TABLE IF NOT EXISTS meta (
+      key   TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+
     -- Memory: the shop's free-text notes. Deleting only hides a note (deleted = 1).
     CREATE TABLE IF NOT EXISTS note (
       id         TEXT PRIMARY KEY,
@@ -190,6 +209,10 @@ async function init() {
   if (!billColsNow.some((c) => c.name === 'kind')) {
     await db.execAsync("ALTER TABLE bill ADD COLUMN kind TEXT NOT NULL DEFAULT 'sale';")
   }
+
+  // Stock is counted only for bills saved from the moment inventory arrived, so
+  // older sales (with no purchases behind them) do not make every item negative.
+  await db.runAsync("INSERT OR IGNORE INTO meta (key, value) VALUES ('stock_start', ?)", String(Date.now()))
 
   // Party/item descriptions and item defaults arrived later than the tables.
   const partyCols = await db.getAllAsync('PRAGMA table_info(party)')
@@ -1284,4 +1307,145 @@ export async function deleteNote(id) {
   const db = await getDb()
   const r = await db.runAsync('UPDATE note SET deleted = 1 WHERE id = ? AND deleted = 0', id)
   if (!r.changes) throw new Error('Note not found')
+}
+
+// ---- Inventory (stock) -------------------------------------------------------
+//
+// Stock of an item = net weight of its purchase lines - net weight of its sale
+// lines + manual adjustments. Only live bills (not deleted) saved after
+// `meta.stock_start` count, so editing a bill simply changes its lines and
+// deleting it puts the stock back. Items are matched by name (case and spaces
+// ignored), the way bills store them. All weights returned in grams.
+
+const stockKey = (name) => String(name ?? '').trim().toLowerCase()
+
+async function stockStart(db) {
+  const r = await db.getFirstAsync("SELECT value FROM meta WHERE key = 'stock_start'")
+  return Number(r?.value) || 0
+}
+
+// Every stock movement, oldest first: one per (bill, item) and one per adjustment.
+async function stockMoves(db, { excludeBillNo } = {}) {
+  const start = await stockStart(db)
+  const bills = await db.getAllAsync(
+    `SELECT b.bill_no, b.bill_ts, b.kind, p.name AS party_name, bi.item_name, SUM(bi.net_wt) AS mg
+       FROM bill_item bi JOIN bill b ON b.id = bi.bill_id JOIN party p ON p.id = b.party_id
+      WHERE b.status != 'deleted' AND b.created_at >= ? AND b.bill_no != ?
+      GROUP BY b.id, LOWER(TRIM(bi.item_name))`,
+    start,
+    excludeBillNo ?? -1
+  )
+  const adj = await db.getAllAsync('SELECT * FROM stock_adjust WHERE deleted = 0')
+  const moves = [
+    ...bills.map((r) => ({
+      key: stockKey(r.item_name),
+      name: r.item_name,
+      ts: r.bill_ts,
+      kind: r.kind === 'purchase' ? 'purchase' : 'sale',
+      billNo: r.bill_no,
+      partyName: r.party_name,
+      grams: fromMg(r.kind === 'purchase' ? r.mg : -r.mg),
+    })),
+    ...adj.map((r) => ({
+      key: stockKey(r.item_name),
+      name: r.item_name,
+      ts: r.ts,
+      kind: 'adjust',
+      id: r.id,
+      reason: r.reason,
+      note: r.note,
+      grams: fromMg(r.amount),
+    })),
+  ]
+  return moves.sort((a, b) => a.ts - b.ts || (a.billNo ?? 0) - (b.billNo ?? 0))
+}
+
+// Stock list: every item (item master + any name moved), its stock and totals,
+// plus shop totals. monthIn / monthOut: this calendar month.
+export async function getStock() {
+  const db = await getDb()
+  const moves = await stockMoves(db)
+  const items = new Map()
+  for (const it of await db.getAllAsync('SELECT name FROM item ORDER BY name COLLATE NOCASE')) {
+    items.set(stockKey(it.name), { name: it.name, stock: 0, inG: 0, outG: 0, adjG: 0, last: null })
+  }
+  const now = new Date()
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
+  let monthIn = 0
+  let monthOut = 0
+  for (const m of moves) {
+    if (!items.has(m.key)) items.set(m.key, { name: m.name, stock: 0, inG: 0, outG: 0, adjG: 0, last: null })
+    const it = items.get(m.key)
+    it.stock += m.grams
+    if (m.kind === 'purchase') it.inG += m.grams
+    else if (m.kind === 'sale') it.outG -= m.grams
+    else it.adjG += m.grams
+    if (!it.last || m.ts >= it.last.ts) it.last = { ts: m.ts, kind: m.kind, reason: m.reason || null }
+    if (m.ts >= monthStart) {
+      if (m.grams > 0) monthIn += m.grams
+      else monthOut -= m.grams
+    }
+  }
+  const list = [...items.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+  const total = list.reduce((s, it) => s + Math.max(it.stock, 0), 0)
+  return { items: list, total, monthIn, monthOut, short: list.filter((it) => it.stock < 0).length }
+}
+
+// One item's stock and its movements, latest first, each with the stock after it.
+export async function getItemStock(name) {
+  const db = await getDb()
+  const key = stockKey(name)
+  const moves = (await stockMoves(db)).filter((m) => m.key === key)
+  let stock = 0
+  const t = { inG: 0, outG: 0, adjG: 0 }
+  for (const m of moves) {
+    stock += m.grams
+    m.after = stock
+    if (m.kind === 'purchase') t.inG += m.grams
+    else if (m.kind === 'sale') t.outG -= m.grams
+    else t.adjG += m.grams
+  }
+  return { name, stock, ...t, moves: moves.reverse() }
+}
+
+// Current stock per item (lower-case name -> grams), leaving one bill out (the
+// purchase being edited, so its form shows "before -> after" correctly).
+export async function getStockMap({ excludeBillNo } = {}) {
+  const db = await getDb()
+  const map = {}
+  for (const m of await stockMoves(db, { excludeBillNo })) map[m.key] = (map[m.key] || 0) + m.grams
+  return map
+}
+
+// Manual stock change. direction 'in' adds, 'out' removes; wt in grams (net).
+export async function addStockAdjustment({ name, direction, wt, reason, note, ts }) {
+  const item = String(name ?? '').trim()
+  if (!item) throw new Error('Pick an item')
+  const grams = Number(wt)
+  if (!(grams > 0)) throw new Error('Enter the weight in grams')
+  if (!String(reason ?? '').trim()) throw new Error('Pick a reason')
+  const db = await getDb()
+  const now = Date.now()
+  const row = {
+    id: createId('stock'),
+    amount: (direction === 'out' ? -1 : 1) * toMg(grams),
+  }
+  await db.runAsync(
+    'INSERT INTO stock_adjust (id, item_name, amount, reason, note, ts, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    row.id,
+    item,
+    row.amount,
+    String(reason).trim(),
+    String(note ?? '').trim(),
+    Number(ts) || now,
+    now
+  )
+  return row.id
+}
+
+// Hides an adjustment (kept as history, like every other delete).
+export async function deleteStockAdjustment(id) {
+  const db = await getDb()
+  const r = await db.runAsync('UPDATE stock_adjust SET deleted = 1 WHERE id = ? AND deleted = 0', id)
+  if (!r.changes) throw new Error('Adjustment not found')
 }
