@@ -834,7 +834,10 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
     "l.kind NOT IN ('edit_reversal', 'txn_edit_reversal', 'txn_delete_reversal', 'delete_reversal')",
     "(b.status IS NULL OR b.status != 'deleted')",
     'p.deleted = 0',
-    `NOT (l.kind IN ${BILL_KINDS} AND l.epoch < COALESCE((SELECT MAX(r.epoch) FROM ledger r WHERE r.bill_no = l.bill_no AND r.kind = 'edit_reversal'), 0))`,
+    // A sale's current version is the rows of its latest save or edit. (An edit of a
+    // fully paid sale writes no reversal row, since the old cash nets to zero, so the
+    // reversal alone cannot tell which rows are superseded.)
+    `NOT (l.kind IN ${BILL_KINDS} AND l.epoch < (SELECT MAX(r.epoch) FROM ledger r WHERE r.bill_no = l.bill_no AND r.kind IN ('bill', 'received', 'edit_bill', 'edit_received', 'edit_reversal')))`,
   ]
   const args = []
   if (partyId) {
@@ -919,27 +922,23 @@ export async function getBillLog(billNo) {
     list.filter((r) => kinds.includes(r.kind) && r.type === type).reduce((t, r) => t + r.amount, 0)
   // received: cash received on a sale / paid on a purchase, always positive.
   const billKind = bill.kind || 'sale'
-  const log = [{ ts: bill.created_at, kind: 'created', billKind }]
+  const log = [{ ts: bill.created_at, kind: 'created', billKind, cash: 0, received: 0, metal: 0 }]
+  // Each save or edit writes its rows with one epoch. The first group is the
+  // sale as created; every later group with bill rows or a reversal is an edit,
+  // compared with the version before it. (An edit of a fully paid sale has no
+  // reversal row: the old cash nets to zero.) A delete's reversal is skipped.
+  let previous = null
   for (const [ts, list] of byEpoch) {
-    if (!list.some((r) => r.kind === 'edit_reversal')) {
-      // The original entry: what the sale first did to the party's balance.
-      Object.assign(log[0], {
-        cash: fromPaise(sum(list, ['bill'], 'cash')),
-        received: fromPaise(Math.abs(sum(list, ['received'], 'cash'))),
-        metal: fromMg(sum(list, ['bill'], 'metal')),
-      })
-      continue
+    const isVersion = list.some((r) => ['bill', 'received', 'edit_bill', 'edit_received', 'edit_reversal'].includes(r.kind))
+    if (!isVersion) continue
+    const version = {
+      cash: fromPaise(sum(list, ['bill', 'edit_bill'], 'cash')),
+      received: fromPaise(Math.abs(sum(list, ['received', 'edit_received'], 'cash'))),
+      metal: fromMg(sum(list, ['bill', 'edit_bill'], 'metal')),
     }
-    log.push({
-      ts,
-      kind: 'edited',
-      billKind,
-      // The net the previous version had, which the reversal cancels out.
-      previous: { cash: fromPaise(-sum(list, ['edit_reversal'], 'cash')), metal: fromMg(-sum(list, ['edit_reversal'], 'metal')) },
-      cash: fromPaise(sum(list, ['edit_bill'], 'cash')),
-      received: fromPaise(Math.abs(sum(list, ['edit_received'], 'cash'))),
-      metal: fromMg(sum(list, ['edit_bill'], 'metal')),
-    })
+    if (!previous) Object.assign(log[0], version)
+    else log.push({ ts, kind: 'edited', billKind, previous, ...version })
+    previous = version
   }
   return log.sort((a, b) => a.ts - b.ts)
 }

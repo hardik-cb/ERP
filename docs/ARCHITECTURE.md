@@ -43,7 +43,7 @@ The web app exists so features can be tested in a browser against a real SQLite 
 ## Edit / delete / history
 - Editing or deleting a sale writes **reversal rows** and keeps the originals (audit trail); the bill keeps its number and party.
 - Transaction In/Out (cash and/or metal paid in or out without a sale): *In* deducts from what the party owes, *Out* adds. Metal can be metal rows (weight × tunch → fine) and/or **Bhav katna** grams settled at a typed bhav: the grams reduce the metal owed and their value moves to the cash side (added to cash owed unless entered as Cash in the same transaction; mirrored for *Out*) — see `transactionEffect` in `calc.js`. Edit/delete use reversal rows + `voided` + `chain`.
-- **Lists show only the current version** of each entry: deleted items, edit/reversal rows and superseded versions are hidden (`getTransactions`). Each opened sale / transaction shows an **edit log** at the bottom (`getBillLog`, `getTransactionLog`) — never in a printout.
+- **Lists show only the current version** of each entry: deleted items, edit/reversal rows and superseded versions are hidden (`getTransactions`). A sale's current version = the rows with the newest epoch among its bill/received/edit_bill/edit_received/edit_reversal rows (an edit of a fully-paid sale writes no reversal row, so the reversal alone is not enough). Each opened sale / transaction shows an **edit log** at the bottom (`getBillLog`, `getTransactionLog`) — never in a printout.
 - Opening balance edits (Alter Party) shift the party balance and the running `balance_after` values; they are not logged.
 
 ## Screens and navigation

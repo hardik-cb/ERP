@@ -3472,3 +3472,17 @@ Switched the shared "hero" colour token (the black cards, tiles, + button, logo 
 Replaced the "DD" text tile on the Sales home with the app icon picture (192 px copy of the launcher icon) in both apps. Checked on the web at phone width; mobile compile-checked; APK built.
 
 ---
+
+## 2026-12-01 — Requests 193–194: wrong amount on a party's latest entry
+
+**User:**
+
+> can you access the storage data and check why the latest entry of <customer 1> shows 30000 if the amount received is 15000
+>
+> Yes, fix it
+
+**Agent:**
+
+The tablet's release app can't have its SQLite file pulled, so read the entry through the app's screens (read-only screenshots): the bill itself was Rs <amount A> billed and received, balance 0, but the Ledger tile showed about twice that and the edit log said "Rs 0 billed, not edited". Cause: editing a fully-paid sale writes no reversal row (the old cash nets to zero), so the Ledger added the old and new versions and the edit log lost the edit; balances were never wrong. Reproduced exactly on a throwaway DB. Fixed `getTransactions` (show only the latest save/edit of a sale) and `getBillLog` (detect edits without a reversal, compare with the previous version) in both apps; no data change. Tested five cases on a throwaway DB and on the web; mobile compile-checked; APK built.
+
+---

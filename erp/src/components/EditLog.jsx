@@ -8,10 +8,11 @@ function describe(e, prev) {
   // A transaction is described as it was typed (cash, metal, bhav katna) when known.
   const typed = (x) => (x.detail ? describeDetail(x.detail) : amounts(x.cash, x.metal))
   const got = e.billKind === 'purchase' ? 'paid' : 'received'
-  const now = sale ? `Rs ${money(e.cash)} billed · Rs ${money(e.received)} ${got} · ${gramsText(e.metal)} metal` : typed(e)
+  const saleText = (x) => `Rs ${money(x.cash)} billed · Rs ${money(x.received)} ${got} · ${gramsText(x.metal)} metal`
+  const now = sale ? saleText(e) : typed(e)
   if (e.kind === 'created') return now
   const was = sale
-    ? `Previous entry reversed (${amounts(e.previous.cash, e.previous.metal)})`
+    ? `Changed from ${e.previous.received != null ? saleText(e.previous) : amounts(e.previous.cash, e.previous.metal)}`
     : `Changed from ${prev ? typed(prev) : amounts(e.previous.cash, e.previous.metal)}`
   return `${was} → now ${now}`
 }
