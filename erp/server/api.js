@@ -1,4 +1,5 @@
 import { findPrinter, sendRaw } from './printer.js'
+import { backupNow, cloudConfigured, getBackupState, listAppVersions, listBackups, restoreBackup, startDailyBackup, streamApp } from './backup.js'
 
 // Dev-server API so the web app can save to and read from data/erp.db.
 // Only runs under `vite` (dev/preview); a static build has no backend.
@@ -202,6 +203,21 @@ export function apiPlugin() {
       if (req.method === 'POST' && url.pathname === '/api/transactions') {
         return send(res, 200, { ok: true, ...(await addTransaction(await readJson(req))) })
       }
+      // Settings: cloud backup / restore / app versions.
+      if (req.method === 'GET' && url.pathname === '/api/backup/status') {
+        return send(res, 200, { configured: cloudConfigured, ...getBackupState() })
+      }
+      if (req.method === 'GET' && url.pathname === '/api/backup/list') return send(res, 200, await listBackups())
+      if (req.method === 'POST' && url.pathname === '/api/backup/now') {
+        await backupNow()
+        return send(res, 200, { configured: cloudConfigured, ...getBackupState() })
+      }
+      if (req.method === 'POST' && url.pathname === '/api/backup/restore') {
+        await restoreBackup((await readJson(req)).name)
+        return send(res, 200, { ok: true })
+      }
+      if (req.method === 'GET' && url.pathname === '/api/app/list') return send(res, 200, await listAppVersions())
+      if (req.method === 'GET' && url.pathname === '/api/app/download') return await streamApp(url.searchParams.get('name') || '', res)
       if (req.method === 'GET' && url.pathname === '/api/bills') {
         return send(res, 200, await getBills())
       }
@@ -218,6 +234,7 @@ export function apiPlugin() {
     name: 'erp-api',
     configureServer(server) {
       server.middlewares.use(handler)
+      startDailyBackup()
     },
     configurePreviewServer(server) {
       server.middlewares.use(handler)

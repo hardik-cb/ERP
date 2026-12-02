@@ -9,7 +9,7 @@ import { IconPlus, IconPrint } from './Icons'
 // Memory: the shop's notes. "+ Add" (top) opens a popup to write a note and
 // Save; each note shows when it was last updated and has Edit (same popup),
 // Print (that note on the receipt printer) and Delete (with a warning).
-export default function Memory({ onBack, onItems, onLiveBhav }) {
+export default function Memory({ onBack, onItems, onLiveBhav, onSettings }) {
   const [notes, setNotes] = useState(null)
   const [editing, setEditing] = useState(null) // null | { id?, text } — the popup
   const [error, setError] = useState('')
@@ -81,7 +81,7 @@ export default function Memory({ onBack, onItems, onLiveBhav }) {
       </PageHeader>
 
       <div className="page-body">
-        {(onItems || onLiveBhav) && (
+        {(onItems || onLiveBhav || onSettings) && (
           <div className="chip-row">
             <button type="button" className="chip-btn chip-on" aria-pressed="true">
               Notes
@@ -94,6 +94,11 @@ export default function Memory({ onBack, onItems, onLiveBhav }) {
             {onLiveBhav && (
               <button type="button" className="chip-btn" onClick={onLiveBhav}>
                 Live bhav
+              </button>
+            )}
+            {onSettings && (
+              <button type="button" className="chip-btn" onClick={onSettings}>
+                Settings
               </button>
             )}
           </div>

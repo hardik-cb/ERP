@@ -11,7 +11,7 @@ import { fonts, useTheme } from '../theme'
 // Memory: the shop's notes. "+ Add" (top) opens a popup to write a note and
 // Save; each note shows when it was last updated and has Edit (same popup),
 // Print (that note on the receipt printer) and Delete (with a warning).
-export default function Memory({ onItems, onLiveBhav }) {
+export default function Memory({ onItems, onLiveBhav, onSettings }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [notes, setNotes] = useState(null)
@@ -99,6 +99,11 @@ export default function Memory({ onItems, onLiveBhav }) {
         {onLiveBhav && (
           <Pressable style={styles.chip} onPress={onLiveBhav}>
             <Text style={styles.chipText}>Live bhav</Text>
+          </Pressable>
+        )}
+        {onSettings && (
+          <Pressable style={styles.chip} onPress={onSettings}>
+            <Text style={styles.chipText}>Settings</Text>
           </Pressable>
         )}
       </View>

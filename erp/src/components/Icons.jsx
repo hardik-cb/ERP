@@ -91,6 +91,12 @@ export const IconOut = (p) => (
     <path d="M12 20V4M6 10l6-6 6 6" />
   </Svg>
 )
+export const IconSettings = (p) => (
+  <Svg {...p}>
+    <path d="M12 2.5l1.6 2.3 2.8-.6.6 2.8 2.3 1.6-1.2 2.4 1.2 2.4-2.3 1.6-.6 2.8-2.8-.6L12 21.5l-1.6-2.3-2.8.6-.6-2.8-2.3-1.6L5.9 13 4.7 10.6 7 9l.6-2.8 2.8.6z" />
+    <circle cx="12" cy="12" r="3" />
+  </Svg>
+)
 export const IconNote = (p) => (
   <Svg {...p}>
     <path d="M5 4h14v12l-4 4H5z" />

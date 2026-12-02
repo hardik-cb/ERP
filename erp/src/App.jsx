@@ -4,6 +4,7 @@ import { warmUpPrinter } from './printer'
 import ConfirmHost, { askConfirm } from './components/ConfirmHost'
 import LiveBhav from './components/LiveBhav'
 import Memory from './components/Memory'
+import Settings from './components/Settings'
 import Stock from './components/Stock'
 import Owed from './components/Owed'
 import Balance from './components/Balance'
@@ -569,7 +570,10 @@ function Screens() {
     )
   }
   if (screen === 'memory') {
-    return inShell(<Memory onItems={() => setScreen('alterItem')} onLiveBhav={() => setScreen('liveBhav')} />)
+    return inShell(<Memory onItems={() => setScreen('alterItem')} onLiveBhav={() => setScreen('liveBhav')} onSettings={() => setScreen({ settings: true, back: 'memory' })} />)
+  }
+  if (screen === 'settings' || screen.settings) {
+    return inShell(<Settings onBack={() => setScreen(screen.back || 'list')} onRestored={() => setScreen('list')} />)
   }
   if (screen === 'liveBhav') {
     return <LiveBhav onBack={() => setScreen('list')} />
@@ -627,6 +631,7 @@ function Screens() {
       <SaleList
         onOwed={(side) => setScreen({ owed: side })}
         onMemory={() => setScreen('memory')}
+        onSettings={() => setScreen('settings')}
         onOpen={(billNo) => setScreen({ billNo })}
         onEdit={(billNo) => setScreen({ billNo, edit: true })}
         onPrint={(billNo) => setScreen({ estimate: billNo })}

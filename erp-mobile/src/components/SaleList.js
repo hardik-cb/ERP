@@ -32,7 +32,7 @@ function statusOf(bill) {
 const STATUS = { unpaid: 'Unpaid', partial: 'Partly paid', paid: 'Paid' }
 
 // onOwed('collect' | 'pay') opens the list of parties behind a total.
-export default function SaleList({ onAdd, onOpen, onEdit, onPrint, onMemory, onOwed }) {
+export default function SaleList({ onAdd, onOpen, onEdit, onPrint, onMemory, onSettings, onOwed }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [bills, setBills] = useState([])
@@ -112,6 +112,11 @@ export default function SaleList({ onAdd, onOpen, onEdit, onPrint, onMemory, onO
               <Text style={styles.shop}>DD Jewellers</Text>
             </View>
           </>
+        )}
+        {!searching && onSettings && (
+          <Pressable style={styles.roundBtn} accessibilityLabel="Settings" onPress={onSettings}>
+            <Icon name="settings" size={19} color={theme.ink} strokeWidth={2} />
+          </Pressable>
         )}
         {!searching && onMemory && (
           <Pressable style={styles.roundBtn} accessibilityLabel="Memory and more" onPress={onMemory}>

@@ -114,3 +114,11 @@ export const getStockMap = ({ excludeBillNo } = {}) =>
   request(`/api/stock/map${excludeBillNo ? `?excludeBillNo=${excludeBillNo}` : ''}`)
 export const addStockAdjustment = (fields) => post('/api/stock/adjust', fields)
 export const deleteStockAdjustment = (id) => request(`/api/stock/adjust/${encodeURIComponent(id)}`, { method: 'DELETE' })
+
+// Settings: cloud backup / restore / app versions (server/backup.js).
+export const getBackupStatus = () => request('/api/backup/status')
+export const listBackups = () => request('/api/backup/list')
+export const backupNow = () => post('/api/backup/now', {})
+export const restoreBackup = (name) => post('/api/backup/restore', { name })
+export const listAppVersions = () => request('/api/app/list')
+export const appDownloadUrl = (name) => `/api/app/download?name=${encodeURIComponent(name)}`

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   Alert,
+  AppState,
   BackHandler,
   KeyboardAvoidingView,
   Platform,
@@ -20,6 +21,8 @@ import TabBar, { NewSheet } from './src/components/TabBar'
 import SaleList from './src/components/SaleList'
 import LiveBhav from './src/components/LiveBhav'
 import Memory from './src/components/Memory'
+import Settings from './src/components/Settings'
+import { dailyBackupIfDue } from './src/backup'
 import Stock from './src/components/Stock'
 import Owed from './src/components/Owed'
 import Balance from './src/components/Balance'
@@ -615,6 +618,14 @@ function Main() {
     resumeBhavLive().catch(() => {})
     // Look for the receipt printer in the background, so Print is instant later.
     warmUpPrinter()
+    // Daily cloud backup: on start, whenever the app comes back to the screen, and hourly.
+    dailyBackupIfDue()
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && dailyBackupIfDue())
+    const timer = setInterval(dailyBackupIfDue, 60 * 60 * 1000)
+    return () => {
+      sub.remove()
+      clearInterval(timer)
+    }
   }, [])
 
   // 'list' | 'new' | 'alterParty' | 'addParty' | 'alterItem' | 'addItem' | { billNo, edit? } to view (or edit) a bill
@@ -684,6 +695,7 @@ function Main() {
         onAlterParty={() => setScreen('alterParty')}
         onAlterItem={() => setScreen('alterItem')}
         onMemory={() => setScreen('memory')}
+        onSettings={() => setScreen('settings')}
         onOwed={(side) => setScreen({ owed: side })}
         onPrint={(billNo) => setScreen({ estimate: billNo })}
         onTransactions={() => setScreen('transactions')}
@@ -755,7 +767,17 @@ function Main() {
     )
   }
   if (screen === 'memory') {
-    return withTabs(<Memory onBack={() => setScreen('list')} onItems={() => setScreen('alterItem')} onLiveBhav={() => setScreen({ liveBhav: true, back: 'memory' })} />)
+    return withTabs(
+      <Memory
+        onBack={() => setScreen('list')}
+        onItems={() => setScreen('alterItem')}
+        onLiveBhav={() => setScreen({ liveBhav: true, back: 'memory' })}
+        onSettings={() => setScreen({ settings: true, back: 'memory' })}
+      />
+    )
+  }
+  if (screen === 'settings' || screen.settings) {
+    return <Settings onBack={() => setScreen(screen.back || 'list')} onRestored={() => setScreen('list')} />
   }
   if (screen.liveBhav) {
     return <LiveBhav onBack={() => setScreen(screen.back || 'list')} />

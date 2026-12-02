@@ -1,0 +1,7 @@
+{
+  "name": "app-updater",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android: open the system installer for a downloaded APK (in-app update)",
+  "main": "index.js"
+}

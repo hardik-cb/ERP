@@ -3,7 +3,7 @@ import { deleteBill, getBills, listParties } from '../api'
 import { askConfirm } from './ConfirmHost'
 import homeLogo from '../assets/logo-home.png'
 import { SHOP_NAME } from '../data'
-import { IconClose, IconMore, IconNote, IconPrint, IconSearch } from './Icons'
+import { IconClose, IconMore, IconNote, IconPrint, IconSearch, IconSettings } from './Icons'
 
 // There is no due-date field on a bill yet, so it is shown as the sale date
 // plus a fixed credit period.
@@ -38,7 +38,7 @@ function statusOf(bill) {
 }
 
 // onOwed('collect' | 'pay') opens the list of parties behind a total.
-export default function SaleList({ onOpen, onEdit, onPrint, onMemory, onOwed }) {
+export default function SaleList({ onOpen, onEdit, onPrint, onMemory, onSettings, onOwed }) {
   const [bills, setBills] = useState([])
   const [loaded, setLoaded] = useState(false)
   const [searching, setSearching] = useState(false)
@@ -123,6 +123,11 @@ export default function SaleList({ onOpen, onEdit, onPrint, onMemory, onOwed }) 
             <span className="home-om">{SHOP_NAME}</span>
             <h1>DD Jewellers</h1>
           </div>
+        )}
+        {!searching && onSettings && (
+          <button type="button" className="icon-btn" aria-label="Settings" onClick={onSettings}>
+            <IconSettings size={20} />
+          </button>
         )}
         {!searching && onMemory && (
           <button type="button" className="icon-btn" aria-label="Memory and more" onClick={onMemory}>

@@ -18,6 +18,17 @@ export function getDb() {
 
 async function init() {
   const db = await SQLite.openDatabaseAsync('erp.db')
+  await setupSchema(db)
+  return db
+}
+
+// Creates missing tables and runs the additive migrations. Also run after a
+// restore, so an older backup gets today's columns.
+export async function rerunMigrations() {
+  await setupSchema(await getDb())
+}
+
+async function setupSchema(db) {
   await db.execAsync(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
@@ -234,8 +245,6 @@ async function init() {
       ALTER TABLE item ADD COLUMN rate_mode TEXT NOT NULL DEFAULT 'weight';
     `)
   }
-
-  return db
 }
 
 export async function getParties() {

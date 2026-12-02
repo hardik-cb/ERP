@@ -121,6 +121,13 @@ const SHAPES = {
     </>
   ),
   bolt: <Path d="M13 3L5 14h6l-1 7 8-11h-6z" />,
+  settings: (
+    <>
+      <Path d="M12 2.5l1.6 2.3 2.8-.6.6 2.8 2.3 1.6-1.2 2.4 1.2 2.4-2.3 1.6-.6 2.8-2.8-.6L12 21.5l-1.6-2.3-2.8.6-.6-2.8-2.3-1.6L5.9 13 4.7 10.6 7 9l.6-2.8 2.8.6z" />
+      <Circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  cloud: <Path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z" />,
 }
 
 export default function Icon({ name, size = 22, color = '#000', strokeWidth = 1.8, style }) {

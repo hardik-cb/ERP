@@ -107,7 +107,7 @@ export function estimateSectionHtml(bill, { showShop = true } = {}) {
     <span class="bv"><b>${num(Math.abs(metal))} Gm</b><small>${side(metal)}</small></span>
     <span class="bv"><b>Rs. ${num(Math.abs(cash))}</b><small>${side(cash)}</small></span></div>`
 
-  return `    <div class="title">${showShop ? `<div class="om">${esc(SHOP_NAME)}</div><img class="logo logo-sm" src="${DD_LOGO}" alt="DD Jewellers">` : ''}<div class="h">${isPurchase(bill.kind) ? 'PURCHASE' : 'ROUGH ESTIMATE'}</div></div>
+  return `    <div class="title">${showShop ? `<div class="om">${esc(SHOP_NAME)}</div><img class="logo" src="${DD_LOGO}" alt="DD Jewellers">` : ''}<div class="h">${isPurchase(bill.kind) ? 'PURCHASE' : 'ROUGH ESTIMATE'}</div></div>
     <div class="box head">
       <div class="hl"><div><b>A/C of :</b> ${esc(bill.partyName)}</div><div style="margin-top:3px"><b>Remark :</b> ${esc(bill.remark)}</div></div>
       <div class="hr"><div><b>Voucher No. :</b> ${voucherNo(bill.billNo, bill.kind)}</div><div><b>Date :</b> ${fmtDate(bill.billTs)}</div><div><b>Time :</b> ${fmtTime(bill.billTs)}</div></div>
@@ -134,8 +134,6 @@ export const documentCss = (preview) => `
     /* Header: Om heading (small, regular), DD Jewellers logo, then the title — same order as the receipt. */
     .om { display: inline-block; font-size: 12px; font-weight: 400; border-bottom: 1px solid #111; padding: 0 14px 1px; }
     .logo { display: block; width: ${preview ? 52 : 34}%; margin: 2px auto 0; }
-    /* Rough Estimate: the logo at 30% of the normal size. */
-    .logo-sm { width: ${preview ? 16 : 10}%; min-width: 48px; }
     .h { margin-top: 6px; font-family: Georgia, serif; font-weight: 700; font-size: 17px; text-decoration: underline; }
     .box { border: 2px solid #111; }
     .head { display: flex; }

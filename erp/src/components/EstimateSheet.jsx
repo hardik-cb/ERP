@@ -81,7 +81,7 @@ export default function EstimateSheet({ bill, showShop = true }) {
       {showShop && (
         <>
           <div className="est-om">{SHOP_NAME}</div>
-          <img className="est-logo est-logo-sm" src={DD_LOGO} alt="DD Jewellers" />
+          <img className="est-logo" src={DD_LOGO} alt="DD Jewellers" />
         </>
       )}
       <div className="est-heading">{isPurchase(bill.kind) ? 'PURCHASE' : 'ROUGH ESTIMATE'}</div>

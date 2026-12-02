@@ -3498,3 +3498,63 @@ The tablet's release app can't have its SQLite file pulled, so read the entry th
 Memory: replaced the writing box with a top "+ Add" button opening a popup with Save; each note shows its last-updated date/time and has Edit (same popup), Print (that note only) and Delete; removed "Print all"; additive column `note.updated_at` and `updateNote`. Rough Estimate: logo at 30% on A4/preview and on the receipt (logo bitmap shrunk in code), Time added under Date on A4. Tested on the web (and the receipt logo rendered to an image), no test print on the shop printer; mobile compile-checked; APK built.
 
 ---
+
+## 2026-12-02 — Request 196: Backblaze B2 bucket access set up (no code change)
+
+**User:**
+
+> do you know about backblaze b2 cloud bucket (s3.eu-central-003 endpoint); the key is in .env, check if you can access it / add all envs, rename the app key / (pasted master key ID) / add context7 mcp and use it for this / now use it and try to connect / ok
+
+**Agent:**
+
+Checked the git-ignored `.env` without printing secrets; renamed `KEY` and added `B2_*` settings (bucket `<bucket>`, bucket id, endpoint, region). The pasted key was the Master Application Key: it works on the native B2 API but S3 rejected it ("Malformed Access Key Id"). Added the Context7 MCP server (user scope) and used it: Backblaze docs confirm the master key cannot be used with the S3-compatible API. Creating a standard key from the agent was blocked by auto mode, so the agent wrote a script that the user ran; it created a key restricted to the bucket (list/read/write/delete files) and kept the master key as `B2_MASTER_*`. Read-only `aws s3 ls` with the new key succeeded (bucket empty). Nothing uploaded; no app code changed.
+
+---
+
+## 2026-12-02 — Request 197: daily cloud backup (keep 7 days), Settings with backup/restore, in-app update from the bucket
+
+**User:**
+
+> upload the backups of the db into this daily, keep last 7 days files then delete the oldest one; add these envs to the app also; inside the app add settings where give option to backup manually and restore from the previous backups available; also in settings an update button which searches for /app in this bucket, which will contain all versions; show the list with time of upload; when clicking on one it downloads and moves straight to installation; make the changes to the app
+
+**Agent:**
+
+Used Context7 for the Backblaze/Expo docs and the installed Expo SDK 57 types. Built a shared `src/b2.js` on the B2 native API (no S3 signing, works in Node and React Native). Tablet: daily automatic backup (on open / return to the app / hourly), one file per day in `backups/tablet/`, newest 7 days kept; Settings screen (gear on Sales home, chip in Memory) with Back up now, Restore (checked file, current data saved on the tablet first) and App update (lists `app/*.apk` with upload time, downloads, opens the Android installer via a new Kotlin module `app-updater`). Web: same backup/restore from the dev server (`backups/web/`), app versions as downloads. Keys in `erp-mobile/.env` (bucket-limited key only; baked into the APK). Tested against the real bucket: retention (9 days → 7, same-day version replaced), backup + restore on a throwaway DB and through the web API (`ZZ` rows, deleted afterwards; test backups removed from the bucket); web production build OK; mobile JS bundle compile-checked and release APK built (Kotlin compiles) and uploaded as the first `app/` version. Not tested on the tablet (not connected), and no browser UI test (browser tool not available) — the Settings pages were checked by build only.
+
+---
+
+## 2026-12-02 — Request 198: backups must go in the `backup/` folder
+
+**User:**
+
+> backup in the bucket must be saved in backup/ folder
+
+**Agent:**
+
+Changed the shared `backupPrefix` (`src/b2.js`, both apps) from `backups/<device>/` to `backup/<device>/` (`backup/tablet/`, `backup/web/`); docs updated. Rebuilt the APK (checked the bundle uses `backup/`), uploaded it as the new `app/` version and removed the earlier build, which still used the old folder. The running web dev server reloaded and made its automatic daily backup into `backup/web/` (proof the daily backup works; that web DB holds only deleted test rows).
+
+---
+
+## 2026-12-02 — Request 199: small logo only when printing notes
+
+**User:**
+
+> I told you to decrease the logo to 30% but I want it only when printing notes; keep it normal size in the rest of the places
+
+**Agent:**
+
+Moved the 30% logo from the Rough Estimate (A4 + receipt) to the printed notes receipt only; estimate and all other prints back to the normal logo (both apps). Checked the receipt bytes (notes logo 49 dots vs 163), web build and mobile compile check; no test print on the printer.
+
+---
+
+## 2026-12-02 — Request 196: no logo on printed notes
+
+**User:**
+
+> don't print the logo when a memory is being printed
+
+**Agent:**
+
+Printed notes now carry only the ॐ heading and the MEMORY title (no logo); other receipts unchanged. Found uncommitted work from another session in the same folder (cloud backup / restore / app update, and the earlier "small logo only on notes" correction), edited on top of it without changing it, and did not commit or build before asking the user.
+
+---
