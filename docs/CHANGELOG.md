@@ -269,5 +269,16 @@ Bug (since edit/delete, 2026-11-03): editing a sale that was **fully paid** (old
 - How it was found: the tablet's app is a release build (its SQLite file cannot be pulled), so the entry was read through the app's own screens with read-only screenshots; the case was reproduced exactly on a throwaway DB.
 - Verified on a throwaway DB: the reported case, an unpaid sale edited twice, a plain unedited sale, a paid purchase edited, a sale edited then deleted (tiles, edit logs and balances all correct); web Ledger tile and edit log checked in the browser; mobile compile-checked; APK rebuilt.
 
+## 2026-12-02 — Memory: Add popup, edit, last-updated time, print one note; Rough Estimate: small logo + time
+**Memory (notes)**
+- The writing box at the top is gone: the header has a single **+ Add** button that opens a **popup** (text box, Cancel / **Save**). "Print all" is removed (each note prints on its own now).
+- Each note shows the **date and time it was last updated** (creation time until it is edited) and has **Edit** (same popup, prefilled; Save updates it), **Print** (that one note on the receipt printer) and **Delete** (warning first, as before). Notes are listed last-updated first.
+- DB (additive): `note.updated_at INTEGER` (NULL = never edited). `listNotes` returns `updatedAt` (= `COALESCE(updated_at, created_at)`) and sorts by it; new `updateNote(id, text)`; web `PUT /api/notes/:id`. The notes receipt prints each note's last-updated time. (M `db.js` → W `server/db.js`, W `server/api.js`, `src/api.js`; M `Memory.js` (popup via `PopupFrame`), W `Memory.jsx` + `App.css` `.memo-*`)
+
+**Rough Estimate**
+- The DD Jewellers logo is printed at **30% of its previous size** — A4/PDF and preview (M `estimate.js` `.logo-sm`, W `EstimateSheet.jsx` `.est-logo-sm`; at least 48 px so it never vanishes on a phone) and the **receipt** (`receipt.js`: new `shrinkRaster` box-filters the 1-bit logo to 30%, used only for the estimate's header via `writeHeader(..., { logo })`). Statements and the balance slip keep the normal logo.
+- The A4 estimate head now shows **Time** under Date (the receipt already had it).
+- Verified: web Memory add / edit (time moved to the edit time) / per-note actions in the browser, estimate preview (small logo, time) in the browser, the receipt's small logo rendered to an image and checked; test data removed. No test print on the shop printer. Mobile compile-checked; APK rebuilt.
+
 ## 2026-11-03 — Repository, docs and rules
 - Code pushed to https://github.com/hardik-cb/ERP (monorepo rooted at `playground/`, containing `erp/` and `erp-mobile/`). Added `CLAUDE.md` (working rules incl. the changelog/audit-log rule), `docs/ARCHITECTURE.md`, this changelog and `docs/AUDIT_LOG.md` (conversation log; customer names redacted because the repo is public).

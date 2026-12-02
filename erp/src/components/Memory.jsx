@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react'
-import { addNote, deleteNote, listNotes } from '../api'
+import { addNote, deleteNote, listNotes, updateNote } from '../api'
 import { askConfirm } from './ConfirmHost'
 import PageHeader from './PageHeader'
 import { printNotes } from '../printer'
 import { fmtClock, fmtDMY } from '../txn'
-import { IconPrint } from './Icons'
+import { IconPlus, IconPrint } from './Icons'
 
-// Memory: the shop's notes. Write in the box and Add; each note can be deleted
-// (with a warning); Print sends all notes to the receipt printer.
+// Memory: the shop's notes. "+ Add" (top) opens a popup to write a note and
+// Save; each note shows when it was last updated and has Edit (same popup),
+// Print (that note on the receipt printer) and Delete (with a warning).
 export default function Memory({ onBack, onItems, onLiveBhav }) {
   const [notes, setNotes] = useState(null)
-  const [text, setText] = useState('')
+  const [editing, setEditing] = useState(null) // null | { id?, text } — the popup
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const [printState, setPrintState] = useState('') // '' | 'finding' | 'printing' | 'done' | error text
+  const [printState, setPrintState] = useState(null) // { id, state: 'finding'|'printing'|'done'|error text }
 
   const load = () =>
     listNotes()
@@ -23,13 +24,19 @@ export default function Memory({ onBack, onItems, onLiveBhav }) {
     load()
   }, [])
 
-  const add = async () => {
-    if (!text.trim()) return setError('Write something first.')
+  const open = (note) => {
+    setError('')
+    setEditing(note ? { id: note.id, text: note.text } : { text: '' })
+  }
+
+  const save = async () => {
+    if (!editing.text.trim()) return setError('Write something first.')
     setError('')
     setSaving(true)
     try {
-      await addNote(text)
-      setText('')
+      if (editing.id) await updateNote(editing.id, editing.text)
+      else await addNote(editing.text)
+      setEditing(null)
       await load()
     } catch (e) {
       setError(e.message)
@@ -52,30 +59,24 @@ export default function Memory({ onBack, onItems, onLiveBhav }) {
     }
   }
 
-  const print = async () => {
-    setPrintState('printing')
+  const print = async (note) => {
+    setPrintState({ id: note.id, state: 'printing' })
     try {
-      await printNotes(notes, setPrintState)
-      setPrintState('done')
-      setTimeout(() => setPrintState((s) => (s === 'done' ? '' : s)), 3000)
+      await printNotes([note], (state) => setPrintState({ id: note.id, state }))
+      setPrintState({ id: note.id, state: 'done' })
+      setTimeout(() => setPrintState((s) => (s?.state === 'done' ? null : s)), 3000)
     } catch (e) {
-      setPrintState(e.message || 'Could not print')
+      setPrintState({ id: note.id, state: e.message || 'Could not print' })
     }
   }
-  const printing = printState === 'finding' || printState === 'printing'
+  const busy = printState && (printState.state === 'finding' || printState.state === 'printing')
+  const ps = printState?.state
 
   return (
     <div className="page">
       <PageHeader title="Memory" onBack={onBack}>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={print}
-          disabled={printing || !notes?.length}
-          aria-label="Print all notes"
-          title={printState === 'finding' ? 'Finding printer…' : printState === 'printing' ? 'Printing…' : 'Print all notes on the receipt printer'}
-        >
-          <IconPrint size={19} />
+        <button type="button" className="btn btn-dark btn-pill" onClick={() => open(null)}>
+          <IconPlus size={16} /> Add
         </button>
       </PageHeader>
 
@@ -97,38 +98,32 @@ export default function Memory({ onBack, onItems, onLiveBhav }) {
             )}
           </div>
         )}
-        {printState && (
-          <p className={`status-line ${['finding', 'printing', 'done'].includes(printState) ? '' : 'status-bad'}`}>
-            {printState === 'finding' ? 'Finding printer…' : printState === 'printing' ? 'Printing…' : printState === 'done' ? 'Printed.' : printState}
+        {ps && (
+          <p className={`status-line ${['finding', 'printing', 'done'].includes(ps) ? '' : 'status-bad'}`}>
+            {ps === 'finding' ? 'Finding printer…' : ps === 'printing' ? 'Printing…' : ps === 'done' ? 'Printed.' : ps}
           </p>
         )}
-
-        <div className="card memo-new">
-          <label htmlFor="memo-text" className="sr-only">
-            New note
-          </label>
-          <textarea id="memo-text" className="memo-box" placeholder="Write a note… (Hindi works too)" value={text} rows={3} onChange={(e) => setText(e.target.value)} />
-          <div className="memo-new-actions">
-            <button type="button" className="btn btn-dark" onClick={add} disabled={saving}>
-              {saving ? 'Adding…' : 'Add note'}
-            </button>
-          </div>
-        </div>
-        {error && <p className="form-error">{error}</p>}
+        {error && !editing && <p className="form-error">{error}</p>}
 
         {notes === null ? (
           <p className="empty">Loading…</p>
         ) : notes.length === 0 ? (
-          <p className="empty">No notes yet. Write one above and tap Add note.</p>
+          <p className="empty">No notes yet. Tap + Add to write one.</p>
         ) : (
           notes.map((n) => (
             <article className="card memo-card" key={n.id}>
               <div className="memo-date">
-                {fmtDMY(n.createdAt)} · {fmtClock(n.createdAt)}
+                {fmtDMY(n.updatedAt)} · {fmtClock(n.updatedAt)}
               </div>
               <div className="memo-text">{n.text}</div>
               <div className="memo-actions">
-                <button type="button" className="link-btn link-danger" onClick={() => remove(n)}>
+                <button type="button" className="btn btn-ghost memo-act" onClick={() => open(n)}>
+                  Edit
+                </button>
+                <button type="button" className="btn btn-ghost memo-act" onClick={() => print(n)} disabled={busy}>
+                  <IconPrint size={15} /> {busy && printState.id === n.id ? '…' : 'Print'}
+                </button>
+                <button type="button" className="btn btn-danger-soft memo-act" onClick={() => remove(n)}>
                   Delete
                 </button>
               </div>
@@ -136,6 +131,35 @@ export default function Memory({ onBack, onItems, onLiveBhav }) {
           ))
         )}
       </div>
+
+      {editing && (
+        <div className="confirm-backdrop" onClick={() => !saving && setEditing(null)}>
+          <div className="confirm-card memo-popup" role="dialog" aria-label={editing.id ? 'Edit note' : 'New note'} onClick={(e) => e.stopPropagation()}>
+            <div className="confirm-title">{editing.id ? 'Edit note' : 'New note'}</div>
+            <label htmlFor="memo-text" className="sr-only">
+              Note
+            </label>
+            <textarea
+              id="memo-text"
+              className="memo-box"
+              placeholder="Write a note… (Hindi works too)"
+              value={editing.text}
+              rows={6}
+              autoFocus
+              onChange={(e) => setEditing((x) => ({ ...x, text: e.target.value }))}
+            />
+            {error && <p className="form-error">{error}</p>}
+            <div className="confirm-actions">
+              <button type="button" className="btn-ghost" onClick={() => setEditing(null)} disabled={saving}>
+                Cancel
+              </button>
+              <button type="button" className="btn-primary" onClick={save} disabled={saving}>
+                {saving ? 'Saving…' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

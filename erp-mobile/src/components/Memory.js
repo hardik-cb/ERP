@@ -1,23 +1,24 @@
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
-import KeyboardScreen from './KeyboardScreen'
 import { pageTopPadding } from './PageHeader'
+import PopupFrame from './PopupFrame'
 import Icon from './Icon'
-import { addNote, deleteNote, listNotes } from '../db'
+import { addNote, deleteNote, listNotes, updateNote } from '../db'
 import { printNotes } from '../printer'
 import { fmtClock, fmtDMY } from '../txn'
 import { fonts, useTheme } from '../theme'
 
-// Memory: the shop's notes. Write in the box and Add; each note can be deleted
-// (with a warning); Print sends all notes to the receipt printer.
+// Memory: the shop's notes. "+ Add" (top) opens a popup to write a note and
+// Save; each note shows when it was last updated and has Edit (same popup),
+// Print (that note on the receipt printer) and Delete (with a warning).
 export default function Memory({ onItems, onLiveBhav }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [notes, setNotes] = useState(null)
-  const [text, setText] = useState('')
+  const [editing, setEditing] = useState(null) // null | { id?, text } — the popup
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const [printStep, setPrintStep] = useState('') // '' | 'finding' | 'printing' | 'done'
+  const [printing, setPrinting] = useState(null) // { id, step: 'finding' | 'printing' }
 
   const load = () =>
     listNotes()
@@ -27,13 +28,14 @@ export default function Memory({ onItems, onLiveBhav }) {
     load()
   }, [])
 
-  const add = async () => {
-    if (!text.trim()) return setError('Write something first.')
+  const save = async () => {
+    if (!editing.text.trim()) return setError('Write something first.')
     setError('')
     setSaving(true)
     try {
-      await addNote(text)
-      setText('')
+      if (editing.id) await updateNote(editing.id, editing.text)
+      else await addNote(editing.text)
+      setEditing(null)
       await load()
     } catch (e) {
       setError(String(e?.message || e))
@@ -59,26 +61,30 @@ export default function Memory({ onItems, onLiveBhav }) {
       ]
     )
 
-  const printing = printStep === 'finding' || printStep === 'printing'
-  const print = async () => {
+  const print = async (note) => {
     try {
-      await printNotes(notes, setPrintStep)
-      setPrintStep('done')
-      setTimeout(() => setPrintStep((s) => (s === 'done' ? '' : s)), 3000)
+      await printNotes([note], (step) => setPrinting({ id: note.id, step }))
     } catch (e) {
-      setPrintStep('')
       Alert.alert('Could not print', String(e?.message || e))
+    } finally {
+      setPrinting(null)
     }
   }
-  const noPrint = printing || !notes?.length
 
   return (
     <View style={styles.root}>
       <View style={styles.bar}>
         <Text style={styles.bigTitle}>Memory</Text>
-        <Pressable style={[styles.printBtn, noPrint && styles.disabled]} disabled={noPrint} onPress={print} accessibilityLabel="Print all notes">
-          <Icon name="print" size={17} color={theme.heroAccent} strokeWidth={2} />
-          <Text style={styles.printBtnText}>{printing ? '…' : printStep === 'done' ? 'Printed' : 'Print all'}</Text>
+        <Pressable
+          style={styles.headBtn}
+          onPress={() => {
+            setError('')
+            setEditing({ text: '' })
+          }}
+          accessibilityLabel="Add a note"
+        >
+          <Icon name="plus" size={17} color={theme.heroAccent} strokeWidth={2.4} />
+          <Text style={styles.headBtnText}>Add</Text>
         </Pressable>
       </View>
       <View style={styles.chips}>
@@ -99,49 +105,73 @@ export default function Memory({ onItems, onLiveBhav }) {
       {printing && (
         <View style={styles.printBanner}>
           <ActivityIndicator size="small" color={theme.accent} />
-          <Text style={styles.printBannerText}>{printStep === 'finding' ? 'Finding printer on this Wi-Fi…' : 'Printing…'}</Text>
+          <Text style={styles.printBannerText}>{printing.step === 'finding' ? 'Finding printer on this Wi-Fi…' : 'Printing…'}</Text>
         </View>
       )}
 
-      <KeyboardScreen>
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.body}>
+        {!!error && !editing && <Text style={styles.error}>{error}</Text>}
+        {notes === null ? (
+          <Text style={styles.empty}>Loading…</Text>
+        ) : notes.length === 0 ? (
+          <Text style={styles.empty}>No notes yet. Tap + Add to write one.</Text>
+        ) : (
+          notes.map((n) => (
+            <View style={styles.card} key={n.id}>
+              <Text style={styles.date}>
+                {fmtDMY(n.updatedAt)} · {fmtClock(n.updatedAt)}
+              </Text>
+              <Text style={styles.text} selectable>
+                {n.text}
+              </Text>
+              <View style={styles.actions}>
+                <Pressable
+                  style={styles.actBtn}
+                  onPress={() => {
+                    setError('')
+                    setEditing({ id: n.id, text: n.text })
+                  }}
+                  hitSlop={6}
+                >
+                  <Text style={styles.actText}>Edit</Text>
+                </Pressable>
+                <Pressable style={[styles.actBtn, printing && styles.disabled]} disabled={!!printing} onPress={() => print(n)} hitSlop={6}>
+                  <Icon name="print" size={15} color={theme.ink} strokeWidth={2} />
+                  <Text style={styles.actText}>{printing?.id === n.id ? '…' : 'Print'}</Text>
+                </Pressable>
+                <Pressable style={styles.deleteBtn} onPress={() => remove(n)} hitSlop={6}>
+                  <Text style={styles.deleteText}>Delete</Text>
+                </Pressable>
+              </View>
+            </View>
+          ))
+        )}
+      </ScrollView>
+
+      {editing && (
+        <PopupFrame onClose={() => !saving && setEditing(null)} maxWidth={420} contentStyle={{ gap: 12 }}>
+          <Text style={styles.popTitle}>{editing.id ? 'Edit note' : 'New note'}</Text>
           <TextInput
             style={styles.box}
             placeholder="Write a note…"
             placeholderTextColor={theme.inkSoft}
-            value={text}
-            onChangeText={setText}
+            value={editing.text}
+            onChangeText={(text) => setEditing((e) => ({ ...e, text }))}
             multiline
+            autoFocus
             textAlignVertical="top"
           />
-          <Pressable style={[styles.addBtn, saving && styles.disabled]} onPress={add} disabled={saving}>
-            <Text style={styles.primaryText}>{saving ? 'ADDING…' : 'ADD'}</Text>
-          </Pressable>
           {!!error && <Text style={styles.error}>{error}</Text>}
-
-          {notes === null ? (
-            <Text style={styles.empty}>Loading…</Text>
-          ) : notes.length === 0 ? (
-            <Text style={styles.empty}>No notes yet. Write one above and tap Add.</Text>
-          ) : (
-            notes.map((n) => (
-              <View style={styles.card} key={n.id}>
-                <Text style={styles.date}>
-                  {fmtDMY(n.createdAt)} · {fmtClock(n.createdAt)}
-                </Text>
-                <Text style={styles.text} selectable>
-                  {n.text}
-                </Text>
-                <View style={styles.actions}>
-                  <Pressable style={styles.deleteBtn} onPress={() => remove(n)} hitSlop={6}>
-                    <Text style={styles.deleteText}>Delete</Text>
-                  </Pressable>
-                </View>
-              </View>
-            ))
-          )}
-        </ScrollView>
-      </KeyboardScreen>
+          <View style={styles.popActions}>
+            <Pressable style={styles.cancelBtn} onPress={() => setEditing(null)} disabled={saving}>
+              <Text style={styles.cancelText}>Cancel</Text>
+            </Pressable>
+            <Pressable style={[styles.saveBtn, saving && styles.disabled]} onPress={save} disabled={saving}>
+              <Text style={styles.primaryText}>{saving ? 'SAVING…' : 'SAVE'}</Text>
+            </Pressable>
+          </View>
+        </PopupFrame>
+      )}
     </View>
   )
 }
@@ -150,7 +180,15 @@ function makeStyles(theme) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: theme.bg, paddingTop: pageTopPadding },
     bigTitle: { flex: 1, fontFamily: fonts.display, fontSize: 25, color: theme.ink },
-    printBtnText: { color: theme.heroInk, fontSize: 14, fontWeight: '700' },
+    headBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, minHeight: 40, paddingHorizontal: 16, backgroundColor: theme.hero },
+    headBtnText: { color: theme.heroInk, fontSize: 14, fontWeight: '700' },
+    popTitle: { fontFamily: fonts.display, fontSize: 19, color: theme.ink },
+    popActions: { flexDirection: 'row', gap: 10 },
+    cancelBtn: { borderWidth: 1, borderColor: theme.borderStrong, borderRadius: 12, paddingVertical: 13, paddingHorizontal: 18, alignItems: 'center' },
+    cancelText: { fontSize: 14, fontWeight: '700', color: theme.ink },
+    saveBtn: { flex: 1, backgroundColor: theme.accent, borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
+    actBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderColor: theme.borderStrong, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 14 },
+    actText: { fontSize: 13, fontWeight: '700', color: theme.ink },
     chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 4 },
     chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.cardBg, justifyContent: 'center' },
     chipOn: { backgroundColor: theme.hero, borderColor: theme.hero },
@@ -158,14 +196,13 @@ function makeStyles(theme) {
     chipTextOn: { color: theme.heroInk, fontWeight: '700' },
     bar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
     barTitle: { flex: 1 },
-    printBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, minHeight: 40, paddingHorizontal: 14, backgroundColor: theme.hero },
     primaryText: { fontSize: 13, fontWeight: '700', letterSpacing: 0.5, color: theme.accentInk },
     printBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: theme.chipBg, borderBottomWidth: 1, borderColor: theme.border },
     printBannerText: { fontSize: 14, color: theme.ink },
     disabled: { opacity: 0.5 },
     body: { padding: 16, gap: 12, paddingBottom: 40 },
     box: {
-      minHeight: 96,
+      minHeight: 140,
       backgroundColor: theme.cardBg,
       borderWidth: 1,
       borderColor: theme.borderStrong,
@@ -175,13 +212,12 @@ function makeStyles(theme) {
       fontSize: 16,
       color: theme.ink,
     },
-    addBtn: { backgroundColor: theme.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
     error: { fontSize: 13, color: theme.danger },
     empty: { textAlign: 'center', color: theme.inkSoft, paddingVertical: 30 },
     card: { backgroundColor: theme.cardBg, borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 14, gap: 8 },
     date: { fontSize: 12, color: theme.inkSoft },
     text: { fontSize: 15, color: theme.ink },
-    actions: { flexDirection: 'row', justifyContent: 'flex-end', borderTopWidth: 1, borderColor: theme.border, paddingTop: 8 },
+    actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, borderTopWidth: 1, borderColor: theme.border, paddingTop: 8 },
     deleteBtn: { borderWidth: 1, borderColor: theme.danger, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 16 },
     deleteText: { fontSize: 13, fontWeight: '700', color: theme.danger },
   })

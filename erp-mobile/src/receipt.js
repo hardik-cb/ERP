@@ -147,7 +147,7 @@ class Bytes {
   }
   // 1-bit picture, rows of widthBytes bytes, most significant bit = leftmost dot.
   raster({ widthBytes, height, data }) {
-    const bytes = fromBase64(data)
+    const bytes = typeof data === 'string' ? fromBase64(data) : data
     this.raw(GS, 0x76, 0x30, 0, widthBytes & 255, widthBytes >> 8, height & 255, height >> 8)
     for (const x of bytes) this.out.push(x)
     return this
@@ -204,10 +204,41 @@ export function estimateModel(bill) {
 
 const FOOTER = 'PLEASE MAKE THE PAYMENT WITHIN 15 Days'
 
+// A 1-bit picture shrunk to `scale` of its size (box filter: a dot is black when
+// at least `threshold` of the dots it covers are), centred on the same paper width.
+function shrinkRaster(img, scale, threshold = 0.3) {
+  const src = fromBase64(img.data)
+  const W = img.widthBytes * 8
+  const w = Math.round(W * scale)
+  const h = Math.round(img.height * scale)
+  const out = new Uint8Array(img.widthBytes * h)
+  const x0 = Math.floor((W - w) / 2)
+  const bit = (x, y) => (src[y * img.widthBytes + (x >> 3)] >> (7 - (x & 7))) & 1
+  for (let oy = 0; oy < h; oy++) {
+    const sy0 = Math.floor(oy / scale)
+    const sy1 = Math.min(img.height, Math.max(sy0 + 1, Math.floor((oy + 1) / scale)))
+    for (let ox = 0; ox < w; ox++) {
+      const sx0 = Math.floor(ox / scale)
+      const sx1 = Math.min(W, Math.max(sx0 + 1, Math.floor((ox + 1) / scale)))
+      let on = 0
+      for (let y = sy0; y < sy1; y++) for (let x = sx0; x < sx1; x++) on += bit(x, y)
+      if (on / ((sy1 - sy0) * (sx1 - sx0)) >= threshold) {
+        const x = x0 + ox
+        out[oy * img.widthBytes + (x >> 3)] |= 0x80 >> (x & 7)
+      }
+    }
+  }
+  return { widthBytes: img.widthBytes, height: h, data: out }
+}
+
+// The Rough Estimate prints the logo at 30% of its normal size (asked 2026-12-02).
+let smallLogo = null
+const estimateLogo = () => smallLogo || (smallLogo = shrinkRaster(LOGO, 0.3))
+
 // Header: Om heading, DD Jewellers logo (both pictures, no gap) and the document title.
-function writeHeader(b, title, { banner } = {}) {
+function writeHeader(b, title, { banner, logo = LOGO } = {}) {
   if (banner) b.align(1).bold(true).line(`*** ${banner} ***`).bold(false)
-  b.align(0).raster(OM_HEADER).raster(LOGO)
+  b.align(0).raster(OM_HEADER).raster(logo)
   b.align(1).bold(true).line(title).bold(false).align(0)
 }
 
@@ -264,7 +295,7 @@ function writeEstimateBody(b, bill) {
 export function buildReceipt(bill, { banner, footer } = {}) {
   const b = new Bytes().raw(ESC, 0x40) // initialise
   const purchase = isPurchase(bill.kind)
-  writeHeader(b, purchase ? 'PURCHASE' : 'ROUGH ESTIMATE', { banner })
+  writeHeader(b, purchase ? 'PURCHASE' : 'ROUGH ESTIMATE', { banner, logo: estimateLogo() })
   writeEstimateBody(b, bill)
   b.rule('=')
   // The payment reminder is for customers, not for a purchase.
@@ -332,7 +363,9 @@ export function buildNotesReceipt(notes, { banner } = {}) {
   }
   notes.forEach((n, i) => {
     b.rule()
-    b.bold(true).line(lr(`${i + 1}.`, `${fmtDate(n.createdAt)} ${fmtTime(n.createdAt)}`)).bold(false)
+    // Each note with the time it was last updated.
+    const ts = n.updatedAt ?? n.createdAt
+    b.bold(true).line(lr(`${i + 1}.`, `${fmtDate(ts)} ${fmtTime(ts)}`)).bold(false)
     for (const para of String(n.text).split(/\r?\n/)) {
       const lines = wrap(para, RECEIPT_COLS)
       ;(lines.length ? lines : ['']).forEach((l) => b.line(l))

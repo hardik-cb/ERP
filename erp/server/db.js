@@ -210,6 +210,12 @@ async function init() {
     await db.execAsync("ALTER TABLE bill ADD COLUMN kind TEXT NOT NULL DEFAULT 'sale';")
   }
 
+  // Notes can be edited; updated_at is when it last changed (NULL = never edited).
+  const noteCols = await db.getAllAsync('PRAGMA table_info(note)')
+  if (!noteCols.some((c) => c.name === 'updated_at')) {
+    await db.execAsync('ALTER TABLE note ADD COLUMN updated_at INTEGER;')
+  }
+
   // Stock is counted only for bills saved from the moment inventory arrived, so
   // older sales (with no purchases behind them) do not make every item negative.
   await db.runAsync("INSERT OR IGNORE INTO meta (key, value) VALUES ('stock_start', ?)", String(Date.now()))
@@ -1285,18 +1291,30 @@ export async function deleteBill(billNo) {
 
 // ---- Memory (notes) ----------------------------------------------------------
 
-// Live notes, newest first.
+// Live notes, last updated first. updatedAt = last edit, or creation if never edited.
 export async function listNotes() {
   const db = await getDb()
-  const rows = await db.getAllAsync('SELECT id, text, created_at FROM note WHERE deleted = 0 ORDER BY created_at DESC, rowid DESC')
-  return rows.map((r) => ({ id: r.id, text: r.text, createdAt: r.created_at }))
+  const rows = await db.getAllAsync(
+    'SELECT id, text, created_at, COALESCE(updated_at, created_at) AS updated FROM note WHERE deleted = 0 ORDER BY updated DESC, rowid DESC'
+  )
+  return rows.map((r) => ({ id: r.id, text: r.text, createdAt: r.created_at, updatedAt: r.updated }))
+}
+
+// Changes a note's text; its "last updated" time becomes now.
+export async function updateNote(id, text) {
+  const clean = String(text ?? '').trim()
+  if (!clean) throw new Error('Write something first')
+  const db = await getDb()
+  const r = await db.runAsync('UPDATE note SET text = ?, updated_at = ? WHERE id = ? AND deleted = 0', clean, Date.now(), id)
+  if (!r.changes) throw new Error('Note not found')
 }
 
 export async function addNote(text) {
   const clean = String(text ?? '').trim()
   if (!clean) throw new Error('Write something first')
   const db = await getDb()
-  const note = { id: createId('note'), text: clean, createdAt: Date.now() }
+  const now = Date.now()
+  const note = { id: createId('note'), text: clean, createdAt: now, updatedAt: now }
   await db.runAsync('INSERT INTO note (id, text, created_at) VALUES (?, ?, ?)', note.id, note.text, note.createdAt)
   return note
 }

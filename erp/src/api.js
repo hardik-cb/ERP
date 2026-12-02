@@ -104,6 +104,7 @@ export const printRaw = (data) => post('/api/print', { data })
 // Memory (notes)
 export const listNotes = () => request('/api/notes')
 export const addNote = (text) => post('/api/notes', { text })
+export const updateNote = (id, text) => put(`/api/notes/${encodeURIComponent(id)}`, { text })
 export const deleteNote = (id) => request(`/api/notes/${encodeURIComponent(id)}`, { method: 'DELETE' })
 
 // Inventory (stock per item in net grams; see db.js getStock)

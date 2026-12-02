@@ -7,6 +7,10 @@ export const fmtDate = (ts) => {
   const d = new Date(ts)
   return `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`
 }
+export const fmtTime = (ts) => {
+  const d = new Date(ts)
+  return `${pad(d.getHours() % 12 || 12)}:${pad(d.getMinutes())} ${d.getHours() >= 12 ? 'PM' : 'AM'}`
+}
 const num = (n) => Math.round(Number(n) || 0).toLocaleString('en-IN')
 // Weights are shown to 2 decimals only when they have a fractional part.
 const wt = (n) => {
@@ -77,7 +81,7 @@ export default function EstimateSheet({ bill, showShop = true }) {
       {showShop && (
         <>
           <div className="est-om">{SHOP_NAME}</div>
-          <img className="est-logo" src={DD_LOGO} alt="DD Jewellers" />
+          <img className="est-logo est-logo-sm" src={DD_LOGO} alt="DD Jewellers" />
         </>
       )}
       <div className="est-heading">{isPurchase(bill.kind) ? 'PURCHASE' : 'ROUGH ESTIMATE'}</div>
@@ -98,6 +102,9 @@ export default function EstimateSheet({ bill, showShop = true }) {
         </div>
         <div>
           <b>Date :</b> {fmtDate(bill.billTs)}
+        </div>
+        <div>
+          <b>Time :</b> {fmtTime(bill.billTs)}
         </div>
       </div>
     </div>

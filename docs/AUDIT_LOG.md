@@ -3486,3 +3486,15 @@ Replaced the "DD" text tile on the Sales home with the app icon picture (192 px 
 The tablet's release app can't have its SQLite file pulled, so read the entry through the app's screens (read-only screenshots): the bill itself was Rs <amount A> billed and received, balance 0, but the Ledger tile showed about twice that and the edit log said "Rs 0 billed, not edited". Cause: editing a fully-paid sale writes no reversal row (the old cash nets to zero), so the Ledger added the old and new versions and the edit log lost the edit; balances were never wrong. Reproduced exactly on a throwaway DB. Fixed `getTransactions` (show only the latest save/edit of a sale) and `getBillLog` (detect edits without a reversal, compare with the previous version) in both apps; no data change. Tested five cases on a throwaway DB and on the web; mobile compile-checked; APK built.
 
 ---
+
+## 2026-12-02 — Request 195: notes edit/add popup/print; small logo and time on the Rough Estimate
+
+**User:**
+
+> in notes give an edit option; give the Add button only on top; existing notes have Edit, Delete and Print buttons (print each separately); only the date/time of the last update; clicking Add shows a popup with Save. Rough estimate: want the logo but small, 30% of current; show date and time
+
+**Agent:**
+
+Memory: replaced the writing box with a top "+ Add" button opening a popup with Save; each note shows its last-updated date/time and has Edit (same popup), Print (that note only) and Delete; removed "Print all"; additive column `note.updated_at` and `updateNote`. Rough Estimate: logo at 30% on A4/preview and on the receipt (logo bitmap shrunk in code), Time added under Date on A4. Tested on the web (and the receipt logo rendered to an image), no test print on the shop printer; mobile compile-checked; APK built.
+
+---
