@@ -3596,3 +3596,15 @@ Changed `SHOP_NAME` (both apps; the mobile home header now uses it instead of it
 Reproduced the exact steps twice — in a node script on a throwaway DB and through the web screens with a `ZZ` party (sale Rs 13,550 with Pase, nothing received → Payment In Rs 13,550 → delete it → edit the sale with Rs 13,550 received). Both times the result was correct: party cash Rs 0, Ledger tile "received Rs 13,550 · Bal Rs 0", Sales home "Paid". No code changed. Asked the user for the tablet entry (USB connection or details: which balance — Rs or grams — and where), since the likely difference is a sale without a Pase/Metal settlement (owed in grams, which cash received does not clear). `ZZ` test rows removed from the web DB; the user's own rows untouched.
 
 ---
+
+## 2026-12-02 — Request 201: the Ledger tile still showed a balance
+
+**User:**
+
+> (tablet connected) the page currently open is the one having the problem
+
+**Agent:**
+
+Read the tablet's screens (read-only): the sale (<customer 2>, Sale #77) was correct — Pase received in full, balance 0, edit log right — and the party was "Settled", but its Ledger tile said "Bal Rs <amount>". The tile showed the balance stored when the sale was last edited, which happened while the Payment In still existed (so the balance was Jama at that moment); deleting the Payment In later never updated it, and the tablet tile did not show Jama. Fixed `getTransactions` to compute each entry's balance from the live entries in date order (opening first), used it for statements and single receipts too, and added Naam/Jama to the tablet tile. Tested on a throwaway DB and the web; mobile compile-checked; committed locally and built the APK; asked before pushing / uploading.
+
+---

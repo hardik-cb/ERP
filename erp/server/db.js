@@ -689,17 +689,23 @@ export async function getTransaction(tno) {
   const party = await db.getFirstAsync('SELECT id, name FROM party WHERE id = ?', rows[0].party_id)
   const first = rows[0].tno
   const last = rows[rows.length - 1].tno
+  // The party's balances just before and after it (for the printed voucher):
+  // from the live entries in date order (see getTransactions); the stored
+  // values only for a transaction that is no longer live.
+  const live = (await getTransactions({ partyId: party.id })).find(
+    (e) => e.kind === rows[0].kind && e.ts === rows[0].epoch
+  )
+  const bal = live?.balance
   return {
     id: tno,
     kind: rows[0].kind,
     direction: rows[0].kind === 'txn_in' ? 'in' : 'out',
     party,
     partyName: party.name,
-    // The party's balances just before and after it (for the printed voucher).
-    cashBefore: fromPaise(await balanceAt(db, party.id, 'cash', first, false)),
-    cashAfter: fromPaise(await balanceAt(db, party.id, 'cash', last, true)),
-    metalBefore: fromMg(await balanceAt(db, party.id, 'metal', first, false)),
-    metalAfter: fromMg(await balanceAt(db, party.id, 'metal', last, true)),
+    cashBefore: bal ? bal.cash - bal.netCash : fromPaise(await balanceAt(db, party.id, 'cash', first, false)),
+    cashAfter: bal ? bal.cash : fromPaise(await balanceAt(db, party.id, 'cash', last, true)),
+    metalBefore: bal ? bal.metal - bal.netMetal : fromMg(await balanceAt(db, party.id, 'metal', first, false)),
+    metalAfter: bal ? bal.metal : fromMg(await balanceAt(db, party.id, 'metal', last, true)),
     ts: rows[0].epoch,
     voided: rows.some((r) => r.voided !== 0),
     cash: cashRow ? Math.abs(fromPaise(cashRow.amount)) : 0,
@@ -807,8 +813,9 @@ export async function getStatement({ partyId, from, to } = {}) {
       e.ts,
       e.kind
     )
-    const first = rows[0].tno
-    const last = rows[rows.length - 1].tno
+    // Balances before / after: the live entries summed in date order (getTransactions),
+    // not the values stored when the rows were written (stale after a later edit or delete).
+    const bal = e.balance
     items.push({
       kind: e.kind,
       ts: e.ts,
@@ -816,10 +823,10 @@ export async function getStatement({ partyId, from, to } = {}) {
       cash: e.cash,
       metal: e.metal,
       detail: e.kind === 'opening' ? null : detailOf(rows),
-      cashBefore: fromPaise(await balanceAt(db, e.partyId, 'cash', first, false)),
-      cashAfter: fromPaise(await balanceAt(db, e.partyId, 'cash', last, true)),
-      metalBefore: fromMg(await balanceAt(db, e.partyId, 'metal', first, false)),
-      metalAfter: fromMg(await balanceAt(db, e.partyId, 'metal', last, true)),
+      cashBefore: bal.cash - bal.netCash,
+      cashAfter: bal.cash,
+      metalBefore: bal.metal - bal.netMetal,
+      metalAfter: bal.metal,
     })
   }
   return items.sort((a, b) => a.ts - b.ts)
@@ -854,23 +861,13 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
     // reversal alone cannot tell which rows are superseded.)
     `NOT (l.kind IN ${BILL_KINDS} AND l.epoch < (SELECT MAX(r.epoch) FROM ledger r WHERE r.bill_no = l.bill_no AND r.kind IN ('bill', 'received', 'edit_bill', 'edit_received', 'edit_reversal')))`,
   ]
+  // Every live entry of the party (or of all parties) is read, so the balance
+  // after each one can be summed from the start; the name search and the date
+  // range are applied afterwards.
   const args = []
   if (partyId) {
     where.push('l.party_id = ?')
     args.push(partyId)
-  }
-  const q = String(query || '').trim()
-  if (q) {
-    where.push("p.name LIKE ? ESCAPE '\\'")
-    args.push(`%${q.replace(/[\\%_]/g, '\\$&')}%`)
-  }
-  if (from != null) {
-    where.push('COALESCE(b.bill_ts, l.epoch) >= ?')
-    args.push(from)
-  }
-  if (to != null) {
-    where.push('COALESCE(b.bill_ts, l.epoch) <= ?')
-    args.push(to)
   }
   const rows = await db.getAllAsync(
     `SELECT l.tno, l.epoch, COALESCE(b.bill_ts, l.epoch) AS when_ts, l.party_id, p.name AS party_name,
@@ -883,9 +880,7 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
   )
 
   // An entry is the cash and metal rows written together. A sale is one entry:
-  // its billed cash, the cash received on it (`received`, positive) and its
-  // metal, with the balances after its last row. Rows come newest first, so the
-  // first row seen of an entry carries its balance after.
+  // its billed cash, the cash received on it (`received`, positive) and its metal.
   const entries = new Map()
   for (const r of rows) {
     const sale = r.bill_no != null
@@ -893,7 +888,7 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
     const key = sale ? `sale|${r.bill_no}` : `${r.epoch}|${r.party_id}|${kind}`
     let entry = entries.get(key)
     if (!entry) {
-      entry = { id: r.tno, ts: r.when_ts, partyId: r.party_id, partyName: r.party_name, kind, billNo: r.bill_no, billKind: sale ? r.bill_kind || 'sale' : null, billDeleted: false, voided: false, cash: null, received: null, metal: null, cashAfter: null, metalAfter: null, remark: '' }
+      entry = { id: r.tno, ts: r.when_ts, partyId: r.party_id, partyName: r.party_name, kind, billNo: r.bill_no, billKind: sale ? r.bill_kind || 'sale' : null, billDeleted: false, voided: false, cash: null, received: null, metal: null, cashAfter: null, metalAfter: null, remark: '', netCash: 0, netMetal: 0, hasCash: false, hasMetal: false }
       entries.set(key, entry)
     }
     // Remark: a sale's own remark, or the one typed on a Transaction In/Out.
@@ -910,14 +905,42 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
       // Cash received on a sale / paid on a purchase, as a positive amount.
       if (isReceived) entry.received = (entry.received || 0) + fromPaise(Math.abs(r.amount))
       else entry.cash = (entry.cash || 0) + fromPaise(r.amount)
-      if (entry.cashAfter == null) entry.cashAfter = fromPaise(r.balance_after)
+      entry.netCash += r.amount
+      entry.hasCash = true
     } else {
       entry.metal = (entry.metal || 0) + fromMg(r.amount)
-      if (entry.metalAfter == null) entry.metalAfter = fromMg(r.balance_after)
+      entry.netMetal += r.amount
+      entry.hasMetal = true
     }
   }
-  // Latest first (insertion order is already newest row first within a date).
-  return [...entries.values()].sort((a, b) => b.ts - a.ts || b.id - a.id)
+
+  // Balance after each entry: the party's live entries added up in date order.
+  // (Not the balance stored when the rows were written: an edit or delete made
+  // later, e.g. deleting a Payment In after editing the sale, would leave that
+  // stale.) This always ends at the party's current balance.
+  // A party's opening balance counts first, whatever date its bills carry.
+  const order = (e) => (e.kind === 'opening' ? -Infinity : e.ts)
+  const all = [...entries.values()].sort((a, b) => order(a) - order(b) || a.ts - b.ts || a.id - b.id)
+  const run = new Map()
+  for (const e of all) {
+    const t = run.get(e.partyId) || { cash: 0, metal: 0 }
+    t.cash += e.netCash
+    t.metal += e.netMetal
+    run.set(e.partyId, t)
+    if (e.hasCash) e.cashAfter = fromPaise(t.cash)
+    if (e.hasMetal) e.metalAfter = fromMg(t.metal)
+    // The party's balances after this entry and its own net change (statements).
+    e.balance = { cash: fromPaise(t.cash), metal: fromMg(t.metal), netCash: fromPaise(e.netCash), netMetal: fromMg(e.netMetal) }
+    delete e.netCash
+    delete e.netMetal
+    delete e.hasCash
+    delete e.hasMetal
+  }
+
+  const q = String(query || '').trim().toLowerCase()
+  return all
+    .filter((e) => (!q || e.partyName.toLowerCase().includes(q)) && (from == null || e.ts >= from) && (to == null || e.ts <= to))
+    .sort((a, b) => b.ts - a.ts || b.id - a.id)
 }
 
 // ---- Edit logs (shown at the bottom of an opened sale / transaction, never printed) ----

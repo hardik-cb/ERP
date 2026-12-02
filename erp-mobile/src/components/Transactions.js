@@ -246,7 +246,19 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
                   </Text>
                 )}
                 {t.metal != null && <Text style={[styles.sub, { color: tone(t.metal), fontWeight: '700' }]}>{signed(t.metal, grams(t.metal))}</Text>}
-                {t.cashAfter != null && <Text style={styles.balance}>Bal Rs {group(t.cashAfter)}</Text>}
+                {/* Balance after this entry, with its side (Naam = owes the shop, Jama = shop owes). */}
+                {t.cashAfter != null && (
+                  <Text style={styles.balance}>
+                    Bal Rs {group(t.cashAfter)}
+                    {t.cashAfter < 0 ? ' Jama' : t.cashAfter > 0 ? ' Naam' : ''}
+                  </Text>
+                )}
+                {t.metal != null && t.metalAfter != null && (
+                  <Text style={styles.balance}>
+                    Bal {grams(t.metalAfter)}
+                    {t.metalAfter < 0 ? ' Jama' : t.metalAfter > 0 ? ' Naam' : ''}
+                  </Text>
+                )}
               </View>
             </Pressable>
           )
