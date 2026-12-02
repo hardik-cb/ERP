@@ -3558,3 +3558,15 @@ Moved the 30% logo from the Rough Estimate (A4 + receipt) to the printed notes r
 Printed notes now carry only the ॐ heading and the MEMORY title (no logo); other receipts unchanged. Found uncommitted work from another session in the same folder (cloud backup / restore / app update, and the earlier "small logo only on notes" correction), edited on top of it without changing it, and did not commit or build before asking the user.
 
 ---
+
+## 2026-12-02 — Request 197: commit, build and upload
+
+**User:**
+
+> commit, build and upload to the bucket
+
+**Agent:**
+
+Checked the staged files (no keys, data, APKs or customer names; `**/android/build/` already ignored) and committed everything in the folder — the other session's cloud backup / restore / in-app update work together with the notes-without-logo change. Built the release APK (same signing key) and uploaded it with `erp/scripts/upload-apk.mjs` as `app/DD-Jewellers-2026-12-02-1709.apk`. Not pushed to GitHub.
+
+---
