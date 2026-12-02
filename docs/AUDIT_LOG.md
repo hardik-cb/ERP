@@ -3570,3 +3570,15 @@ Printed notes now carry only the ॐ heading and the MEMORY title (no logo); oth
 Checked the staged files (no keys, data, APKs or customer names; `**/android/build/` already ignored) and committed everything in the folder — the other session's cloud backup / restore / in-app update work together with the notes-without-logo change. Built the release APK (same signing key) and uploaded it with `erp/scripts/upload-apk.mjs` as `app/DD-Jewellers-2026-12-02-1709.apk`. Not pushed to GitHub.
 
 ---
+
+## 2026-12-02 — Request 198: heading "ॐ भैरवाय नमः"
+
+**User:**
+
+> "ॐ भैरवाय नमः" on top use this; commit, push, create build, upload
+
+**Agent:**
+
+Changed `SHOP_NAME` (both apps; the mobile home header now uses it instead of its own copy) and re-drew the receipt printer's heading picture with the new text in the browser canvas, using the settings that reproduce the old picture. Committed, pushed, built the APK and uploaded it to the bucket's `app/` folder.
+
+---

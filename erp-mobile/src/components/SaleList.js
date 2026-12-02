@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Alert, FlatList, Image, Modal, Platform, Pressable, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native'
 import Icon from './Icon'
+import { SHOP_NAME } from '../data'
 import { deleteBill, getBills, listParties } from '../db'
 import { shareEstimate } from '../estimate'
 import { fonts, useTheme } from '../theme'
@@ -108,7 +109,7 @@ export default function SaleList({ onAdd, onOpen, onEdit, onPrint, onMemory, onS
             {/* The app icon (DD Jewellers logo), small copy in assets/logo-home.png. */}
             <Image source={require('../../assets/logo-home.png')} style={styles.logo} accessibilityLabel="DD Jewellers" />
             <View style={styles.flex}>
-              <Text style={styles.om}>ॐ भैरवाय नम</Text>
+              <Text style={styles.om}>{SHOP_NAME}</Text>
               <Text style={styles.shop}>DD Jewellers</Text>
             </View>
           </>

@@ -306,3 +306,8 @@ Change (user correction): the 30% logo is only for **printed notes** (Memory →
 
 ## 2026-12-02 — Printed notes without the logo
 Change (user): a printed note (Memory → Print, receipt header `MEMORY`) has **no logo** at all — only the ॐ heading and the title; it had a 30% logo since earlier today. W+M `src/receipt.js`: `writeHeader(..., { logo: null })` skips the logo picture; `buildNotesReceipt` passes it; the unused `shrinkRaster` / `notesLogo` were removed. Every other print (estimate, purchase, transaction, statement, balance) keeps the normal logo. Checked by building the receipt bytes (notes: one picture, the ॐ heading; estimate: ॐ heading + logo); web build and mobile compile OK. Not test-printed; needs a new APK for the tablet.
+
+## 2026-12-02 — Heading "ॐ भैरवाय नमः" (with visarga)
+- The heading on top of the app and every printout now reads **ॐ भैरवाय नमः** (was "ॐ भैरवाय नम"). `SHOP_NAME` in shared `src/data.js` (W+M) — used by the Sales home header (M `SaleList.js` now reads `SHOP_NAME` instead of a hard-coded copy), the A4 estimate / statement / balance pages and their previews.
+- The **receipt printer** heading is a picture (the printer has no Devanagari): `OM_HEADER` in shared `src/receipt.js` re-rendered with the new text — Kohinoor Devanagari 30 px, centred on 576 dots, baseline 30, 192-dot underline, threshold 50%. The same settings re-drew the old text with 34 of 1,551 dots different (anti-aliasing), so size and position are unchanged.
+- Checked: new picture rendered to an image; web home header in the browser; mobile compile-checked; APK rebuilt and uploaded to the bucket. Not test-printed on the shop printer.
