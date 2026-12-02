@@ -3582,3 +3582,17 @@ Checked the staged files (no keys, data, APKs or customer names; `**/android/bui
 Changed `SHOP_NAME` (both apps; the mobile home header now uses it instead of its own copy) and re-drew the receipt printer's heading picture with the new text in the browser canvas, using the settings that reproduce the old picture. Committed, pushed, built the APK and uploaded it to the bucket's `app/` folder.
 
 ---
+
+## 2026-12-02 — Requests 199–200: balance still shown after deleting a Payment In and editing the sale
+
+**User:**
+
+> a sale was added with no payment; I added the payment with Payment In and it was fine; then I deleted the Payment In and edited the old sale with the payment received, but the Ledger still shows a balance — fix this
+>
+> test in web
+
+**Agent:**
+
+Reproduced the exact steps twice — in a node script on a throwaway DB and through the web screens with a `ZZ` party (sale Rs 13,550 with Pase, nothing received → Payment In Rs 13,550 → delete it → edit the sale with Rs 13,550 received). Both times the result was correct: party cash Rs 0, Ledger tile "received Rs 13,550 · Bal Rs 0", Sales home "Paid". No code changed. Asked the user for the tablet entry (USB connection or details: which balance — Rs or grams — and where), since the likely difference is a sale without a Pase/Metal settlement (owed in grams, which cash received does not clear). `ZZ` test rows removed from the web DB; the user's own rows untouched.
+
+---
