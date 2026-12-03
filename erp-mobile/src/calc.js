@@ -70,7 +70,7 @@ export function grandTotals(items) {
 }
 
 // Settlement: after the bill total, the buyer settles either in cash
-// ("Pase" — a straight cash adjustment on the billed weight) or by handing
+// ("Pase", shown as "Rupee" since 2026-12-03 — a straight cash adjustment on the billed weight) or by handing
 // over/taking back metal ("Metal" — netted against the billed weight).
 
 export function paseAmount({ rate, weightTotal, labourTotal }) {
@@ -151,8 +151,8 @@ export function paymentLines({ settlement, received, weightTotal, labourTotal, k
     const labour = Number(labourTotal) || 0
     const kg = Math.round(Number(weightTotal) || 0) / 1000
     // The multiplication and its value on one line, then the total with labour.
-    lines.push({ label: `Pase  Rs ${group(rate)} x ${kg} kg`, value: `= ${rs(base)}` })
-    if (labour) lines.push({ label: 'Pase total', value: rs(base + labour) })
+    lines.push({ label: `Rupee  Rs ${group(rate)} x ${kg} kg`, value: `= ${rs(base)}` })
+    if (labour) lines.push({ label: 'Rupee total', value: rs(base + labour) })
   } else if (settlement?.mode === 'metal') {
     const rows = (settlement.rows || []).filter((r) => Number(r.wt))
     for (const row of rows) {
@@ -205,6 +205,17 @@ export function transactionEffect({ direction, cash, rows, metal, katnaWt, rate 
   const value = katna ? ((Number(rate) || 0) * katna) / 1000 : 0
   const cashPaid = Math.max(Number(cash) || 0, 0)
   return { fine, katna, value, cashPaid, cashDelta: sign * (cashPaid - value), metalDelta: sign * (fine + katna) }
+}
+
+// Sales list search: party name, sale number, or — for a number — the bill's
+// fine (its Silver total) rounded to whole grams, e.g. "98" or "98g".
+export function billMatches(bill, query) {
+  const q = String(query ?? '').trim().toLowerCase()
+  if (!q) return true
+  if (bill.partyName.toLowerCase().includes(q)) return true
+  if (String(bill.billNo).includes(q.replace('#', ''))) return true
+  const n = q.replace(/\s*(g|gm|gram|grams)$/, '')
+  return /^\d+(\.\d+)?$/.test(n) && Math.round(Number(bill.fine) || 0) === Math.round(Number(n))
 }
 
 // Indian digit grouping for amounts typed or shown: "155742.5" -> "1,55,742.5".

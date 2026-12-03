@@ -28,7 +28,7 @@ export default function SettlementSection({
         <div className="settlement-applied">
           <button type="button" className="settlement-applied-main" onClick={onReopenSettlement} disabled={readOnly}>
             <span className="settlement-applied-label">
-              {settlement.mode === 'pase' ? 'PASE' : 'METAL'}
+              {settlement.mode === 'pase' ? 'RUPEE' : 'METAL'}
             </span>
             <span className="settlement-applied-amount">Rs {round(settlement.amount)}</span>
           </button>
@@ -38,7 +38,7 @@ export default function SettlementSection({
         </div>
       ) : (
         <div className="settlement-buttons">
-          <button type="button" className="btn-ghost" onClick={onOpenPase} disabled={readOnly}>Pase</button>
+          <button type="button" className="btn-ghost" onClick={onOpenPase} disabled={readOnly}>Rupee</button>
           <button type="button" className="btn-ghost" onClick={onOpenMetal} disabled={readOnly}>Metal</button>
         </div>
       )}

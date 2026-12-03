@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { deleteBill, getBills, listParties } from '../api'
 import { askConfirm } from './ConfirmHost'
+import { billMatches } from '../calc'
 import homeLogo from '../assets/logo-home.png'
 import { SHOP_NAME } from '../data'
 import { IconClose, IconMore, IconNote, IconPrint, IconSearch, IconSettings } from './Icons'
@@ -88,9 +89,8 @@ export default function SaleList({ onOpen, onEdit, onPrint, onMemory, onSettings
   }
 
   const q = query.trim().toLowerCase()
-  const shown = q
-    ? bills.filter((b) => b.partyName.toLowerCase().includes(q) || String(b.billNo).includes(q.replace('#', '')))
-    : bills
+  // Party name, sale number, or a number equal to the bill's fine (Silver total).
+  const shown = q ? bills.filter((b) => billMatches(b, q)) : bills
 
   // Sales grouped by day, newest first (the server already sorts them).
   const groups = []
@@ -113,7 +113,7 @@ export default function SaleList({ onOpen, onEdit, onPrint, onMemory, onSettings
             <input
               autoFocus
               autoComplete="off"
-              placeholder="Party or sale no."
+              placeholder="Party, sale no. or fine (g)"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />

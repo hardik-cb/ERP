@@ -9,7 +9,7 @@ export default function PasePopup({ side, totals, initial, onSave, onClose }) {
 
   return (
     <div className={`popup popup-${side}`}>
-      <div className="popup-header">PASE</div>
+      <div className="popup-header">RUPEE</div>
 
       <div className="popup-row">
         <span className="chip">Rs {round(totals.rs)}</span>

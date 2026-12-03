@@ -6,7 +6,7 @@ import PageHeader from './PageHeader'
 import PrinterStatus from './PrinterStatus'
 import { printBalance } from '../printer'
 import { fmtDate } from './EstimateSheet'
-import { IconDownload, IconPrint } from './Icons'
+import { IconDownload, IconPrint, IconShare } from './Icons'
 
 const pad = (n) => String(n).padStart(2, '0')
 const fmtTime = (ts) => {
@@ -61,7 +61,78 @@ function BalanceSheet({ d }) {
   )
 }
 
-// Preview first, then Download (browser print -> Save as PDF) or Print receipt.
+// The balance slip drawn on a canvas, as a PNG (same content as the sheet).
+export async function balanceImage(d) {
+  const W = 720
+  const H = 560
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = H
+  const g = c.getContext('2d')
+  g.fillStyle = '#ffffff'
+  g.fillRect(0, 0, W, H)
+  g.fillStyle = '#111111'
+  g.strokeStyle = '#111111'
+  g.textBaseline = 'alphabetic'
+  // Heading: ॐ line (underlined), logo, BALANCE.
+  g.textAlign = 'center'
+  g.font = '20px "Kohinoor Devanagari", "Noto Sans Devanagari", sans-serif'
+  g.fillText(SHOP_NAME, W / 2, 42)
+  const omW = g.measureText(SHOP_NAME).width + 28
+  g.fillRect((W - omW) / 2, 50, omW, 1.5)
+  const logo = new Image()
+  logo.src = DD_LOGO
+  await logo.decode()
+  const lw = 260
+  const lh = (lw * logo.height) / logo.width
+  g.drawImage(logo, (W - lw) / 2, 58, lw, lh)
+  let y = 58 + lh + 34
+  g.font = 'bold 26px Georgia, serif'
+  g.fillText('BALANCE', W / 2, y)
+  const bw = g.measureText('BALANCE').width
+  g.fillRect((W - bw) / 2, y + 5, bw, 2)
+  // Head box: A/C of | Date, Time.
+  y += 24
+  const x0 = 24
+  const boxW = W - 48
+  g.lineWidth = 3
+  g.strokeRect(x0, y, boxW, 74)
+  const split = x0 + boxW * 0.58
+  g.beginPath()
+  g.moveTo(split, y)
+  g.lineTo(split, y + 74)
+  g.stroke()
+  g.textAlign = 'left'
+  g.font = 'bold 20px Arial, sans-serif'
+  g.fillText('A/C of :', x0 + 12, y + 32)
+  g.font = '20px Arial, sans-serif'
+  g.fillText(d.partyName, x0 + 12 + g.measureText('A/C of : ').width + 6, y + 32)
+  g.fillText(`Date : ${fmtDate(d.ts)}`, split + 12, y + 30)
+  g.fillText(`Time : ${fmtTime(d.ts)}`, split + 12, y + 60)
+  // Balances box: Cash, Silver.
+  y += 92
+  g.strokeRect(x0, y, boxW, 140)
+  g.beginPath()
+  g.moveTo(x0, y + 70)
+  g.lineTo(x0 + boxW, y + 70)
+  g.stroke()
+  const row = (label, value, s, top) => {
+    g.textAlign = 'left'
+    g.font = '22px Arial, sans-serif'
+    g.fillText(label, x0 + 16, top + 42)
+    g.textAlign = 'right'
+    g.font = 'bold 22px Arial, sans-serif'
+    g.fillText(value, x0 + boxW - 16, top + 32)
+    g.font = '16px Arial, sans-serif'
+    g.fillText(s, x0 + boxW - 16, top + 56)
+  }
+  row('Cash', `Rs. ${num(d.cash)}`, side(d.cash), y)
+  row('Silver', `${num(d.metal)} Gm`, side(d.metal), y + 70)
+  return new Promise((resolve) => c.toBlob(resolve, 'image/png'))
+}
+
+// Preview first, then Download (browser print -> Save as PDF), Share (a PNG
+// picture of the slip) or Print receipt.
 export default function Balance({ partyId, onBack }) {
   const [d, setD] = useState(null)
   const [error, setError] = useState('')
@@ -78,6 +149,28 @@ export default function Balance({ partyId, onBack }) {
     document.title = `${d.partyName}-balance-${fmtDate(d.ts)}`
     window.print()
     document.title = prev
+  }
+
+  // Share the slip as a picture: the system share sheet where the browser has
+  // one for files, otherwise the PNG is downloaded.
+  const shareImage = async () => {
+    try {
+      const blob = await balanceImage(d)
+      const name = `${d.partyName}-balance-${fmtDate(d.ts)}.png`.replace(/[\\/:*?"<>|]/g, '')
+      const file = new File([blob], name, { type: 'image/png' })
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: `Balance ${d.partyName}` })
+        return
+      }
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = name
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 5000)
+    } catch (e) {
+      if (e?.name !== 'AbortError') window.alert(`Could not share: ${e.message}`)
+    }
   }
 
   const print = async () => {
@@ -108,6 +201,9 @@ export default function Balance({ partyId, onBack }) {
         <div className="print-footer-buttons">
           <button type="button" className="btn btn-ghost btn-lg btn-square" onClick={save} aria-label="Download as PDF" title="Download as PDF">
             <IconDownload size={20} />
+          </button>
+          <button type="button" className="btn btn-ghost btn-lg btn-square" onClick={shareImage} aria-label="Share as picture" title="Share as picture">
+            <IconShare size={20} />
           </button>
           <button type="button" className="btn btn-dark btn-lg btn-grow" onClick={print} disabled={busy} title="Print on the shop's receipt printer">
             <IconPrint size={18} />

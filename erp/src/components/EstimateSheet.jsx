@@ -1,5 +1,6 @@
 import { SHOP_NAME } from '../data'
 import { DD_LOGO } from '../logo'
+import { prevBalLabel } from '../txn'
 import { billSign, isPurchase, itemTotals, katnaRow, paymentLines, labourRows } from '../calc'
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -179,7 +180,7 @@ export default function EstimateSheet({ bill, showShop = true }) {
 
     <div className="est-box est-balances">
       <div className="est-bal-row">
-        <span>Prev Bal</span>
+        <span>{prevBalLabel(bill.prevTs)}</span>
         <span className="est-bal">
           <b>{num(Math.abs(bill.prevDues.metal))} Gm</b>
           <small>{side(bill.prevDues.metal)}</small>

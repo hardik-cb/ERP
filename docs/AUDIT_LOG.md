@@ -3608,3 +3608,15 @@ Reproduced the exact steps twice — in a node script on a throwaway DB and thro
 Read the tablet's screens (read-only): the sale (<customer 2>, Sale #77) was correct — Pase received in full, balance 0, edit log right — and the party was "Settled", but its Ledger tile said "Bal Rs <amount>". The tile showed the balance stored when the sale was last edited, which happened while the Payment In still existed (so the balance was Jama at that moment); deleting the Payment In later never updated it, and the tablet tile did not show Jama. Fixed `getTransactions` to compute each entry's balance from the live entries in date order (opening first), used it for statements and single receipts too, and added Naam/Jama to the tablet tile. Tested on a throwaway DB and the web; mobile compile-checked; committed locally and built the APK; asked before pushing / uploading.
 
 ---
+
+## 2026-12-03 — Request 202: Prev Bal date, Pase → Rupee, share balance as image, search by fine
+
+**User:**
+
+> next to "Prev Bal" show the last transaction date if present; throughout the app Pase -> Rupee; on the info balance print page the share button should share an image, not the PDF; in sale search also search by the fine of each bill if it matches the number; create build, push to s3
+
+**Agent:**
+
+Added the previous entry's date next to Prev Bal on estimates and vouchers (A4, preview, receipt), renamed the visible "Pase" wording to "Rupee" (data unchanged), made the balance page's Share send a PNG (tablet: native card captured with react-native-view-shot; web: canvas picture via the share sheet or download), and let the Sales search match a bill's fine (Silver total) by number. Tested on the web with ZZ data (removed), mobile compile-checked, committed, built the APK and uploaded it to the bucket.
+
+---

@@ -511,7 +511,7 @@ export async function getItems() {
 export async function getBills() {
   const db = await getDb()
   const rows = await db.getAllAsync(
-    `SELECT b.bill_no, b.bill_ts, b.kind, b.settlement_amount, b.received, b.balance, b.metal_balance, p.name AS party_name
+    `SELECT b.bill_no, b.bill_ts, b.kind, b.settlement_amount, b.received, b.balance, b.metal_balance, b.total_weight, p.name AS party_name
        FROM bill b JOIN party p ON p.id = b.party_id
       WHERE b.status != 'deleted'
       ORDER BY b.bill_ts DESC, b.bill_no DESC`
@@ -528,6 +528,8 @@ export async function getBills() {
     balance: fromPaise(r.balance),
     // Metal still owed (grams, signed: negative = we owe the customer).
     metalDue: fromMg(r.metal_balance),
+    // Fine: the bill's billed silver (Silver total, grams) — the Sales search matches it.
+    fine: fromMg(r.total_weight),
   }))
 }
 
@@ -706,6 +708,8 @@ export async function getTransaction(tno) {
     cashAfter: bal ? bal.cash : fromPaise(await balanceAt(db, party.id, 'cash', last, true)),
     metalBefore: bal ? bal.metal - bal.netMetal : fromMg(await balanceAt(db, party.id, 'metal', first, false)),
     metalAfter: bal ? bal.metal : fromMg(await balanceAt(db, party.id, 'metal', last, true)),
+    // Date of the party's previous entry (shown next to Prev Bal), null if none.
+    prevTs: live?.prevTs ?? null,
     ts: rows[0].epoch,
     voided: rows.some((r) => r.voided !== 0),
     cash: cashRow ? Math.abs(fromPaise(cashRow.amount)) : 0,
@@ -823,6 +827,7 @@ export async function getStatement({ partyId, from, to } = {}) {
       cash: e.cash,
       metal: e.metal,
       detail: e.kind === 'opening' ? null : detailOf(rows),
+      prevTs: e.prevTs,
       cashBefore: bal.cash - bal.netCash,
       cashAfter: bal.cash,
       metalBefore: bal.metal - bal.netMetal,
@@ -922,7 +927,10 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
   const order = (e) => (e.kind === 'opening' ? -Infinity : e.ts)
   const all = [...entries.values()].sort((a, b) => order(a) - order(b) || a.ts - b.ts || a.id - b.id)
   const run = new Map()
+  const lastTs = new Map() // party -> date of its previous entry (Prev Bal date)
   for (const e of all) {
+    e.prevTs = lastTs.get(e.partyId) ?? null
+    lastTs.set(e.partyId, e.ts)
     const t = run.get(e.partyId) || { cash: 0, metal: 0 }
     t.cash += e.netCash
     t.metal += e.netMetal
@@ -1235,6 +1243,8 @@ export async function getBill(billNo) {
     partyName: b.party_name,
     billTs: b.bill_ts,
     prevDues: { rs: fromPaise(b.prev_cash), metal: fromMg(b.prev_metal) },
+    // Date of the party's entry just before this bill (shown next to Prev Bal), null if none.
+    prevTs: ((await getTransactions({ partyId: b.party_id })).find((e) => e.billNo === b.bill_no) || {}).prevTs ?? null,
     received: fromPaise(b.received),
     remark: b.remark || '',
     settlement,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Alert, FlatList, Image, Modal, Platform, Pressable, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native'
 import Icon from './Icon'
+import { billMatches } from '../calc'
 import { SHOP_NAME } from '../data'
 import { deleteBill, getBills, listParties } from '../db'
 import { shareEstimate } from '../estimate'
@@ -90,7 +91,7 @@ export default function SaleList({ onAdd, onOpen, onEdit, onPrint, onMemory, onS
   }
 
   const q = query.trim().toLowerCase()
-  const shown = q ? bills.filter((b) => b.partyName.toLowerCase().includes(q) || String(b.billNo).includes(q.replace('#', ''))) : bills
+  const shown = q ? bills.filter((b) => billMatches(b, q)) : bills
 
   const header = (
     <View style={styles.headWrap}>
@@ -99,7 +100,7 @@ export default function SaleList({ onAdd, onOpen, onEdit, onPrint, onMemory, onS
           <TextInput
             style={styles.searchInput}
             autoFocus
-            placeholder="Search party or sale no."
+            placeholder="Party, sale no. or fine (g)"
             placeholderTextColor={theme.inkSoft}
             value={query}
             onChangeText={setQuery}

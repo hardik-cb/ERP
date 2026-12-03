@@ -5,6 +5,7 @@ import { SHOP_NAME } from './data'
 import { DD_LOGO } from './logo'
 import { billSign, isPurchase, itemTotals, katnaRow, paymentLines, labourRows } from './calc'
 import { getBill } from './db'
+import { prevBalLabel } from './txn'
 
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -121,7 +122,7 @@ export function estimateSectionHtml(bill, { showShop = true } = {}) {
         <td class="n">${num(totalSilver)}</td><td class="n">${num(totalAmount)}</td></tr></tfoot>
     </table>
     ${paymentHtml}
-    <div class="box bals">${bal('Prev Bal', bill.prevDues.metal, bill.prevDues.rs)}${bal('Final Balance', finalMetal, finalCash)}</div>
+    <div class="box bals">${bal(esc(prevBalLabel(bill.prevTs)), bill.prevDues.metal, bill.prevDues.rs)}${bal('Final Balance', finalMetal, finalCash)}</div>
     ${showShop && !isPurchase(bill.kind) ? '<div class="foot">PLEASE MAKE THE PAYMENT WITHIN 15 Days</div>' : ''}`
 }
 

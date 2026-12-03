@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { getBalances, getStatement } from '../api'
 import { SHOP_NAME } from '../data'
 import { DD_LOGO } from '../logo'
-import { fmtClock, fmtDMY, gramsText, money, sideText, statementInfo, txnLines } from '../txn'
+import { fmtClock, fmtDMY, gramsText, money, prevBalLabel, sideText, statementInfo, txnLines } from '../txn'
 import EstimateSheet from './EstimateSheet'
 import PageHeader from './PageHeader'
 import { printStatement } from '../printer'
@@ -52,7 +52,7 @@ function TxnSheet({ item }) {
         </thead>
         <tbody>
           <tr>
-            <td className="est-desc">Prev Bal</td>
+            <td className="est-desc">{prevBalLabel(item.prevTs)}</td>
             <td className="est-n">{cashText(item.cashBefore)}</td>
             <td className="est-n">{metalText(item.metalBefore)}</td>
           </tr>

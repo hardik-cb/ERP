@@ -34,7 +34,7 @@ export default function SettlementSection({
       {settlement ? (
         <View style={styles.applied}>
           <Pressable style={styles.appliedMain} onPress={onReopenSettlement} disabled={readOnly}>
-            <Text style={styles.appliedLabel}>{settlement.mode === 'pase' ? 'PASE' : 'METAL'}</Text>
+            <Text style={styles.appliedLabel}>{settlement.mode === 'pase' ? 'RUPEE' : 'METAL'}</Text>
             <Text style={styles.appliedAmount}>Rs {round(settlement.amount)}</Text>
           </Pressable>
           {!readOnly && (
@@ -46,7 +46,7 @@ export default function SettlementSection({
       ) : (
         <View style={styles.buttons}>
           <Pressable style={[styles.ghostBtn, readOnly && styles.dimmed]} onPress={onOpenPase} disabled={readOnly}>
-            <Text style={styles.ghostBtnText}>Pase</Text>
+            <Text style={styles.ghostBtnText}>Rupee</Text>
           </Pressable>
           <Pressable style={[styles.ghostBtn, readOnly && styles.dimmed]} onPress={onOpenMetal} disabled={readOnly}>
             <Text style={styles.ghostBtnText}>Metal</Text>

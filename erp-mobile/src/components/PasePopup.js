@@ -14,7 +14,7 @@ export default function PasePopup({ visible, totals, initial, onSave, onClose })
 
   return (
     <PopupFrame visible={visible} onClose={onClose} maxWidth={340} contentStyle={{ gap: 10 }}>
-          <Text style={styles.header}>PASE</Text>
+          <Text style={styles.header}>RUPEE</Text>
 
           <View style={styles.row}>
             <View style={styles.chip}>

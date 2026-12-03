@@ -48,6 +48,8 @@ export const fmtClock = (ts) => {
 }
 export const money = (n) => Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-IN')
 export const gramsText = (n) => `${Math.round(Math.abs(Number(n) || 0) * 1000) / 1000}g`
+// "Prev Bal (12-11-2026)": the date of the party's previous entry, when there is one.
+export const prevBalLabel = (prevTs) => (prevTs ? `Prev Bal (${fmtDMY(prevTs)})` : 'Prev Bal')
 // Positive = the party owes the shop (Naam), negative = the shop owes the party (Jama).
 export const sideText = (n) => (n < 0 ? 'Jama' : 'Naam')
 

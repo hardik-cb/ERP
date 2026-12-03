@@ -4,7 +4,7 @@
 // The printer only has ASCII, so "₹" is printed as "Rs" and other non-ASCII
 // characters as "?".
 import { billSign, groupIN, isPurchase, itemTotals, katnaRow, labourRows, paymentLines } from './calc'
-import { kindLabel, statementInfo, txnLines } from './txn'
+import { kindLabel, prevBalLabel, statementInfo, txnLines } from './txn'
 
 export const RECEIPT_COLS = 48
 const ESC = 0x1b
@@ -258,7 +258,9 @@ function writeEstimateBody(b, bill) {
   b.rule('=')
   const balance = (label, metal, cash) => left(label, 14) + right(`${num(Math.abs(metal))} Gm ${side(metal)}`, 15) + right(`Rs ${num(Math.abs(cash))} ${side(cash)}`, 19)
   b.line(left('', 14) + right('Metal', 15) + right('Cash', 19))
-  b.line(balance('Prev Bal', m.prev.metal, m.prev.cash))
+  // With a date the label is too long for its column: label line, then the amounts.
+  if (bill.prevTs) b.line(prevBalLabel(bill.prevTs))
+  b.line(balance(bill.prevTs ? '' : 'Prev Bal', m.prev.metal, m.prev.cash))
   b.bold(true).line(balance('Final Balance', m.final.metal, m.final.cash)).bold(false)
 }
 
@@ -304,7 +306,7 @@ function writeVoucher(b, t, { heading = true } = {}) {
   if (remark) wrap(`Remark: ${remark}`, RECEIPT_COLS).forEach((l) => b.line(l))
   b.rule()
   b.line(left('', VOUCHER.label) + right('Cash', VOUCHER.cash) + right('Metal', VOUCHER.metal))
-  voucherRow(b, 'Prev Bal', cashCell(t.cashBefore), metalCell(t.metalBefore))
+  voucherRow(b, prevBalLabel(t.prevTs), cashCell(t.cashBefore), metalCell(t.metalBefore))
   for (const l of txnLines(t)) voucherRow(b, l.label, cashCell(l.cash), metalCell(l.metal))
   b.bold(true)
   voucherRow(b, 'Final Balance', cashCell(t.cashAfter), metalCell(t.metalAfter))

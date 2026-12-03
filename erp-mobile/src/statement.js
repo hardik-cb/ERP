@@ -1,7 +1,7 @@
 import { SHOP_NAME } from './data'
 import { DD_LOGO } from './logo'
 import { estimateSectionHtml, savePdfHtml, sharePdfHtml, wrapDocument } from './estimate'
-import { fmtClock, fmtDMY, gramsText, money, sideText, statementInfo, txnLines } from './txn'
+import { fmtClock, fmtDMY, gramsText, money, prevBalLabel, sideText, statementInfo, txnLines } from './txn'
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -23,7 +23,7 @@ function txnSectionHtml(t) {
     <table>
       <thead><tr><th class="d">Particulars</th><th>Cash</th><th>Metal</th></tr></thead>
       <tbody>
-        <tr><td class="d">Prev Bal</td><td class="n">${esc(cashText(t.cashBefore))}</td><td class="n">${esc(metalText(t.metalBefore))}</td></tr>
+        <tr><td class="d">${esc(prevBalLabel(t.prevTs))}</td><td class="n">${esc(cashText(t.cashBefore))}</td><td class="n">${esc(metalText(t.metalBefore))}</td></tr>
         ${txnLines(t)
           .map(
             (l) =>
