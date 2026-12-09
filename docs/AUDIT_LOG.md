@@ -3740,3 +3740,15 @@ Settings now lists App update / Backup & restore / Appearance with a status line
 Added Vibration On / Off under Settings > Appearance in both apps (tablet: saved setting `haptics`, applied at start; web: localStorage). Checked on the web, compile-checked mobile, committed and built the APK.
 
 ---
+
+## 2026-12-09 — Request 213: retail rounding for the total net g
+
+**User:**
+
+> with the retail change the total is also rounded; all the weight must follow this rule — only the weight sold, not received — so total net g only
+
+**Agent:**
+
+Made the total net g of a retail sale follow the retail rule too (22.7 → 23 g, 22.4 stays) in the form, the printed estimate and the receipt, in both apps; received metal and the Silver total are unchanged. Tested on the web with a throwaway ZZ item (deleted), compile-checked mobile, committed and built the APK.
+
+---

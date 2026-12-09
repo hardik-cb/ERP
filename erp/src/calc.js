@@ -30,6 +30,13 @@ export function retailRound(g) {
 // sale, which keeps the decimals retailRound left.
 export const netShown = (item, net) => (item?.retail ? Math.round((Number(net) || 0) * 1000) / 1000 : Math.round(Number(net) || 0))
 
+// Total net weight of a bill's items (sum of the item nets as shown). On a
+// retail sale the total follows retailRound too (12.3 + 10.4 = 22.7 -> 23 g);
+// only the net weight sold — not received metal or the Silver total.
+export function netTotalShown(items, sum) {
+  return (items || []).some((it) => it?.retail) ? retailRound(sum) : sum
+}
+
 export function finalNetWeight(item) {
   const pct = Number(item.pct) || 0
   return netWeight(item) * (pct / 100)

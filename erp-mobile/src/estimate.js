@@ -3,7 +3,7 @@ import * as Print from 'expo-print'
 import * as Sharing from 'expo-sharing'
 import { SHOP_NAME } from './data'
 import { DD_LOGO } from './logo'
-import { billSign, isPurchase, itemTotals, katnaRow, netShown, paymentLines, labourRows } from './calc'
+import { billSign, isPurchase, itemTotals, katnaRow, netShown, netTotalShown, paymentLines, labourRows } from './calc'
 import { getBill } from './db'
 import { prevBalLabel } from './txn'
 
@@ -118,7 +118,7 @@ export function estimateSectionHtml(bill, { showShop = true } = {}) {
         <th>T+W</th><th>Pc</th><th>Labour</th><th>Silver</th><th>Amount</th></tr></thead>
       <tbody>${body}${katnaHtml}</tbody>
       <tfoot><tr><td class="d">Total</td><td class="n">${wt(sum('gross'))}</td><td class="n">${wt(sum('less'))}</td>
-        <td class="n">${wt(sum('net'))}</td><td></td><td></td><td></td>
+        <td class="n">${wt(netTotalShown(bill.items, sum('net')))}</td><td></td><td></td><td></td>
         <td class="n">${num(totalSilver)}</td><td class="n">${num(totalAmount)}</td></tr></tfoot>
     </table>
     ${paymentHtml}

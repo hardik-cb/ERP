@@ -48,7 +48,7 @@ import PackagingPopup from './src/components/PackagingPopup'
 import PasePopup from './src/components/PasePopup'
 import MetalPopup from './src/components/MetalPopup'
 import SettlementSection from './src/components/SettlementSection'
-import { billTitle, netShown, grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './src/calc'
+import { billTitle, netShown, netTotalShown, grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './src/calc'
 import { createId } from './src/id'
 import EditLog from './src/components/EditLog'
 import { leave, useChanged, useLeaveGuard } from './src/leaveGuard'
@@ -138,6 +138,8 @@ function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, s
       ),
     [items]
   )
+  // Retail sale: the Net total follows the retail rounding too, with its decimals shown.
+  const netTotal = netTotalShown(items, metal.net)
 
   // Totals shown and saved always follow the current items, even if an item
   // was changed after the Pase/Metal popup was last saved.
@@ -382,11 +384,11 @@ function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, s
               {[
                 ['Gross', metal.gross],
                 ['Less', metal.less],
-                ['Net', metal.net],
+                ['Net', netTotal],
               ].map(([label, v]) => (
                 <View key={label} style={styles.metalCell}>
                   <Text style={styles.metalLabel}>{label}</Text>
-                  <Text style={styles.metalValue}>{fmtWt(v)}</Text>
+                  <Text style={styles.metalValue}>{label === 'Net' && retail ? `${Math.round(v * 1000) / 1000}g` : fmtWt(v)}</Text>
                 </View>
               ))}
               <View style={[styles.metalCell, styles.metalCellSilver]}>

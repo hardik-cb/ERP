@@ -1,7 +1,7 @@
 import { SHOP_NAME } from '../data'
 import { DD_LOGO } from '../logo'
 import { prevBalLabel } from '../txn'
-import { billSign, isPurchase, itemTotals, katnaRow, netShown, paymentLines, labourRows } from '../calc'
+import { billSign, isPurchase, itemTotals, katnaRow, netShown, netTotalShown, paymentLines, labourRows } from '../calc'
 
 const pad = (n) => String(n).padStart(2, '0')
 export const fmtDate = (ts) => {
@@ -156,7 +156,7 @@ export default function EstimateSheet({ bill, showShop = true }) {
           <td className="est-desc">Total</td>
           <td className="est-n">{wt(sum('gross'))}</td>
           <td className="est-n">{wt(sum('less'))}</td>
-          <td className="est-n">{wt(sum('net'))}</td>
+          <td className="est-n">{wt(netTotalShown(bill.items, sum('net')))}</td>
           <td />
           <td />
           <td />

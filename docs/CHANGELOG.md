@@ -380,3 +380,9 @@ Bug: the **"Bal"** on a Ledger tile (and the party page's *Balance after*, the s
   - M: setting `haptics` in the `meta` table ('1' / '0'), loaded at start in `App.js` → `setHapticsOn()` in `src/components/Pressable.js`; `tapHaptic()` does nothing when off. Turning it on gives one tap as a sample.
   - W: localStorage `erp-haptics`; the click listener in `main.jsx` skips the vibration when it is '0'.
 - Web checked in the browser (toggle saves and reads back); mobile compile-checked; APK rebuilt.
+
+## 2026-12-09 — Retail: total net g follows the retail rounding
+- On a **Retail sale** the **total net g** now follows the same rule as each item (.1–.5 g kept, .6–.9 g rounded up): 12.3 g + 10.4 g = 22.7 → **23 g**; 12.3 + 10.1 = 22.4 stays 22.4 g. Before, the tablet's form showed the Net total rounded to a whole gram and prints showed the plain sum (22.7).
+- Only the net weight **sold**: received metal, the Silver (fine) total and ordinary sales/purchases are unchanged.
+- New `netTotalShown(items, sum)` in `calc.js` (W+M, identical). Used by: the sale form's Net total (M `App.js` — now shows decimals on retail; W `App.jsx`), `receipt.js` `estimateModel` totals (W+M), M `estimate.js` and W `EstimateSheet.jsx` printed totals row.
+- Web checked in the browser (retail sale 12.3 + 10.4 → Net 23 g; test item deleted, no bill saved). Mobile compile-checked; APK rebuilt.

@@ -30,7 +30,7 @@ import PackagingPopup from './components/PackagingPopup'
 import PasePopup from './components/PasePopup'
 import MetalPopup from './components/MetalPopup'
 import SettlementSection from './components/SettlementSection'
-import { billTitle, netShown, grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './calc'
+import { billTitle, netShown, netTotalShown, grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './calc'
 import { createId } from './id'
 import EditLog from './components/EditLog'
 import { leave, useChanged, useLeaveGuard } from './leaveGuard'
@@ -392,7 +392,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, s
               </div>
               <div>
                 <span>Net</span>
-                <b>{wt(weights.net)}</b>
+                <b>{wt(netTotalShown(items, weights.net))}</b>
               </div>
               <div className="metal-totals-silver">
                 <span>Silver</span>
