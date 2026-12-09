@@ -100,10 +100,16 @@ export default function Settings({ section, onOpen, onBack, onRestored }) {
       })
   }
 
+  // Vibration on button clicks (localStorage 'erp-haptics', read by main.jsx).
+  const [haptics, setHaptics] = useState(() => localStorage.getItem('erp-haptics') !== '0')
+  const pickHaptics = (on) => {
+    setHaptics(on)
+    localStorage.setItem('erp-haptics', on ? '1' : '0')
+  }
   const SECTIONS = [
     { id: 'update', title: 'App update', sub: 'Android app versions in the cloud' },
     { id: 'backup', title: 'Backup & restore', sub: `Last backup ${when(status?.lastAt)}` },
-    { id: 'appearance', title: 'Appearance', sub: themeMode === 'system' ? 'System' : themeMode === 'light' ? 'Light' : 'Dark' },
+    { id: 'appearance', title: 'Appearance', sub: `${themeMode === 'system' ? 'System' : themeMode === 'light' ? 'Light' : 'Dark'} · vibration ${haptics ? 'on' : 'off'}` },
   ]
   const current = SECTIONS.find((x) => x.id === section)
 
@@ -202,6 +208,15 @@ export default function Settings({ section, onOpen, onBack, onRestored }) {
             ))}
           </div>
           <p className="muted">System follows this computer's own light / dark setting.</p>
+          <h2>Vibration</h2>
+          <div className="segmented" role="radiogroup" aria-label="Vibration">
+            {[true, false].map((on) => (
+              <button type="button" key={String(on)} role="radio" aria-checked={haptics === on} className={haptics === on ? 'seg-on' : ''} onClick={() => pickHaptics(on)}>
+                {on ? 'On' : 'Off'}
+              </button>
+            ))}
+          </div>
+          <p className="muted">A light vibration on every button click (phones / tablets whose browser supports it).</p>
         </section>
         )}
 

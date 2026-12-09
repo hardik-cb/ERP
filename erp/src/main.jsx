@@ -12,7 +12,7 @@ applyThemeMode(getThemeMode())
 document.addEventListener(
   'click',
   (e) => {
-    if (navigator.vibrate && e.target instanceof Element && e.target.closest('button, a[href], [role="button"], [role="radio"], [role="tab"]')) navigator.vibrate(10)
+    if (navigator.vibrate && localStorage.getItem('erp-haptics') !== '0' && e.target instanceof Element && e.target.closest('button, a[href], [role="button"], [role="radio"], [role="tab"]')) navigator.vibrate(10)
   },
   { capture: true }
 )

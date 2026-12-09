@@ -6,7 +6,13 @@ import * as Haptics from 'expo-haptics'
 // from expo-haptics' manifest), so it works even when Android's "touch
 // feedback" setting is off — the haptics-engine call (performAndroidHapticsAsync)
 // used at first did nothing on the shop tablet for that reason.
+// Settings > Appearance > Vibration (setting 'haptics', '1' / '0'; on by default).
+let hapticsOn = true
+export function setHapticsOn(on) {
+  hapticsOn = Boolean(on)
+}
 export function tapHaptic() {
+  if (!hapticsOn) return
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
 }
 

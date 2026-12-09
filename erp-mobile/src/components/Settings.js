@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native'
-import Pressable from './Pressable'
+import Pressable, { setHapticsOn, tapHaptic } from './Pressable'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import Icon from './Icon'
 import {
@@ -46,6 +46,17 @@ export default function Settings({ section, onOpen, onBack, onRestored }) {
   useEffect(() => {
     getSetting('theme', 'system').then(setThemeMode).catch(() => {})
   }, [])
+  // Vibration on button presses (setting 'haptics': '1' on, '0' off).
+  const [haptics, setHaptics] = useState(true)
+  useEffect(() => {
+    getSetting('haptics', '1').then((v) => setHaptics(v !== '0')).catch(() => {})
+  }, [])
+  const pickHaptics = (on) => {
+    setHaptics(on)
+    setHapticsOn(on)
+    if (on) tapHaptic()
+    setSetting('haptics', on ? '1' : '0').catch((e) => Alert.alert('Could not save', msg(e)))
+  }
   const pickTheme = (mode) => {
     setThemeMode(mode)
     applyThemeMode(mode)
@@ -142,7 +153,7 @@ export default function Settings({ section, onOpen, onBack, onRestored }) {
   const SECTIONS = [
     { id: 'update', title: 'App update', icon: 'bolt', sub: info ? `Version ${info.versionName} · updated ${when(info.lastUpdateTime)}` : 'Install a newer version' },
     { id: 'backup', title: 'Backup & restore', icon: 'cloud', sub: `Last backup ${when(state.lastAt)}` },
-    { id: 'appearance', title: 'Appearance', icon: 'settings', sub: themeMode === 'system' ? 'System' : themeMode === 'light' ? 'Light' : 'Dark' },
+    { id: 'appearance', title: 'Appearance', icon: 'settings', sub: `${themeMode === 'system' ? 'System' : themeMode === 'light' ? 'Light' : 'Dark'} · vibration ${haptics ? 'on' : 'off'}` },
   ]
   const current = SECTIONS.find((x) => x.id === section)
 
@@ -266,6 +277,21 @@ export default function Settings({ section, onOpen, onBack, onRestored }) {
             ))}
           </View>
           <Text style={styles.line}>System follows the tablet's own light / dark setting.</Text>
+          <Text style={[styles.cardTitle, { marginTop: 8 }]}>Vibration</Text>
+          <View style={styles.segment} accessibilityRole="radiogroup">
+            {[true, false].map((on) => (
+              <Pressable
+                key={String(on)}
+                style={[styles.segBtn, haptics === on && styles.segOn]}
+                onPress={() => pickHaptics(on)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: haptics === on }}
+              >
+                <Text style={[styles.segText, haptics === on && styles.segTextOn]}>{on ? 'On' : 'Off'}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={styles.line}>A light vibration on every button press.</Text>
         </View>
         )}
 

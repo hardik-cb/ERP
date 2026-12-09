@@ -374,3 +374,9 @@ Bug: the **"Bal"** on a Ledger tile (and the party page's *Balance after*, the s
 - **Settings (W+M):** the first page shows only the section headings — **App update**, **Backup & restore**, **Appearance** — each with a one-line status (version / last backup / theme). Tapping one opens it as its own page (Backup & restore holds both the Backup and Restore cards); back returns to the list. Screen is `{ settings: true, section, back }` (`section` = 'update' | 'backup' | 'appearance'); Settings takes `section` and `onOpen`. Android back goes up through `screen.back` as usual.
 - **Page animation (W+M):** every page change slides the new page in a little and fades it up — from the right going forward, from the left going back, a plain fade between the bottom tabs (230 ms). New shared `src/pageMove.js` (same in both apps: `pageKey`, `pageMove(from, to)` → null / 0 / 1 / -1). M: `src/components/PageTransition.js` (Animated, native driver) wraps everything `Main` renders (`renderPage()`); pages are not remounted. W: `Screens` runs a Web Animation on `.shell-main` (or the full-page root) in a layout effect; skipped with prefers-reduced-motion.
 - Web checked in the browser (list, section page, animation, back); mobile compile-checked; APK rebuilt.
+
+## 2026-12-09 — Vibration on/off in Settings > Appearance
+- **Vibration On / Off (W+M)** under Appearance (the Appearance row in the Settings list shows e.g. "Dark · vibration on"). On by default.
+  - M: setting `haptics` in the `meta` table ('1' / '0'), loaded at start in `App.js` → `setHapticsOn()` in `src/components/Pressable.js`; `tapHaptic()` does nothing when off. Turning it on gives one tap as a sample.
+  - W: localStorage `erp-haptics`; the click listener in `main.jsx` skips the vibration when it is '0'.
+- Web checked in the browser (toggle saves and reads back); mobile compile-checked; APK rebuilt.

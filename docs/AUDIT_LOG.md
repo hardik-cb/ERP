@@ -3728,3 +3728,15 @@ Moved the App update card to the top of Settings (both apps) and changed every t
 Settings now lists App update / Backup & restore / Appearance with a status line each; tapping opens that section as its own page. Added a slide-and-fade page animation for every screen change in both apps (forward from the right, back from the left, fade between tabs). Checked on the web, compile-checked mobile, committed and built the APK.
 
 ---
+
+## 2026-12-09 — Request 212: vibration toggle
+
+**User:**
+
+> add a toggle to turn vibration on and off under Appearance
+
+**Agent:**
+
+Added Vibration On / Off under Settings > Appearance in both apps (tablet: saved setting `haptics`, applied at start; web: localStorage). Checked on the web, compile-checked mobile, committed and built the APK.
+
+---

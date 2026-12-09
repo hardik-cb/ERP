@@ -19,6 +19,7 @@ import { useFonts, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-
 import TopBar from './src/components/TopBar'
 import TabBar from './src/components/TabBar'
 import PageTransition from './src/components/PageTransition'
+import { setHapticsOn } from './src/components/Pressable'
 import SaleList from './src/components/SaleList'
 import LiveBhav from './src/components/LiveBhav'
 import Memory from './src/components/Memory'
@@ -636,6 +637,10 @@ function Main() {
     // The saved Light / Dark / System choice (Settings > Appearance).
     getSetting('theme', 'system')
       .then(applyThemeMode)
+      .catch(() => {})
+    // Button vibration on / off (Settings > Appearance).
+    getSetting('haptics', '1')
+      .then((v) => setHapticsOn(v !== '0'))
       .catch(() => {})
     resumeBhavLive().catch(() => {})
     // Look for the receipt printer in the background, so Print is instant later.
