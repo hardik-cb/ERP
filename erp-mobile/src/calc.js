@@ -13,8 +13,22 @@ export function packagingWeight(item) {
 
 export function netWeight(item) {
   const qty = Number(item.qty) || 0
-  return Math.max(qty - packagingWeight(item), 0)
+  const net = Math.max(qty - packagingWeight(item), 0)
+  // Retail sale items (item.retail): see retailRound.
+  return item.retail ? retailRound(net) : net
 }
+
+// Retail sale net weight: a fraction of .1–.5 g is kept as it is (12.3 g stays
+// 12.3 g); .6–.9 g is rounded up to the next gram (12.7 g -> 13 g). Only in
+// retail mode; ordinary sales and purchases show whole grams.
+export function retailRound(g) {
+  const mg = Math.round((Number(g) || 0) * 1000)
+  return mg % 1000 > 500 ? Math.ceil(mg / 1000) : mg / 1000
+}
+
+// Net weight as shown and printed for an item: whole grams, except on a retail
+// sale, which keeps the decimals retailRound left.
+export const netShown = (item, net) => (item?.retail ? Math.round((Number(net) || 0) * 1000) / 1000 : Math.round(Number(net) || 0))
 
 export function finalNetWeight(item) {
   const pct = Number(item.pct) || 0

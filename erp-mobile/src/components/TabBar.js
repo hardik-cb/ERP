@@ -33,10 +33,15 @@ const ACTIONS = [
   { key: 'payIn', label: 'Payment In', sub: 'Cash or metal received', icon: 'arrowIn', tone: 'jama' },
   { key: 'payOut', label: 'Payment Out', sub: 'Cash or metal given', icon: 'arrowOut', tone: 'naam' },
 ]
+// Retail sale (net g: .1–.5 kept, .6–.9 rounded up) and Memory, as tiles too.
+const MORE = [
+  { key: 'retail', label: 'Retail', sub: 'Sale, net g .6+ rounded up', icon: 'receipt', bg: 'brassSoft', fg: 'brass' },
+  { key: 'note', label: 'Note in Memory', sub: 'Write a note', icon: 'note', bg: 'cardBg', fg: 'ink' },
+]
 
-// The Home screen's buttons: New sale | New purchase, Payment In | Out, then
-// Note, Add party, Add item. onPick(key) with key sale | purchase | payIn |
-// payOut | note | addParty | addItem.
+// The Home screen's buttons: New sale | New purchase, Payment In | Out,
+// Retail | Note in Memory, then Add party, Add item. onPick(key) with key
+// sale | purchase | payIn | payOut | retail | note | addParty | addItem.
 export function HomeActions({ onPick }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
@@ -69,9 +74,20 @@ export function HomeActions({ onPick }) {
         ))}
       </View>
 
+      <View style={styles.pair}>
+        {MORE.map((a) => (
+          <Pressable key={a.key} style={[styles.tile, { backgroundColor: theme[a.bg] }, a.bg === 'cardBg' && styles.tileLine]} onPress={() => onPick(a.key)}>
+            <View style={[styles.tileIcon, a.bg === 'cardBg' && { backgroundColor: theme.chipBg }]}>
+              <Icon name={a.icon} size={20} color={theme[a.fg]} strokeWidth={2.1} />
+            </View>
+            <Text style={styles.tileTitle}>{a.label}</Text>
+            <Text style={styles.tileSub}>{a.sub}</Text>
+          </Pressable>
+        ))}
+      </View>
+
       <View style={styles.list}>
         {[
-          ['note', 'note', 'Note in Memory'],
           ['addParty', 'userPlus', 'Add party'],
           ['addItem', 'box', 'Add item'],
         ].map(([key, icon, label], i) => (
@@ -108,6 +124,7 @@ function makeStyles(theme) {
     primarySub: { color: theme.heroSoft, fontSize: 12, marginTop: -2 },
     pair: { flexDirection: 'row', gap: 10 },
     tile: { flex: 1, padding: 14, borderRadius: 16, gap: 8, minHeight: 104 },
+    tileLine: { borderWidth: 1, borderColor: theme.border },
     tileIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: theme.cardBg, alignItems: 'center', justifyContent: 'center' },
     tileTitle: { fontSize: 15, fontWeight: '700', color: theme.ink },
     tileSub: { fontSize: 12, color: theme.inkSoft, marginTop: -4 },

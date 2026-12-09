@@ -29,7 +29,7 @@ import PackagingPopup from './components/PackagingPopup'
 import PasePopup from './components/PasePopup'
 import MetalPopup from './components/MetalPopup'
 import SettlementSection from './components/SettlementSection'
-import { billTitle, grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './calc'
+import { billTitle, netShown, grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './calc'
 import { createId } from './id'
 import EditLog from './components/EditLog'
 import Shell from './components/Shell'
@@ -48,11 +48,13 @@ const nowTimeStr = () => timeStr(new Date())
 // billNo given: opens that bill read-only, with an Edit button.
 // kind: 'sale' or 'purchase' for a new bill (a saved bill keeps its own kind).
 // A purchase is the same form; only its effect on the party is the opposite.
-function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, onBack, onSaved, onPrint, onSavedPrint }) {
+// retail: a Retail sale (net weight rounding of calc.js retailRound; sales only).
+function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, startEditing, initialParty, onBack, onSaved, onPrint, onSavedPrint }) {
   const [mode, setMode] = useState(billNo ? (startEditing ? 'edit' : 'view') : 'new') // new | view | edit
   const [loading, setLoading] = useState(Boolean(billNo))
   const [kind, setKind] = useState(newKind)
-  const name = billTitle(kind)
+  const [retail, setRetail] = useState(newKind === 'sale' && newRetail)
+  const name = retail ? 'Retail sale' : billTitle(kind)
   const [partyId, setPartyId] = useState(null)
   const [partyName, setPartyName] = useState('')
   const [previousDues, setPreviousDues] = useState({ rs: 0, metal: 0 })
@@ -84,7 +86,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
     for (const it of items) {
       const key = String(it.name).trim().toLowerCase()
       const before = running[key] || 0
-      const add = Math.round(itemTotals(it).netWt)
+      const add = netShown(it, itemTotals(it).netWt)
       running[key] = before + add
       out[it.id] = { before, after: before + add, add }
     }
@@ -98,7 +100,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
           const t = itemTotals(it)
           acc.gross += Number(it.qty) || 0
           acc.less += Number(t.packWt) || 0
-          acc.net += Math.round(t.netWt)
+          acc.net += netShown(it, t.netWt)
           return acc
         },
         { gross: 0, less: 0, net: 0 }
@@ -131,6 +133,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
     const b = await getBill(billNo)
     const d = new Date(b.billTs)
     setKind(b.kind)
+    setRetail(Boolean(b.retail))
     setPartyId(b.partyId)
     setPartyName(b.partyName)
     setPreviousDues(b.prevDues)
@@ -193,6 +196,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
         received,
         remark,
         kind,
+        retail,
       }
       if (mode === 'edit') {
         await updateBill(billNo, payload)
@@ -252,7 +256,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
           : [{ id: createId('labour'), mode: 'weight', rate: '', qty: '', ratePerKg: master.rate }]
     setItems((list) => [
       ...list,
-      { id: createId('item'), name: master.name, qty: '', pct: partyRates[master.name.trim().toLowerCase()] ?? master.pct ?? 100, packaging: [], labour },
+      { id: createId('item'), ...(retail ? { retail: true } : {}), name: master.name, qty: '', pct: partyRates[master.name.trim().toLowerCase()] ?? master.pct ?? 100, packaging: [], labour },
     ])
   }
 
@@ -496,6 +500,7 @@ function Screens() {
   const newActions = {
     newSale: () => setScreen('new'),
     newPurchase: () => setScreen('newPurchase'),
+    retail: () => setScreen('newRetail'),
     paymentIn: () => setScreen({ txn: 'in', party: null }),
     paymentOut: () => setScreen({ txn: 'out', party: null }),
     note: () => setScreen('memory'),
@@ -641,14 +646,16 @@ function Screens() {
     return <Estimate billNo={screen.estimate} onBack={() => setScreen(screen.back || 'list')} />
   }
   const afterSale = screen.back || (screen.newFor ? 'transactions' : 'list')
-  // 'new' / 'newPurchase' / { newFor, kind? } start a bill; { billNo } opens one.
-  const fresh = screen === 'new' || screen === 'newPurchase' || Boolean(screen.newFor)
+  // 'new' / 'newPurchase' / 'newRetail' / { newFor, kind? } start a bill; { billNo } opens one.
+  const fresh = screen === 'new' || screen === 'newPurchase' || screen === 'newRetail' || Boolean(screen.newFor)
   const newKind = screen === 'newPurchase' || screen.kind === 'purchase' ? 'purchase' : 'sale'
+  const newRetail = screen === 'newRetail'
   return (
     <SaleForm
-      key={fresh ? `new-${newKind}-${screen.newFor?.id ?? ''}` : screen.billNo}
+      key={fresh ? `new-${newKind}-${newRetail ? 'retail' : ''}-${screen.newFor?.id ?? ''}` : screen.billNo}
       billNo={fresh ? undefined : screen.billNo}
       kind={newKind}
+      retail={newRetail}
       startEditing={!fresh && screen.edit}
       initialParty={screen.newFor}
       onPrint={() => setScreen({ estimate: screen.billNo, back: screen })}

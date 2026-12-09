@@ -3632,3 +3632,15 @@ Added the previous entry's date next to Prev Bal on estimates and vouchers (A4, 
 Removed the (+) tab button and the New sheet in both apps; renamed the Sales tab to Home; put the sheet's buttons (New sale/purchase, Payment In/Out, Note, Add party, Add item) under the To collect / To pay totals; removed the sales & purchases list (and its search and per-card actions) from Home; added day headings (Today / Yesterday / date) to the tablet Ledger, matching the web. Checked the web at phone and desktop width; mobile compile-checked; committed, built the APK, pushed and uploaded it to the bucket.
 
 ---
+
+## 2026-12-09 — Request 204: Note in Memory as a tile; Retail mode
+
+**User:**
+
+> the Note in Memory must be a tile + add a Retail new tile; when in retail mode the net g rounds off like this: if .1–.5 show the full value, round off if it is .6–.9; but only in retail mode
+
+**Agent:**
+
+Made Note in Memory a tile and added a Retail tile next to it on Home (both apps). Retail opens a sale in retail mode (stored as `bill.retail`, additive column): each item's net weight keeps a .1–.5 g fraction and rounds .6–.9 g up, used everywhere (labour, silver, stock, prints) and shown with decimals; ordinary sales and purchases unchanged. Tested on a throwaway DB and the web (ZZ rows removed); mobile compile-checked; committed and built the APK.
+
+---

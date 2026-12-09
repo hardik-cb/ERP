@@ -3,7 +3,7 @@
 // rounding, bhav katna row, payment lines, Prev Bal / Final Balance.
 // The printer only has ASCII, so "₹" is printed as "Rs" and other non-ASCII
 // characters as "?".
-import { billSign, groupIN, isPurchase, itemTotals, katnaRow, labourRows, paymentLines } from './calc'
+import { billSign, groupIN, isPurchase, itemTotals, katnaRow, labourRows, netShown, paymentLines } from './calc'
 import { kindLabel, prevBalLabel, statementInfo, txnLines } from './txn'
 
 export const RECEIPT_COLS = 48
@@ -169,7 +169,7 @@ export function estimateModel(bill) {
       item,
       gross: Number(item.qty) || 0,
       less: t.packWt,
-      net: Math.round(t.netWt),
+      net: netShown(item, t.netWt),
       pct: Number(item.pct) || 0,
       pc: pieceRows.length ? pieceRows.reduce((s, l) => s + (Number(l.qty) || 0), 0) : '',
       silver: Math.round(t.finalNetWt),

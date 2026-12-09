@@ -32,6 +32,7 @@ The web app exists so features can be tested in a browser against a real SQLite 
 
 ## Calculation rules (`src/calc.js`, identical in both apps)
 - Packaging weight per item = `round(Σ qnt × wtG)`; net weight = `max(qty − packaging, 0)`; billed ("Silver") weight = `net × pct / 100`.
+- **Retail sale** (`bill.retail = 1`, items `retail: true`): net weight keeps a fraction of .1–.5 g and rounds .6–.9 g up (`retailRound`); shown with decimals (`netShown`). Ordinary bills show whole grams.
 - Labour is a list per item (`item.labour = [{mode, rate, qty, ratePerKg}]`, read with `labourRows`, which also accepts the old single object). Weight labour = `ratePerKg / 1000 × net weight` (net, not billed weight); piece labour = `rate × pieces`; the item's labour is the sum. Stored in `bill_item.labour_json` (old columns hold the first row).
 - Each item's labour and billed weight are **rounded per item**; totals are the sum of the rounded values (so printed columns add up).
 - Metal given row: net = `round(wt × tunch / 100)`.

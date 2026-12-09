@@ -38,9 +38,9 @@ export default function Shell({ tab, onTab, children }) {
   )
 }
 
-// The Home page's buttons: New sale | New purchase, Payment In | Out, then
-// Note, Add party, Add item. actions: { newSale, newPurchase, paymentIn,
-// paymentOut, note, addParty, addItem } (functions).
+// The Home page's buttons: New sale | New purchase, Payment In | Out,
+// Retail | Note in Memory, then Add party, Add item. actions: { newSale,
+// newPurchase, paymentIn, paymentOut, retail, note, addParty, addItem } (functions).
 export function HomeActions({ actions }) {
   return (
     <section className="home-actions" aria-label="New">
@@ -83,11 +83,25 @@ export function HomeActions({ actions }) {
         </button>
       </div>
 
-      <div className="new-list">
-        <button type="button" onClick={actions.note}>
-          <IconNote size={20} />
-          <span>Note in Memory</span>
+      {/* Retail sale (net g: .1–.5 kept, .6–.9 rounded up) and Memory, as tiles too. */}
+      <div className="new-pay-grid">
+        <button type="button" className="new-pay new-pay-retail" onClick={actions.retail}>
+          <span className="new-pay-icon">
+            <IconReceipt size={20} />
+          </span>
+          <b>Retail</b>
+          <small>Sale, net g .6+ rounded up</small>
         </button>
+        <button type="button" className="new-pay new-pay-note" onClick={actions.note}>
+          <span className="new-pay-icon">
+            <IconNote size={20} />
+          </span>
+          <b>Note in Memory</b>
+          <small>Write a note</small>
+        </button>
+      </div>
+
+      <div className="new-list">
         <button type="button" onClick={actions.addParty}>
           <IconAddPerson size={20} />
           <span>Add party</span>

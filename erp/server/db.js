@@ -220,6 +220,11 @@ async function setupSchema(db) {
   if (!billColsNow.some((c) => c.name === 'kind')) {
     await db.execAsync("ALTER TABLE bill ADD COLUMN kind TEXT NOT NULL DEFAULT 'sale';")
   }
+  // Retail sale (1): its items' net weight keeps decimals up to .5 g and rounds
+  // .6-.9 g up (calc.js retailRound). Every older bill is 0.
+  if (!billColsNow.some((c) => c.name === 'retail')) {
+    await db.execAsync('ALTER TABLE bill ADD COLUMN retail INTEGER NOT NULL DEFAULT 0;')
+  }
 
   // Notes can be edited; updated_at is when it last changed (NULL = never edited).
   const noteCols = await db.getAllAsync('PRAGMA table_info(note)')
@@ -876,7 +881,7 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
   }
   const rows = await db.getAllAsync(
     `SELECT l.tno, l.epoch, COALESCE(b.bill_ts, l.epoch) AS when_ts, l.party_id, p.name AS party_name,
-            l.bill_no, l.type, l.kind, l.amount, l.balance_after, l.detail, b.remark AS bill_remark, b.kind AS bill_kind
+            l.bill_no, l.type, l.kind, l.amount, l.balance_after, l.detail, b.remark AS bill_remark, b.kind AS bill_kind, b.retail AS bill_retail
        FROM ledger l JOIN party p ON p.id = l.party_id
        LEFT JOIN bill b ON b.bill_no = l.bill_no
       WHERE ${where.join(' AND ')}
@@ -893,7 +898,7 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
     const key = sale ? `sale|${r.bill_no}` : `${r.epoch}|${r.party_id}|${kind}`
     let entry = entries.get(key)
     if (!entry) {
-      entry = { id: r.tno, ts: r.when_ts, partyId: r.party_id, partyName: r.party_name, kind, billNo: r.bill_no, billKind: sale ? r.bill_kind || 'sale' : null, billDeleted: false, voided: false, cash: null, received: null, metal: null, cashAfter: null, metalAfter: null, remark: '', netCash: 0, netMetal: 0, hasCash: false, hasMetal: false }
+      entry = { id: r.tno, ts: r.when_ts, partyId: r.party_id, partyName: r.party_name, kind, billNo: r.bill_no, billKind: sale ? r.bill_kind || 'sale' : null, billRetail: sale && r.bill_retail === 1, billDeleted: false, voided: false, cash: null, received: null, metal: null, cashAfter: null, metalAfter: null, remark: '', netCash: 0, netMetal: 0, hasCash: false, hasMetal: false }
       entries.set(key, entry)
     }
     // Remark: a sale's own remark, or the one typed on a Transaction In/Out.
@@ -1149,7 +1154,7 @@ async function writeLedger(db, partyId, billNo, effects, now, kinds = { bill: 'b
 }
 
 // kind: 'sale' (default) or 'purchase'. Sales and purchases share one bill-number sequence.
-export async function saveBill({ partyId, billTs, items, totals, settlement, received, remark, kind = 'sale' }) {
+export async function saveBill({ partyId, billTs, items, totals, settlement, received, remark, kind = 'sale', retail = false }) {
   if (kind !== 'sale' && kind !== 'purchase') throw new Error('Unknown bill kind')
   const db = await getDb()
   let billNo
@@ -1166,8 +1171,8 @@ export async function saveBill({ partyId, billTs, items, totals, settlement, rec
     const bill = await db.runAsync(
       `INSERT INTO bill (bill_no, party_id, bill_ts, prev_cash, prev_metal, total_labour, total_weight,
          settlement_type, settlement_rate, settlement_amount, received, balance, bhav_katna, metal_balance,
-         bhav_katna_wt, remark, kind, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'final', ?)`,
+         bhav_katna_wt, remark, kind, retail, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'final', ?)`,
       billNo,
       partyId,
       billTs,
@@ -1185,6 +1190,7 @@ export async function saveBill({ partyId, billTs, items, totals, settlement, rec
       katnaWtMg(settlement),
       String(remark || '').trim(),
       kind,
+      kind === 'sale' && retail ? 1 : 0,
       now
     )
 
@@ -1205,8 +1211,11 @@ export async function getBill(billNo) {
   if (!b || b.status === 'deleted') throw new Error('Bill not found')
 
   const rows = await db.getAllAsync('SELECT * FROM bill_item WHERE bill_id = ? ORDER BY line_no', b.id)
+  const retail = b.retail === 1
   const items = rows.map((r) => ({
     id: createId('item'),
+    // Retail sale: the item's net weight follows calc.js retailRound.
+    ...(retail ? { retail: true } : {}),
     name: r.item_name,
     qty: fromMg(r.qty),
     pct: r.pct,
@@ -1239,6 +1248,7 @@ export async function getBill(billNo) {
   return {
     billNo: b.bill_no,
     kind: b.kind || 'sale',
+    retail,
     partyId: b.party_id,
     partyName: b.party_name,
     billTs: b.bill_ts,

@@ -745,3 +745,8 @@
 .home-actions { display: flex; flex-direction: column; gap: 10px; }
 .home-actions .new-list { background: var(--card-bg); }
 .home-actions .new-list button { color: var(--ink); font: inherit; font-weight: 500; }
+
+.new-pay-retail { background: var(--brass-soft); }
+.new-pay-retail .new-pay-icon { color: var(--brass); }
+.new-pay-note { background: var(--card-bg); border: 1px solid var(--border); }
+.new-pay-note .new-pay-icon { background: var(--field); color: var(--ink); }

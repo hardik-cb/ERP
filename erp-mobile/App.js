@@ -46,7 +46,7 @@ import PackagingPopup from './src/components/PackagingPopup'
 import PasePopup from './src/components/PasePopup'
 import MetalPopup from './src/components/MetalPopup'
 import SettlementSection from './src/components/SettlementSection'
-import { billTitle, grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './src/calc'
+import { billTitle, netShown, grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './src/calc'
 import { createId } from './src/id'
 import EditLog from './src/components/EditLog'
 import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyItemRates, getStockMap, saveBill, updateBill } from './src/db'
@@ -57,7 +57,8 @@ import { warmUpPrinter } from './src/printer'
 // billNo given: opens that bill read-only, with an Edit button.
 // kind: 'sale' or 'purchase' for a new bill (a saved bill keeps its own kind).
 // A purchase is the same form; only its effect on the party is the opposite.
-function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, onBack, onSaved, onPrint }) {
+// retail: a Retail sale (net weight rounding of calc.js retailRound; sales only).
+function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, startEditing, initialParty, onBack, onSaved, onPrint }) {
   const [mode, setMode] = useState(billNo ? (startEditing ? 'edit' : 'view') : 'new') // new | view | edit
   const [loading, setLoading] = useState(Boolean(billNo))
   const theme = useTheme()
@@ -65,7 +66,8 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
   const styles = makeStyles(theme)
 
   const [kind, setKind] = useState(newKind)
-  const title = billTitle(kind)
+  const [retail, setRetail] = useState(newKind === 'sale' && newRetail)
+  const title = retail ? 'Retail sale' : billTitle(kind)
   const [partyId, setPartyId] = useState(null)
   const [partyName, setPartyName] = useState('')
   const [previousDues, setPreviousDues] = useState({ rs: 0, metal: 0 })
@@ -97,7 +99,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
     for (const it of items) {
       const key = String(it.name).trim().toLowerCase()
       const before = running[key] || 0
-      const add = Math.round(itemTotals(it).netWt)
+      const add = netShown(it, itemTotals(it).netWt)
       running[key] = before + add
       out[it.id] = { before, after: before + add, add }
     }
@@ -112,7 +114,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
           const t = itemTotals(it)
           a.gross += Number(it.qty) || 0
           a.less += t.packWt
-          a.net += Math.round(t.netWt)
+          a.net += netShown(it, t.netWt)
           return a
         },
         { gross: 0, less: 0, net: 0 }
@@ -144,6 +146,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
   const loadBill = async () => {
     const b = await getBill(billNo)
     setKind(b.kind)
+    setRetail(Boolean(b.retail))
     setPartyId(b.partyId)
     setPartyName(b.partyName)
     setPreviousDues(b.prevDues)
@@ -206,7 +209,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
 
     setSaving(true)
     try {
-      const payload = { partyId, billTs, items, totals, settlement: liveSettlement, received, remark, kind }
+      const payload = { partyId, billTs, items, totals, settlement: liveSettlement, received, remark, kind, retail }
       if (mode === 'edit') {
         await updateBill(billNo, payload)
         Alert.alert('Updated', `${title} #${billNo} updated.`)
@@ -270,7 +273,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', startEditing, initialParty, 
           : [{ id: createId('labour'), mode: 'weight', rate: '', qty: '', ratePerKg: master.rate }]
     setItems((list) => [
       ...list,
-      { id: createId('item'), name: master.name, qty: '', pct: partyRates[master.name.trim().toLowerCase()] ?? master.pct ?? 100, packaging: [], labour },
+      { id: createId('item'), ...(retail ? { retail: true } : {}), name: master.name, qty: '', pct: partyRates[master.name.trim().toLowerCase()] ?? master.pct ?? 100, packaging: [], labour },
     ])
   }
 
@@ -670,7 +673,7 @@ function Main() {
   }, [screen])
 
   const pickNew = (key) => {
-    const to = { sale: 'new', purchase: 'newPurchase', payIn: { txn: 'in', party: null }, payOut: { txn: 'out', party: null }, note: 'memory', addParty: 'addParty', addItem: 'addItem' }[key]
+    const to = { sale: 'new', purchase: 'newPurchase', retail: 'newRetail', payIn: { txn: 'in', party: null }, payOut: { txn: 'out', party: null }, note: 'memory', addParty: 'addParty', addItem: 'addItem' }[key]
     if (to) setScreen(to)
   }
   // Main screens sit above the bottom tab bar (Home · Ledger · Parties · Stock).
@@ -827,14 +830,16 @@ function Main() {
   if (screen.itemDetail) {
     return <ItemDetail item={screen.itemDetail} onBack={() => setScreen('alterItem')} onDone={() => setScreen('alterItem')} />
   }
-  // 'new' / 'newPurchase' / { newFor, kind? } start a bill; { billNo } opens one.
-  const fresh = screen === 'new' || screen === 'newPurchase' || Boolean(screen.newFor)
+  // 'new' / 'newPurchase' / 'newRetail' / { newFor, kind? } start a bill; { billNo } opens one.
+  const fresh = screen === 'new' || screen === 'newPurchase' || screen === 'newRetail' || Boolean(screen.newFor)
   const newKind = screen === 'newPurchase' || screen.kind === 'purchase' ? 'purchase' : 'sale'
+  const newRetail = screen === 'newRetail'
   return (
     <SaleForm
-      key={fresh ? `new-${newKind}-${screen.newFor?.id ?? ''}` : screen.billNo}
+      key={fresh ? `new-${newKind}-${newRetail ? 'retail' : ''}-${screen.newFor?.id ?? ''}` : screen.billNo}
       billNo={fresh ? undefined : screen.billNo}
       kind={newKind}
+      retail={newRetail}
       startEditing={!fresh && screen.edit}
       initialParty={screen.newFor}
       onPrint={() => setScreen({ estimate: screen.billNo, back: screen })}

@@ -5,7 +5,7 @@ import { metalRowNetWeight, transactionEffect } from './calc'
 export function kindLabel(t) {
   const no = t.billNo ? ` #${t.billNo}` : ''
   // A bill is a sale or a purchase (t.billKind); cash on a purchase is paid, not received.
-  const Bill = t.billKind === 'purchase' ? 'Purchase' : 'Sale'
+  const Bill = t.billKind === 'purchase' ? 'Purchase' : t.billRetail ? 'Retail sale' : 'Sale'
   const got = t.billKind === 'purchase' ? 'Paid on purchase' : 'Received on sale'
   switch (t.kind) {
     case 'bill':

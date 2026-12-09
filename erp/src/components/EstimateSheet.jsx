@@ -1,7 +1,7 @@
 import { SHOP_NAME } from '../data'
 import { DD_LOGO } from '../logo'
 import { prevBalLabel } from '../txn'
-import { billSign, isPurchase, itemTotals, katnaRow, paymentLines, labourRows } from '../calc'
+import { billSign, isPurchase, itemTotals, katnaRow, netShown, paymentLines, labourRows } from '../calc'
 
 const pad = (n) => String(n).padStart(2, '0')
 export const fmtDate = (ts) => {
@@ -52,7 +52,7 @@ export default function EstimateSheet({ bill, showShop = true }) {
       item,
       gross: Number(item.qty) || 0,
       less: t.packWt,
-      net: Math.round(t.netWt),
+      net: netShown(item, t.netWt),
       pct: Number(item.pct) || 0,
       pc: pieces(item),
       // Rounded per item so the totals below add up exactly.

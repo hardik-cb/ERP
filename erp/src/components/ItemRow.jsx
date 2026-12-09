@@ -1,5 +1,5 @@
 import { IconBox } from './Icons'
-import { itemTotals, labourRows, labourRowText } from '../calc'
+import { itemTotals, labourRows, labourRowText, netShown } from '../calc'
 
 const g = (n) => `${n < 0 ? '-' : ''}${Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-IN')} g`
 
@@ -26,7 +26,7 @@ export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPac
           disabled={readOnly}
         />
         <span className="item-cell item-cell-readonly" title="Net weight (qty − packaging)">
-          {round(totals.netWt)}g
+          {netShown(item, totals.netWt)}g
         </span>
         <input
           className="item-cell item-cell-narrow"
