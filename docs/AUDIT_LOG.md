@@ -3716,3 +3716,15 @@ The tablet was not connected. The haptics call used the Android haptics engine, 
 Moved the App update card to the top of Settings (both apps) and changed every time shown in Settings to "x days y h ago" / "x h y min ago" / "x min ago". Checked on the web, compile-checked mobile, committed and built the APK.
 
 ---
+
+## 2026-12-09 — Request 211: Settings as headings that open pages; page animation
+
+**User:**
+
+> instead of showing everything expanded in Settings, show the headings like App update, Backup, Appearance and when clicking one show the actual content; also add page animation
+
+**Agent:**
+
+Settings now lists App update / Backup & restore / Appearance with a status line each; tapping opens that section as its own page. Added a slide-and-fade page animation for every screen change in both apps (forward from the right, back from the left, fade between tabs). Checked on the web, compile-checked mobile, committed and built the APK.
+
+---

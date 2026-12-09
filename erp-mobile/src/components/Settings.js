@@ -35,7 +35,9 @@ const msg = (e) => String(e?.message || e)
 // Settings: cloud backup (daily automatic + Back up now), restore from one of
 // the last 7 daily backups, and app update from the cloud's app/ folder.
 // onRestored() is called after a restore so the app reloads its screens.
-export default function Settings({ onBack, onRestored }) {
+// The first page lists the sections (App update, Backup & restore, Appearance);
+// tapping one opens it as its own page (App.js screen { settings, section }).
+export default function Settings({ section, onOpen, onBack, onRestored }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [state, setState] = useState(getBackupState())
@@ -137,12 +139,32 @@ export default function Settings({ onBack, onRestored }) {
       },
     ])
 
+  const SECTIONS = [
+    { id: 'update', title: 'App update', icon: 'bolt', sub: info ? `Version ${info.versionName} · updated ${when(info.lastUpdateTime)}` : 'Install a newer version' },
+    { id: 'backup', title: 'Backup & restore', icon: 'cloud', sub: `Last backup ${when(state.lastAt)}` },
+    { id: 'appearance', title: 'Appearance', icon: 'settings', sub: themeMode === 'system' ? 'System' : themeMode === 'light' ? 'Light' : 'Dark' },
+  ]
+  const current = SECTIONS.find((x) => x.id === section)
+
   return (
     <View style={styles.root}>
-      <PageHeader title="Settings" subtitle="App update, appearance, backup and restore" onBack={onBack} />
+      <PageHeader title={current ? current.title : 'Settings'} subtitle={current ? 'Settings' : undefined} onBack={onBack} />
       <ScrollView contentContainerStyle={styles.body}>
-        {!cloudConfigured && <Text style={styles.error}>Cloud keys are missing in this build (erp-mobile/.env), so backup and update are off.</Text>}
+        {!cloudConfigured && section !== 'appearance' && <Text style={styles.error}>Cloud keys are missing in this build (erp-mobile/.env), so backup and update are off.</Text>}
 
+        {!section &&
+          SECTIONS.map((sec) => (
+            <Pressable key={sec.id} style={styles.navRow} onPress={() => onOpen(sec.id)} accessibilityRole="button">
+              <Icon name={sec.icon} size={22} color={theme.ink} strokeWidth={2} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.navTitle}>{sec.title}</Text>
+                <Text style={styles.rowSub}>{sec.sub}</Text>
+              </View>
+              <Icon name="chevronRight" size={20} color={theme.inkSoft} strokeWidth={2} />
+            </Pressable>
+          ))}
+
+        {section === 'update' && (
         <View style={styles.card}>
           <View style={styles.cardHead}>
             <Icon name="bolt" size={20} color={theme.ink} strokeWidth={2} />
@@ -178,27 +200,10 @@ export default function Settings({ onBack, onRestored }) {
             </Pressable>
           ))}
         </View>
-        <View style={styles.card}>
-          <View style={styles.cardHead}>
-            <Icon name="settings" size={20} color={theme.ink} strokeWidth={2} />
-            <Text style={styles.cardTitle}>Appearance</Text>
-          </View>
-          <View style={styles.segment} accessibilityRole="radiogroup">
-            {THEME_MODES.map((m) => (
-              <Pressable
-                key={m}
-                style={[styles.segBtn, themeMode === m && styles.segOn]}
-                onPress={() => pickTheme(m)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: themeMode === m }}
-              >
-                <Text style={[styles.segText, themeMode === m && styles.segTextOn]}>{m === 'system' ? 'System' : m === 'light' ? 'Light' : 'Dark'}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <Text style={styles.line}>System follows the tablet's own light / dark setting.</Text>
-        </View>
+        )}
 
+        {section === 'backup' && (
+          <>
         <View style={styles.card}>
           <View style={styles.cardHead}>
             <Icon name="cloud" size={20} color={theme.ink} strokeWidth={2} />
@@ -238,6 +243,31 @@ export default function Settings({ onBack, onRestored }) {
             </Pressable>
           ))}
         </View>
+          </>
+        )}
+
+        {section === 'appearance' && (
+        <View style={styles.card}>
+          <View style={styles.cardHead}>
+            <Icon name="settings" size={20} color={theme.ink} strokeWidth={2} />
+            <Text style={styles.cardTitle}>Appearance</Text>
+          </View>
+          <View style={styles.segment} accessibilityRole="radiogroup">
+            {THEME_MODES.map((m) => (
+              <Pressable
+                key={m}
+                style={[styles.segBtn, themeMode === m && styles.segOn]}
+                onPress={() => pickTheme(m)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: themeMode === m }}
+              >
+                <Text style={[styles.segText, themeMode === m && styles.segTextOn]}>{m === 'system' ? 'System' : m === 'light' ? 'Light' : 'Dark'}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={styles.line}>System follows the tablet's own light / dark setting.</Text>
+        </View>
+        )}
 
       </ScrollView>
     </View>
@@ -262,6 +292,8 @@ function makeStyles(theme) {
     primaryText: { fontSize: 13, fontWeight: '700', letterSpacing: 0.5, color: theme.accentInk },
     smallBtn: { borderWidth: 1, borderColor: theme.borderStrong, borderRadius: 10, paddingVertical: 5, paddingHorizontal: 12 },
     smallText: { fontSize: 13, fontWeight: '700', color: theme.ink },
+    navRow: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: theme.cardBg, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 16, borderWidth: 1, borderColor: theme.border },
+    navTitle: { fontFamily: fonts.semi, fontSize: 17, color: theme.ink },
     row: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderColor: theme.border, paddingTop: 10 },
     rowTitle: { fontSize: 15, color: theme.ink, fontWeight: '600' },
     rowSub: { fontSize: 12, color: theme.inkSoft, marginTop: 2 },

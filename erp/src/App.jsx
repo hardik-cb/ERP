@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { pageMove } from './pageMove'
 import TopBar from './components/TopBar'
 import { warmUpPrinter } from './printer'
 import ConfirmHost, { askConfirm } from './components/ConfirmHost'
@@ -509,6 +510,16 @@ function Screens() {
   // Party picked on the Transactions screen; kept while its sub-screens are open.
   const [txnParty, setTxnParty] = useState(null)
   const [txnRange, setTxnRange] = useState({ from: '', to: '' })
+  // Page animation: the new page slides in a little and fades up (from the right
+  // going forward, from the left going back, a fade between the tabs).
+  const prevScreen = useRef(screen)
+  useLayoutEffect(() => {
+    const move = pageMove(prevScreen.current, screen)
+    prevScreen.current = screen
+    if (move == null || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const el = document.querySelector('.shell-main') || document.querySelector('#root > :first-child')
+    el?.animate([{ opacity: 0.35, transform: `translateX(${32 * move}px)` }, { opacity: 1, transform: 'none' }], { duration: 230, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
+  }, [screen])
 
   const tab = typeof screen === 'string' ? TAB_OF[screen] : undefined
   // The New buttons, shown on Home (HomeActions).
@@ -591,7 +602,12 @@ function Screens() {
     return inShell(<Memory onItems={() => setScreen('alterItem')} onLiveBhav={() => setScreen('liveBhav')} onSettings={() => setScreen({ settings: true, back: 'memory' })} />)
   }
   if (screen === 'settings' || screen.settings) {
-    return inShell(<Settings onBack={() => setScreen(screen.back || 'list')} onRestored={() => setScreen('list')} />)
+    return inShell(<Settings
+        section={screen.section}
+        onOpen={(section) => setScreen({ settings: true, section, back: screen })}
+        onBack={() => setScreen(screen.back || 'list')}
+        onRestored={() => setScreen('list')}
+      />)
   }
   if (screen === 'liveBhav') {
     return <LiveBhav onBack={() => setScreen('list')} />

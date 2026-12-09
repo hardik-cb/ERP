@@ -21,7 +21,9 @@ const fileLabel = (name) => name.split('/').pop()
 // Settings: cloud backup (daily automatic + Back up now), restore from one of
 // the last 7 daily backups, and the app/ versions (download only on the web;
 // the tablet installs them). onRestored() reloads the screens after a restore.
-export default function Settings({ onBack, onRestored }) {
+// The first page lists the sections (App update, Backup & restore, Appearance);
+// clicking one opens it as its own page (App.jsx screen { settings, section }).
+export default function Settings({ section, onOpen, onBack, onRestored }) {
   // Appearance: 'system' | 'light' | 'dark' (this browser).
   const [themeMode, setMode] = useState(getThemeMode)
   const pickTheme = (mode) => {
@@ -98,13 +100,32 @@ export default function Settings({ onBack, onRestored }) {
       })
   }
 
+  const SECTIONS = [
+    { id: 'update', title: 'App update', sub: 'Android app versions in the cloud' },
+    { id: 'backup', title: 'Backup & restore', sub: `Last backup ${when(status?.lastAt)}` },
+    { id: 'appearance', title: 'Appearance', sub: themeMode === 'system' ? 'System' : themeMode === 'light' ? 'Light' : 'Dark' },
+  ]
+  const current = SECTIONS.find((x) => x.id === section)
+
   return (
     <div className="page">
-      <PageHeader title="Settings" subtitle="App update, appearance, backup and restore" onBack={onBack} />
+      <PageHeader title={current ? current.title : 'Settings'} subtitle={current ? 'Settings' : undefined} onBack={onBack} />
       <div className="page-body settings">
         {status && !configured && <p className="form-error">Cloud keys are missing (B2_* in the project .env), so backup and update are off.</p>}
         {message && <p className={`status-line ${message.ok ? '' : 'status-bad'}`}>{message.text}</p>}
 
+        {!section &&
+          SECTIONS.map((sec) => (
+            <button type="button" key={sec.id} className="settings-row settings-nav" onClick={() => onOpen(sec.id)}>
+              <span className="settings-row-main">
+                <span className="settings-row-title">{sec.title}</span>
+                <span className="settings-row-sub">{sec.sub}</span>
+              </span>
+              <span className="settings-row-action" aria-hidden="true">›</span>
+            </button>
+          ))}
+
+        {section === 'update' && (
         <section className="card settings-card">
           <h2>App update</h2>
           <p className="settings-line">Android app versions in the cloud (app/ folder). The tablet installs them from its own Settings; here they can be downloaded.</p>
@@ -128,18 +149,10 @@ export default function Settings({ onBack, onRestored }) {
             </a>
           ))}
         </section>
-        <section className="card settings-card">
-          <h2>Appearance</h2>
-          <div className="segmented segmented-3" role="radiogroup" aria-label="Theme">
-            {THEME_MODES.map((m) => (
-              <button type="button" key={m} role="radio" aria-checked={themeMode === m} className={themeMode === m ? 'seg-on' : ''} onClick={() => pickTheme(m)}>
-                {m === 'system' ? 'System' : m === 'light' ? 'Light' : 'Dark'}
-              </button>
-            ))}
-          </div>
-          <p className="muted">System follows this computer's own light / dark setting.</p>
-        </section>
+        )}
 
+        {section === 'backup' && (
+          <>
         <section className="card settings-card">
           <h2>Backup</h2>
           <p className="settings-line">Automatic: once a day while the app server runs. The last 7 days are kept; older backups are deleted.</p>
@@ -175,6 +188,22 @@ export default function Settings({ onBack, onRestored }) {
             </button>
           ))}
         </section>
+          </>
+        )}
+
+        {section === 'appearance' && (
+        <section className="card settings-card">
+          <h2>Appearance</h2>
+          <div className="segmented segmented-3" role="radiogroup" aria-label="Theme">
+            {THEME_MODES.map((m) => (
+              <button type="button" key={m} role="radio" aria-checked={themeMode === m} className={themeMode === m ? 'seg-on' : ''} onClick={() => pickTheme(m)}>
+                {m === 'system' ? 'System' : m === 'light' ? 'Light' : 'Dark'}
+              </button>
+            ))}
+          </div>
+          <p className="muted">System follows this computer's own light / dark setting.</p>
+        </section>
+        )}
 
       </div>
     </div>

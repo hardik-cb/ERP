@@ -18,6 +18,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useFonts, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk'
 import TopBar from './src/components/TopBar'
 import TabBar from './src/components/TabBar'
+import PageTransition from './src/components/PageTransition'
 import SaleList from './src/components/SaleList'
 import LiveBhav from './src/components/LiveBhav'
 import Memory from './src/components/Memory'
@@ -706,165 +707,174 @@ function Main() {
     </View>
   )
 
-  // The list refetches every time it mounts, so changes show up on return.
-  if (screen === 'list') {
-    return withTabs(
-      <SaleList
-        onPick={pickNew}
-        onSettings={() => setScreen('settings')}
-        onOwed={(side) => setScreen({ owed: side })}
-      />
-    )
-  }
-  if (screen === 'transactions') {
-    return withTabs(
-      <Transactions
-        party={txnParty}
-        onPartyChange={setTxnParty}
-        range={txnRange}
-        onRangeChange={setTxnRange}
-        onPrint={() => setScreen({ statement: true, back: 'transactions' })}
-        onBack={() => setScreen('list')}
-        onTxn={(direction, party) => setScreen({ txn: direction, party })}
-        onAddSale={(party) => setScreen({ newFor: party })}
-        onAddPurchase={(party) => setScreen({ newFor: party, kind: 'purchase' })}
-        onPartyInfo={(party) => setScreen({ partyDetail: party.id, back: 'transactions' })}
-        onOpenBill={(billNo) => setScreen({ billNo, back: 'transactions' })}
-        onOpenTxn={(t) => setScreen({ txn: t.kind === 'txn_in' ? 'in' : 'out', party: { id: t.partyId, name: t.partyName }, txnId: t.id })}
-      />
-    )
-  }
-  if (screen.txn) {
+  // Every page goes through PageTransition (slide + fade when the screen changes).
+  const renderPage = () => {
+    // The list refetches every time it mounts, so changes show up on return.
+    if (screen === 'list') {
+      return withTabs(
+        <SaleList
+          onPick={pickNew}
+          onSettings={() => setScreen('settings')}
+          onOwed={(side) => setScreen({ owed: side })}
+        />
+      )
+    }
+    if (screen === 'transactions') {
+      return withTabs(
+        <Transactions
+          party={txnParty}
+          onPartyChange={setTxnParty}
+          range={txnRange}
+          onRangeChange={setTxnRange}
+          onPrint={() => setScreen({ statement: true, back: 'transactions' })}
+          onBack={() => setScreen('list')}
+          onTxn={(direction, party) => setScreen({ txn: direction, party })}
+          onAddSale={(party) => setScreen({ newFor: party })}
+          onAddPurchase={(party) => setScreen({ newFor: party, kind: 'purchase' })}
+          onPartyInfo={(party) => setScreen({ partyDetail: party.id, back: 'transactions' })}
+          onOpenBill={(billNo) => setScreen({ billNo, back: 'transactions' })}
+          onOpenTxn={(t) => setScreen({ txn: t.kind === 'txn_in' ? 'in' : 'out', party: { id: t.partyId, name: t.partyName }, txnId: t.id })}
+        />
+      )
+    }
+    if (screen.txn) {
+      return (
+        <TransactionForm
+          direction={screen.txn}
+          party={screen.party}
+          txnId={screen.txnId}
+          onBack={() => setScreen(screen.back || (screen.party ? 'transactions' : 'list'))}
+          onDone={() => setScreen(screen.back || (screen.party ? 'transactions' : 'list'))}
+        />
+      )
+    }
+    if (screen.statement) {
+      return <Statement party={txnParty} range={txnRange} onBack={() => setScreen(screen.back || 'transactions')} />
+    }
+    if (screen.estimate) {
+      return <Estimate billNo={screen.estimate} onBack={() => setScreen(screen.back || 'list')} />
+    }
+    if (screen.balance) {
+      return <Balance partyId={screen.balance} onBack={() => setScreen(screen.back || 'list')} />
+    }
+    if (screen.owed) {
+      return <Owed side={screen.owed} onBack={() => setScreen('list')} onOpenParty={(p) => setScreen({ partyDetail: p.id, back: { owed: screen.owed } })} />
+    }
+    if (screen === 'stock') {
+      return withTabs(<Stock onOpen={(name) => setScreen({ stockItem: name })} onAdjust={() => setScreen({ stockAdjust: true, back: 'stock' })} />)
+    }
+    if (screen.stockItem) {
+      const here = { stockItem: screen.stockItem }
+      return (
+        <StockItem
+          name={screen.stockItem}
+          onBack={() => setScreen('stock')}
+          onAdjust={(name) => setScreen({ stockAdjust: true, name, back: here })}
+          onOpenBill={(billNo) => setScreen({ billNo, back: here })}
+        />
+      )
+    }
+    if (screen.stockAdjust) {
+      return (
+        <StockAdjust
+          name={screen.name}
+          onBack={() => setScreen(screen.back || 'stock')}
+          onDone={(name) => setScreen(screen.name ? screen.back : { stockItem: name })}
+        />
+      )
+    }
+    if (screen === 'memory') {
+      return withTabs(
+        <Memory
+          onBack={() => setScreen('list')}
+          onItems={() => setScreen('alterItem')}
+          onLiveBhav={() => setScreen({ liveBhav: true, back: 'memory' })}
+          onSettings={() => setScreen({ settings: true, back: 'memory' })}
+        />
+      )
+    }
+    if (screen === 'settings' || screen.settings) {
+      return <Settings
+          section={screen.section}
+          onOpen={(section) => setScreen({ settings: true, section, back: screen })}
+          onBack={() => setScreen(screen.back || 'list')}
+          onRestored={() => setScreen('list')}
+        />
+    }
+    if (screen.liveBhav) {
+      return <LiveBhav onBack={() => setScreen(screen.back || 'list')} />
+    }
+    if (screen === 'liveBhav') {
+      return <LiveBhav onBack={() => setScreen('list')} />
+    }
+    if (screen === 'alterParty') {
+      return withTabs(
+        <AlterParty
+          onSwitch={() => setScreen('alterItem')}
+          onBack={() => setScreen('list')}
+          onAdd={() => setScreen('addParty')}
+          onOpen={(p) => setScreen({ partyDetail: p.id })}
+        />
+      )
+    }
+    if (screen === 'addParty') {
+      return <AddParty onBack={() => setScreen('alterParty')} onDone={() => setScreen('alterParty')} />
+    }
+    if (screen.partyDetail) {
+      // Opened from To collect / To pay: back returns there (kept through its sub-screens).
+      const here = { partyDetail: screen.partyDetail, back: screen.back }
+      return (
+        <PartyDetail
+          partyId={screen.partyDetail}
+          onBack={() => setScreen(screen.back || 'alterParty')}
+          onDone={() => setScreen(screen.back || 'alterParty')}
+          onSale={(p) => setScreen({ newFor: p, back: here })}
+          onPurchase={(p) => setScreen({ newFor: p, kind: 'purchase', back: here })}
+          onPrintBalance={() => setScreen({ balance: screen.partyDetail, back: here })}
+          onOpenBill={(billNo) => setScreen({ billNo, back: here })}
+          onOpenTxn={(t) => setScreen({ txn: t.kind === 'txn_in' ? 'in' : 'out', party: { id: t.partyId, name: t.partyName }, txnId: t.id, back: here })}
+          onTxn={(direction, p) => setScreen({ txn: direction, party: p, back: here })}
+          onStatement={(p) => {
+            setTxnParty(p)
+            setTxnRange({ from: null, to: null })
+            setScreen({ statement: true, back: here })
+          }}
+        />
+      )
+    }
+    if (screen === 'alterItem') {
+      return withTabs(
+        <AlterItems
+          onSwitch={() => setScreen('alterParty')}
+          onBack={() => setScreen('list')}
+          onAdd={() => setScreen('addItem')}
+          onOpen={(item) => setScreen({ itemDetail: item })}
+        />
+      )
+    }
+    if (screen === 'addItem') {
+      return <AddItem onBack={() => setScreen('alterItem')} onDone={() => setScreen('alterItem')} />
+    }
+    if (screen.itemDetail) {
+      return <ItemDetail item={screen.itemDetail} onBack={() => setScreen('alterItem')} onDone={() => setScreen('alterItem')} />
+    }
+    // 'new' / 'newPurchase' / 'newRetail' / { newFor, kind? } start a bill; { billNo } opens one.
+    const fresh = screen === 'new' || screen === 'newPurchase' || screen === 'newRetail' || Boolean(screen.newFor)
+    const newKind = screen === 'newPurchase' || screen.kind === 'purchase' ? 'purchase' : 'sale'
+    const newRetail = screen === 'newRetail'
     return (
-      <TransactionForm
-        direction={screen.txn}
-        party={screen.party}
-        txnId={screen.txnId}
-        onBack={() => setScreen(screen.back || (screen.party ? 'transactions' : 'list'))}
-        onDone={() => setScreen(screen.back || (screen.party ? 'transactions' : 'list'))}
+      <SaleForm
+        key={fresh ? `new-${newKind}-${newRetail ? 'retail' : ''}-${screen.newFor?.id ?? ''}` : screen.billNo}
+        billNo={fresh ? undefined : screen.billNo}
+        kind={newKind}
+        retail={newRetail}
+        startEditing={!fresh && screen.edit}
+        initialParty={screen.newFor}
+        onPrint={() => setScreen({ estimate: screen.billNo, back: screen })}
+        onBack={() => setScreen(screen.back || (screen.newFor ? 'transactions' : 'list'))}
+        onSaved={() => setScreen(screen.back || (screen.newFor ? 'transactions' : 'list'))}
       />
     )
   }
-  if (screen.statement) {
-    return <Statement party={txnParty} range={txnRange} onBack={() => setScreen(screen.back || 'transactions')} />
-  }
-  if (screen.estimate) {
-    return <Estimate billNo={screen.estimate} onBack={() => setScreen(screen.back || 'list')} />
-  }
-  if (screen.balance) {
-    return <Balance partyId={screen.balance} onBack={() => setScreen(screen.back || 'list')} />
-  }
-  if (screen.owed) {
-    return <Owed side={screen.owed} onBack={() => setScreen('list')} onOpenParty={(p) => setScreen({ partyDetail: p.id, back: { owed: screen.owed } })} />
-  }
-  if (screen === 'stock') {
-    return withTabs(<Stock onOpen={(name) => setScreen({ stockItem: name })} onAdjust={() => setScreen({ stockAdjust: true, back: 'stock' })} />)
-  }
-  if (screen.stockItem) {
-    const here = { stockItem: screen.stockItem }
-    return (
-      <StockItem
-        name={screen.stockItem}
-        onBack={() => setScreen('stock')}
-        onAdjust={(name) => setScreen({ stockAdjust: true, name, back: here })}
-        onOpenBill={(billNo) => setScreen({ billNo, back: here })}
-      />
-    )
-  }
-  if (screen.stockAdjust) {
-    return (
-      <StockAdjust
-        name={screen.name}
-        onBack={() => setScreen(screen.back || 'stock')}
-        onDone={(name) => setScreen(screen.name ? screen.back : { stockItem: name })}
-      />
-    )
-  }
-  if (screen === 'memory') {
-    return withTabs(
-      <Memory
-        onBack={() => setScreen('list')}
-        onItems={() => setScreen('alterItem')}
-        onLiveBhav={() => setScreen({ liveBhav: true, back: 'memory' })}
-        onSettings={() => setScreen({ settings: true, back: 'memory' })}
-      />
-    )
-  }
-  if (screen === 'settings' || screen.settings) {
-    return <Settings onBack={() => setScreen(screen.back || 'list')} onRestored={() => setScreen('list')} />
-  }
-  if (screen.liveBhav) {
-    return <LiveBhav onBack={() => setScreen(screen.back || 'list')} />
-  }
-  if (screen === 'liveBhav') {
-    return <LiveBhav onBack={() => setScreen('list')} />
-  }
-  if (screen === 'alterParty') {
-    return withTabs(
-      <AlterParty
-        onSwitch={() => setScreen('alterItem')}
-        onBack={() => setScreen('list')}
-        onAdd={() => setScreen('addParty')}
-        onOpen={(p) => setScreen({ partyDetail: p.id })}
-      />
-    )
-  }
-  if (screen === 'addParty') {
-    return <AddParty onBack={() => setScreen('alterParty')} onDone={() => setScreen('alterParty')} />
-  }
-  if (screen.partyDetail) {
-    // Opened from To collect / To pay: back returns there (kept through its sub-screens).
-    const here = { partyDetail: screen.partyDetail, back: screen.back }
-    return (
-      <PartyDetail
-        partyId={screen.partyDetail}
-        onBack={() => setScreen(screen.back || 'alterParty')}
-        onDone={() => setScreen(screen.back || 'alterParty')}
-        onSale={(p) => setScreen({ newFor: p, back: here })}
-        onPurchase={(p) => setScreen({ newFor: p, kind: 'purchase', back: here })}
-        onPrintBalance={() => setScreen({ balance: screen.partyDetail, back: here })}
-        onOpenBill={(billNo) => setScreen({ billNo, back: here })}
-        onOpenTxn={(t) => setScreen({ txn: t.kind === 'txn_in' ? 'in' : 'out', party: { id: t.partyId, name: t.partyName }, txnId: t.id, back: here })}
-        onTxn={(direction, p) => setScreen({ txn: direction, party: p, back: here })}
-        onStatement={(p) => {
-          setTxnParty(p)
-          setTxnRange({ from: null, to: null })
-          setScreen({ statement: true, back: here })
-        }}
-      />
-    )
-  }
-  if (screen === 'alterItem') {
-    return withTabs(
-      <AlterItems
-        onSwitch={() => setScreen('alterParty')}
-        onBack={() => setScreen('list')}
-        onAdd={() => setScreen('addItem')}
-        onOpen={(item) => setScreen({ itemDetail: item })}
-      />
-    )
-  }
-  if (screen === 'addItem') {
-    return <AddItem onBack={() => setScreen('alterItem')} onDone={() => setScreen('alterItem')} />
-  }
-  if (screen.itemDetail) {
-    return <ItemDetail item={screen.itemDetail} onBack={() => setScreen('alterItem')} onDone={() => setScreen('alterItem')} />
-  }
-  // 'new' / 'newPurchase' / 'newRetail' / { newFor, kind? } start a bill; { billNo } opens one.
-  const fresh = screen === 'new' || screen === 'newPurchase' || screen === 'newRetail' || Boolean(screen.newFor)
-  const newKind = screen === 'newPurchase' || screen.kind === 'purchase' ? 'purchase' : 'sale'
-  const newRetail = screen === 'newRetail'
-  return (
-    <SaleForm
-      key={fresh ? `new-${newKind}-${newRetail ? 'retail' : ''}-${screen.newFor?.id ?? ''}` : screen.billNo}
-      billNo={fresh ? undefined : screen.billNo}
-      kind={newKind}
-      retail={newRetail}
-      startEditing={!fresh && screen.edit}
-      initialParty={screen.newFor}
-      onPrint={() => setScreen({ estimate: screen.billNo, back: screen })}
-      onBack={() => setScreen(screen.back || (screen.newFor ? 'transactions' : 'list'))}
-      onSaved={() => setScreen(screen.back || (screen.newFor ? 'transactions' : 'list'))}
-    />
-  )
+  return <PageTransition screen={screen}>{renderPage()}</PageTransition>
 }
