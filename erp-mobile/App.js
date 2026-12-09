@@ -393,7 +393,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, s
               ))}
               <View style={[styles.metalCell, styles.metalCellSilver]}>
                 <Text style={[styles.metalLabel, { color: theme.brass }]}>Silver</Text>
-                <Text style={[styles.metalValue, { color: theme.brass }]}>{fmtWt(totals.wt)}</Text>
+                <Text style={[styles.metalValue, { color: theme.brass }]}>{retail ? `${Math.round(totals.wt * 1000) / 1000}g` : fmtWt(totals.wt)}</Text>
               </View>
             </View>
             <View style={styles.totalLine}>

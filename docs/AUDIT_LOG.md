@@ -3752,3 +3752,15 @@ Added Vibration On / Off under Settings > Appearance in both apps (tablet: saved
 Made the total net g of a retail sale follow the retail rule too (22.7 → 23 g, 22.4 stays) in the form, the printed estimate and the receipt, in both apps; received metal and the Silver total are unchanged. Tested on the web with a throwaway ZZ item (deleted), compile-checked mobile, committed and built the APK.
 
 ---
+
+## 2026-12-09 — Request 214: retail silver weight
+
+**User:**
+
+> (screenshot: gross 50.3, net 50 g, silver 40 g) silver must also show 50.3; and 50.6 -> 51, only for retail
+
+**Agent:**
+
+Retail sales now apply the retail rule to the silver weight too (per item and total; 50.3 stays 50.3, 50.6 -> 51), in the form, item rows, booked metal and all prints, in both apps. Noted that the screenshot's net 50 g looks like an ordinary sale (whole grams there are unchanged). Tested on the web, compile-checked mobile, committed and built the APK.
+
+---

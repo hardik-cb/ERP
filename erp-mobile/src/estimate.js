@@ -3,7 +3,7 @@ import * as Print from 'expo-print'
 import * as Sharing from 'expo-sharing'
 import { SHOP_NAME } from './data'
 import { DD_LOGO } from './logo'
-import { billSign, isPurchase, itemTotals, katnaRow, netShown, netTotalShown, paymentLines, labourRows } from './calc'
+import { billSign, isPurchase, itemTotals, katnaRow, netShown, netTotalShown, paymentLines, labourRows, silverShown } from './calc'
 import { getBill } from './db'
 import { prevBalLabel } from './txn'
 
@@ -66,12 +66,12 @@ export function estimateSectionHtml(bill, { showShop = true } = {}) {
       pct: Number(item.pct) || 0,
       pc: pieces(item),
       // Rounded per item so the totals below add up exactly.
-      silver: Math.round(t.finalNetWt),
+      silver: silverShown(item, t.finalNetWt),
       amount: Math.round(t.labour),
     }
   })
   const sum = (key) => rows.reduce((s, r) => s + (Number(r[key]) || 0), 0)
-  const totalSilver = sum('silver')
+  const totalSilver = netTotalShown(bill.items, sum('silver'))
   const katna = katnaRow({ settlement: bill.settlement, weightTotal: totalSilver, labourTotal: sum('amount') })
   // Bhav katna cash is part of the bill, so it is added to the Amount total.
   const totalAmount = sum('amount') + (katna?.amount || 0)
@@ -97,7 +97,7 @@ export function estimateSectionHtml(bill, { showShop = true } = {}) {
         }</td>
         <td class="n">${wt(r.gross)}</td><td class="n">${wt(r.less)}</td><td class="n">${wt(r.net)}</td>
         <td class="n">${wt(r.pct)}</td><td class="n">${r.pc}</td><td class="n">${esc(labourText(r.item))}</td>
-        <td class="n">${num(r.silver)}</td><td class="n">${num(r.amount)}</td></tr>`
+        <td class="n">${wt(r.silver)}</td><td class="n">${num(r.amount)}</td></tr>`
     )
     .join('')
   const katnaHtml = katna
@@ -119,7 +119,7 @@ export function estimateSectionHtml(bill, { showShop = true } = {}) {
       <tbody>${body}${katnaHtml}</tbody>
       <tfoot><tr><td class="d">Total</td><td class="n">${wt(sum('gross'))}</td><td class="n">${wt(sum('less'))}</td>
         <td class="n">${wt(netTotalShown(bill.items, sum('net')))}</td><td></td><td></td><td></td>
-        <td class="n">${num(totalSilver)}</td><td class="n">${num(totalAmount)}</td></tr></tfoot>
+        <td class="n">${wt(totalSilver)}</td><td class="n">${num(totalAmount)}</td></tr></tfoot>
     </table>
     ${paymentHtml}
     <div class="box bals">${bal(esc(prevBalLabel(bill.prevTs)), bill.prevDues.metal, bill.prevDues.rs)}${bal('Final Balance', finalMetal, finalCash)}</div>

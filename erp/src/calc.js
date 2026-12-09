@@ -30,9 +30,14 @@ export function retailRound(g) {
 // sale, which keeps the decimals retailRound left.
 export const netShown = (item, net) => (item?.retail ? Math.round((Number(net) || 0) * 1000) / 1000 : Math.round(Number(net) || 0))
 
-// Total net weight of a bill's items (sum of the item nets as shown). On a
-// retail sale the total follows retailRound too (12.3 + 10.4 = 22.7 -> 23 g);
-// only the net weight sold — not received metal or the Silver total.
+// Silver (fine) weight of an item as shown, printed and booked: whole grams,
+// except on a retail sale, which follows retailRound (50.3 g x 100% = 50.3 g,
+// 50.6 g -> 51 g).
+export const silverShown = (item, fine) => (item?.retail ? retailRound(fine) : Math.round(Number(fine) || 0))
+
+// Total of a bill's item weights as shown (net g or silver). On a retail sale
+// the total follows retailRound too (12.3 + 10.4 = 22.7 -> 23 g). Only the
+// weight sold — received metal is not changed.
 export function netTotalShown(items, sum) {
   return (items || []).some((it) => it?.retail) ? retailRound(sum) : sum
 }
@@ -77,17 +82,19 @@ export function itemTotals(item) {
 }
 
 export function grandTotals(items) {
-  return items.reduce(
+  const totals = items.reduce(
     (acc, item) => {
       const t = itemTotals(item)
       // Each item is rounded first so the total always equals the sum of the
       // item amounts shown on the bill.
       acc.rs += Math.round(t.labour)
-      acc.wt += Math.round(t.finalNetWt)
+      acc.wt += silverShown(item, t.finalNetWt)
       return acc
     },
     { rs: 0, wt: 0 }
   )
+  // Retail sale: the silver total follows retailRound as well.
+  return { rs: totals.rs, wt: netTotalShown(items, totals.wt) }
 }
 
 // Settlement: after the bill total, the buyer settles either in cash

@@ -386,3 +386,9 @@ Bug: the **"Bal"** on a Ledger tile (and the party page's *Balance after*, the s
 - Only the net weight **sold**: received metal, the Silver (fine) total and ordinary sales/purchases are unchanged.
 - New `netTotalShown(items, sum)` in `calc.js` (W+M, identical). Used by: the sale form's Net total (M `App.js` — now shows decimals on retail; W `App.jsx`), `receipt.js` `estimateModel` totals (W+M), M `estimate.js` and W `EstimateSheet.jsx` printed totals row.
 - Web checked in the browser (retail sale 12.3 + 10.4 → Net 23 g; test item deleted, no bill saved). Mobile compile-checked; APK rebuilt.
+
+## 2026-12-09 — Retail: silver (fine) follows the retail rounding too
+- On a **Retail sale** the **Silver** weight now follows the retail rule like net g: per item `silverShown(item, fine)` (calc.js, W+M) = retailRound(net × %) — 50.3 g at 100% = **50.3 g**, 50.6 g → **51 g**, 50.3 g at 80% = 40.24 g — and the bill's silver total is retailRound of the sum. Ordinary sales/purchases keep whole grams.
+- `grandTotals(items).wt` (the booked metal, settlement weight) uses it, so the ledger metal of a retail bill keeps the decimals (stored in mg). Also: item row "x g silver" (W+M `ItemRow`), form Silver card (M shows decimals on retail), `receipt.js` estimateModel, M `estimate.js`, W `EstimateSheet.jsx` (silver columns now printed with `wt()` — whole numbers look the same, decimals kept).
+- Received metal is unchanged.
+- Web checked in the browser (retail 50.3 → Net 50.3 g / Silver 50.3 g; 50.6 → 51 g / 51 g; test item deleted, nothing saved). Mobile compile-checked; APK rebuilt.

@@ -3,7 +3,7 @@
 // rounding, bhav katna row, payment lines, Prev Bal / Final Balance.
 // The printer only has ASCII, so "₹" is printed as "Rs" and other non-ASCII
 // characters as "?".
-import { billSign, groupIN, isPurchase, itemTotals, katnaRow, labourRows, netShown, netTotalShown, paymentLines } from './calc'
+import { billSign, groupIN, isPurchase, itemTotals, katnaRow, labourRows, netShown, netTotalShown, paymentLines, silverShown } from './calc'
 import { kindLabel, prevBalLabel, statementInfo, txnLines } from './txn'
 
 export const RECEIPT_COLS = 48
@@ -172,7 +172,7 @@ export function estimateModel(bill) {
       net: netShown(item, t.netWt),
       pct: Number(item.pct) || 0,
       pc: pieceRows.length ? pieceRows.reduce((s, l) => s + (Number(l.qty) || 0), 0) : '',
-      silver: Math.round(t.finalNetWt),
+      silver: silverShown(item, t.finalNetWt),
       amount: Math.round(t.labour),
       labour: labourRows(item)
         .map((l) => (l.mode === 'piece' ? `${num(l.rate)}/pc` : `${num(l.ratePerKg)}/kg`))
@@ -184,7 +184,7 @@ export function estimateModel(bill) {
     }
   })
   const sum = (key) => rows.reduce((s, r) => s + (Number(r[key]) || 0), 0)
-  const totalSilver = sum('silver')
+  const totalSilver = netTotalShown(bill.items, sum('silver'))
   const katna = katnaRow({ settlement: bill.settlement, weightTotal: totalSilver, labourTotal: sum('amount') })
   const totalAmount = sum('amount') + (katna?.amount || 0)
   const s = bill.settlement
@@ -244,7 +244,7 @@ function writeEstimateBody(b, bill) {
     b.bold(true).line(`${i + 1}. ${r.item.name}`).bold(false)
     const details = [r.packing && `Box: ${r.packing}`, r.labour && `Lab: ${r.labour}`].filter(Boolean).join('  ')
     if (details) b.line(`   ${details}`)
-    b.line(row([wt(r.gross), wt(r.less), wt(r.net), wt(r.pct), r.pc === '' ? '-' : String(r.pc), num(r.silver), num(r.amount)]))
+    b.line(row([wt(r.gross), wt(r.less), wt(r.net), wt(r.pct), r.pc === '' ? '-' : String(r.pc), wt(r.silver), num(r.amount)]))
   })
   if (m.katna) {
     b.rule()
@@ -252,7 +252,7 @@ function writeEstimateBody(b, bill) {
   }
   b.rule()
   b.bold(true)
-    .line(row([wt(m.totals.gross), wt(m.totals.less), wt(m.totals.net), '', '', num(m.totals.silver), num(m.totals.amount)]))
+    .line(row([wt(m.totals.gross), wt(m.totals.less), wt(m.totals.net), '', '', wt(m.totals.silver), num(m.totals.amount)]))
     .bold(false)
   b.line(right('TOTAL  (Silver g / Amount Rs)', W))
 

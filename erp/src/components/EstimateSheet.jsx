@@ -1,7 +1,7 @@
 import { SHOP_NAME } from '../data'
 import { DD_LOGO } from '../logo'
 import { prevBalLabel } from '../txn'
-import { billSign, isPurchase, itemTotals, katnaRow, netShown, netTotalShown, paymentLines, labourRows } from '../calc'
+import { billSign, isPurchase, itemTotals, katnaRow, netShown, netTotalShown, paymentLines, labourRows, silverShown } from '../calc'
 
 const pad = (n) => String(n).padStart(2, '0')
 export const fmtDate = (ts) => {
@@ -56,12 +56,12 @@ export default function EstimateSheet({ bill, showShop = true }) {
       pct: Number(item.pct) || 0,
       pc: pieces(item),
       // Rounded per item so the totals below add up exactly.
-      silver: Math.round(t.finalNetWt),
+      silver: silverShown(item, t.finalNetWt),
       amount: Math.round(t.labour),
     }
   })
   const sum = (key) => rows.reduce((s, r) => s + (Number(r[key]) || 0), 0)
-  const totalSilver = sum('silver')
+  const totalSilver = netTotalShown(bill.items, sum('silver'))
   const katna = katnaRow({ settlement: bill.settlement, weightTotal: totalSilver, labourTotal: sum('amount') })
   // Bhav katna cash is part of the bill, so it is added to the Amount total.
   const totalAmount = sum('amount') + (katna?.amount || 0)
@@ -137,7 +137,7 @@ export default function EstimateSheet({ bill, showShop = true }) {
             <td className="est-n">{wt(r.pct)}</td>
             <td className="est-n">{r.pc}</td>
             <td className="est-n">{labourText(r.item)}</td>
-            <td className="est-n">{num(r.silver)}</td>
+            <td className="est-n">{wt(r.silver)}</td>
             <td className="est-n">{num(r.amount)}</td>
           </tr>
         ))}
@@ -160,7 +160,7 @@ export default function EstimateSheet({ bill, showShop = true }) {
           <td />
           <td />
           <td />
-          <td className="est-n">{num(totalSilver)}</td>
+          <td className="est-n">{wt(totalSilver)}</td>
           <td className="est-n">{num(totalAmount)}</td>
         </tr>
       </tfoot>

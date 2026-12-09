@@ -1,7 +1,7 @@
 import { StyleSheet, Text, TextInput, View } from 'react-native'
 import Pressable from './Pressable'
 import Icon from './Icon'
-import { itemTotals, labourRows, labourRowText, netShown } from '../calc'
+import { itemTotals, labourRows, labourRowText, netShown, silverShown } from '../calc'
 import { useTheme } from '../theme'
 
 const g = (n) => `${n < 0 ? '-' : ''}${Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-IN')} g`
@@ -66,7 +66,7 @@ export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPac
               <Text style={styles.labourAmountText}>Rs{round(totals.labour)}</Text>
             </View>
           )}
-          <Text style={styles.netWtFinal}>{round(totals.finalNetWt)}g</Text>
+          <Text style={styles.netWtFinal}>{silverShown(item, totals.finalNetWt)}g</Text>
         </View>
       </View>
       {stock && (
