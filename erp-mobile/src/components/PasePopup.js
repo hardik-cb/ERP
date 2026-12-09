@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, Text, TextInput, View } from 'react-native'
 import Pressable from './Pressable'
 import PopupFrame from './PopupFrame'
-import { paseAmount, groupIN } from '../calc'
+import { paseAmount, groupIN, wt2 } from '../calc'
 import RateField from './RateField'
 import { useTheme } from '../theme'
 
@@ -22,14 +22,14 @@ export default function PasePopup({ visible, totals, initial, onSave, onClose })
               <Text style={styles.chipText}>Rs {round(totals.rs)}</Text>
             </View>
             <View style={styles.chip}>
-              <Text style={styles.chipText}>{round(totals.wt)}g</Text>
+              <Text style={styles.chipText}>{wt2(totals.wt)}g</Text>
             </View>
           </View>
 
           <RateField value={rate} onChange={setRate} />
 
           <Text style={styles.note}>
-            Rs {groupIN(rate) || 0} x {round4(totals.wt / 1000)} = Rs {groupIN(round(base))}
+            Rs {groupIN(rate) || 0} x {Math.round((Number(totals.wt) || 0) * 1000) / 1000000} = Rs {groupIN(round(base))}
           </Text>
 
           <View style={styles.line}>
@@ -64,9 +64,6 @@ function round(n) {
   return Math.round(Number(n) || 0)
 }
 
-function round4(n) {
-  return Math.round((Number(n) || 0) * 10000) / 10000
-}
 
 function makeStyles(theme) {
   return StyleSheet.create({

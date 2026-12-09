@@ -1,3 +1,5 @@
+import { wt2 } from '../calc'
+
 export default function SettlementSection({
   settlement,
   received,
@@ -71,7 +73,7 @@ export default function SettlementSection({
         {metalBalance !== 0 && (
           <div className="settlement-summary-row settlement-balance">
             <span>{(purchase ? metalBalance > 0 : metalBalance < 0) ? 'Metal we owe' : purchase ? 'Metal they owe' : 'Metal balance'}</span>
-            <span>{round(metalBalance)}g</span>
+            <span>{wt2(metalBalance)}g</span>
           </div>
         )}
       </div>

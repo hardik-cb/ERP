@@ -3,7 +3,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native'
 import Pressable from './Pressable'
 import Icon from './Icon'
 import PopupFrame from './PopupFrame'
-import { metalRowNetWeight, metalSettlement, groupIN } from '../calc'
+import { metalRowNetWeight, metalSettlement, groupIN, wt2 } from '../calc'
 import RateField from './RateField'
 import { createId } from '../id'
 import { useTheme } from '../theme'
@@ -40,7 +40,7 @@ export default function MetalPopup({ visible, totals, initial, onSave, onClose }
               <Text style={styles.chipText}>Rs {round(totals.rs)}</Text>
             </View>
             <View style={styles.chip}>
-              <Text style={styles.chipText}>{round(totals.wt)}g</Text>
+              <Text style={styles.chipText}>{wt2(totals.wt)}g</Text>
             </View>
           </View>
 
@@ -86,7 +86,7 @@ export default function MetalPopup({ visible, totals, initial, onSave, onClose }
           </View>
           <View style={styles.line}>
             <Text style={styles.lineLabel}>Payable fine</Text>
-            <Text style={styles.lineValue}>-{round(totals.wt)}</Text>
+            <Text style={styles.lineValue}>-{wt2(totals.wt)}</Text>
           </View>
 
           <Pressable
@@ -121,7 +121,7 @@ export default function MetalPopup({ visible, totals, initial, onSave, onClose }
               <Text style={styles.lineLabel}>{result.metalBalance < 0 ? 'Metal we owe' : 'Metal balance'}</Text>
               <Text style={styles.lineValue}>
                 {result.metalBalance > 0 ? '+' : ''}
-                {round(result.metalBalance)}g
+                {wt2(result.metalBalance)}g
               </Text>
             </View>
           )}

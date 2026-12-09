@@ -1,4 +1,5 @@
 import { StyleSheet, Text, TextInput, View } from 'react-native'
+import { wt2 } from '../calc'
 import Pressable from './Pressable'
 import Icon from './Icon'
 import { useTheme } from '../theme'
@@ -82,7 +83,7 @@ export default function SettlementSection({
         {metalBalance !== 0 && (
           <View style={[styles.summaryRow, styles.balanceRow]}>
             <Text style={styles.balanceText}>{(purchase ? metalBalance > 0 : metalBalance < 0) ? 'Metal we owe' : purchase ? 'Metal they owe' : 'Metal balance'}</Text>
-            <Text style={styles.balanceText}>{round(metalBalance)}g</Text>
+            <Text style={styles.balanceText}>{wt2(metalBalance)}g</Text>
           </View>
         )}
       </View>

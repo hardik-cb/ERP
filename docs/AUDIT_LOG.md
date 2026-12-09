@@ -3764,3 +3764,15 @@ Made the total net g of a retail sale follow the retail rule too (22.7 → 23 g,
 Retail sales now apply the retail rule to the silver weight too (per item and total; 50.3 stays 50.3, 50.6 -> 51), in the form, item rows, booked metal and all prints, in both apps. Noted that the screenshot's net 50 g looks like an ordinary sale (whole grams there are unchanged). Tested on the web, compile-checked mobile, committed and built the APK.
 
 ---
+
+## 2026-12-09 — Request 215: retail decimals in the form and the Rupee popup
+
+**User:**
+
+> (screenshots: gross 50.3, net 50g, 40 g silver, Rupee popup 40g, x 0.04) net must also be 50.3 and silver must be 40.24; show up to 2 decimals here, but the Rupee bhav must use the full decimals; 50.6 rounds per item
+
+**Agent:**
+
+Asked whether this should apply to normal sales too — user: only Retail (the screenshot was a normal Sale). Added wt2 (up to 2 decimals) for retail weights on screen (item rows, totals, Rupee/Metal popups, metal balance) and made the Rupee popup show the full kg weight; the amount already used the full weight. Briefly broke the web dev server with a misplaced import line, fixed at once. Tested on the web, compile-checked mobile, committed and built the APK.
+
+---

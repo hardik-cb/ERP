@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { paseAmount, groupIN } from '../calc'
+import { paseAmount, groupIN, wt2 } from '../calc'
 import RateField from './RateField'
 
 export default function PasePopup({ side, totals, initial, onSave, onClose }) {
@@ -13,13 +13,13 @@ export default function PasePopup({ side, totals, initial, onSave, onClose }) {
 
       <div className="popup-row">
         <span className="chip">Rs {round(totals.rs)}</span>
-        <span className="chip">{round(totals.wt)}g</span>
+        <span className="chip">{wt2(totals.wt)}g</span>
       </div>
 
       <RateField value={rate} onChange={setRate} />
 
       <div className="popup-note">
-        Rs {groupIN(rate) || 0} x {round4(totals.wt / 1000)} = Rs {groupIN(round(base))}
+        Rs {groupIN(rate) || 0} x {Math.round((Number(totals.wt) || 0) * 1000) / 1000000} = Rs {groupIN(round(base))}
       </div>
 
       <div className="settlement-line">
@@ -53,6 +53,3 @@ function round(n) {
   return Math.round(Number(n) || 0)
 }
 
-function round4(n) {
-  return Math.round((Number(n) || 0) * 10000) / 10000
-}

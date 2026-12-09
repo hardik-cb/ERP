@@ -392,3 +392,9 @@ Bug: the **"Bal"** on a Ledger tile (and the party page's *Balance after*, the s
 - `grandTotals(items).wt` (the booked metal, settlement weight) uses it, so the ledger metal of a retail bill keeps the decimals (stored in mg). Also: item row "x g silver" (W+M `ItemRow`), form Silver card (M shows decimals on retail), `receipt.js` estimateModel, M `estimate.js`, W `EstimateSheet.jsx` (silver columns now printed with `wt()` — whole numbers look the same, decimals kept).
 - Received metal is unchanged.
 - Web checked in the browser (retail 50.3 → Net 50.3 g / Silver 50.3 g; 50.6 → 51 g / 51 g; test item deleted, nothing saved). Mobile compile-checked; APK rebuilt.
+
+## 2026-12-09 — Retail: weights shown with up to 2 decimals; Rupee bhav on the full weight
+- Retail sales only (ordinary Sale / Purchase unchanged — confirmed by the user). New `wt2(g)` in `calc.js` (W+M): a weight for the screen with up to 2 decimals (40.248 → "40.25", 40 → "40").
+- Shown with `wt2`: item row net g and "x g silver" (W+M `ItemRow`), the form's Net / Silver cards on retail (M `App.js`), Rupee popup weight chip, Metal popup weight chip / "-total" / metal balance, and the settlement Metal balance (W+M `PasePopup`, `MetalPopup`, `SettlementSection`). Whole numbers look the same as before.
+- Rupee popup: the line "Rs bhav × kg" now shows the full weight in kg (0.04024, not 0.0402); the amount was already computed on the full weight.
+- Web checked in the browser: retail 50.3 g at 80% → net 50.3g, 40.24 g silver, Rupee popup 40.24g and Rs 1,00,000 × 0.04024 = Rs 4,024, metal balance 40.24g (test item deleted, nothing saved). Mobile compile-checked; APK rebuilt.

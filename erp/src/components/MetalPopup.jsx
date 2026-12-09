@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { metalSettlement, metalRowNetWeight, groupIN } from '../calc'
+import { metalSettlement, metalRowNetWeight, groupIN, wt2 } from '../calc'
 import RateField from './RateField'
 import { createId } from '../id'
 
@@ -30,7 +30,7 @@ export default function MetalPopup({ side, totals, initial, onSave, onClose }) {
 
       <div className="popup-row">
         <span className="chip">Rs {round(totals.rs)}</span>
-        <span className="chip">{round(totals.wt)}g</span>
+        <span className="chip">{wt2(totals.wt)}g</span>
       </div>
 
       {bhavKatna && (
@@ -73,7 +73,7 @@ export default function MetalPopup({ side, totals, initial, onSave, onClose }) {
       </div>
       <div className="settlement-line">
         <span>Payable fine</span>
-        <span>-{round(totals.wt)}</span>
+        <span>-{wt2(totals.wt)}</span>
       </div>
 
       <button
@@ -108,7 +108,7 @@ export default function MetalPopup({ side, totals, initial, onSave, onClose }) {
           <span>{result.metalBalance < 0 ? 'Metal we owe' : 'Metal balance'}</span>
           <span>
             {result.metalBalance > 0 ? '+' : ''}
-            {round(result.metalBalance)}g
+            {wt2(result.metalBalance)}g
           </span>
         </div>
       )}

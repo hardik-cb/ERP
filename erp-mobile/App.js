@@ -48,7 +48,7 @@ import PackagingPopup from './src/components/PackagingPopup'
 import PasePopup from './src/components/PasePopup'
 import MetalPopup from './src/components/MetalPopup'
 import SettlementSection from './src/components/SettlementSection'
-import { billTitle, netShown, netTotalShown, grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './src/calc'
+import { billTitle, netShown, netTotalShown, wt2, grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './src/calc'
 import { createId } from './src/id'
 import EditLog from './src/components/EditLog'
 import { leave, useChanged, useLeaveGuard } from './src/leaveGuard'
@@ -388,12 +388,12 @@ function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, s
               ].map(([label, v]) => (
                 <View key={label} style={styles.metalCell}>
                   <Text style={styles.metalLabel}>{label}</Text>
-                  <Text style={styles.metalValue}>{label === 'Net' && retail ? `${Math.round(v * 1000) / 1000}g` : fmtWt(v)}</Text>
+                  <Text style={styles.metalValue}>{label === 'Net' && retail ? `${wt2(v)}g` : fmtWt(v)}</Text>
                 </View>
               ))}
               <View style={[styles.metalCell, styles.metalCellSilver]}>
                 <Text style={[styles.metalLabel, { color: theme.brass }]}>Silver</Text>
-                <Text style={[styles.metalValue, { color: theme.brass }]}>{retail ? `${Math.round(totals.wt * 1000) / 1000}g` : fmtWt(totals.wt)}</Text>
+                <Text style={[styles.metalValue, { color: theme.brass }]}>{retail ? `${wt2(totals.wt)}g` : fmtWt(totals.wt)}</Text>
               </View>
             </View>
             <View style={styles.totalLine}>

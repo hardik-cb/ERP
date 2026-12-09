@@ -1,5 +1,5 @@
 import { IconBox } from './Icons'
-import { itemTotals, labourRows, labourRowText, netShown, silverShown } from '../calc'
+import { itemTotals, labourRows, labourRowText, netShown, silverShown, wt2 } from '../calc'
 
 const g = (n) => `${n < 0 ? '-' : ''}${Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-IN')} g`
 
@@ -26,7 +26,7 @@ export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPac
           disabled={readOnly}
         />
         <span className="item-cell item-cell-readonly" title="Net weight (qty − packaging)">
-          {netShown(item, totals.netWt)}g
+          {wt2(netShown(item, totals.netWt))}g
         </span>
         <input
           className="item-cell item-cell-narrow"
@@ -58,7 +58,7 @@ export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPac
           {labourRows(item).length > 0 && (
             <span className="labour-amount" title="Labour amount">Rs {round(totals.labour)}</span>
           )}
-          <span className="net-wt-final" title="Silver (final net weight)">{silverShown(item, totals.finalNetWt)} g silver</span>
+          <span className="net-wt-final" title="Silver (final net weight)">{wt2(silverShown(item, totals.finalNetWt))} g silver</span>
         </div>
       </div>
       {stock && (

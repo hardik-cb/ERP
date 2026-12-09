@@ -30,6 +30,10 @@ export function retailRound(g) {
 // sale, which keeps the decimals retailRound left.
 export const netShown = (item, net) => (item?.retail ? Math.round((Number(net) || 0) * 1000) / 1000 : Math.round(Number(net) || 0))
 
+// A weight for the screen: up to 2 decimals, none when whole (40.248 -> "40.25",
+// 40 -> "40"). Calculations (bhav x weight) keep the full value.
+export const wt2 = (g) => String(Math.round((Number(g) || 0) * 100) / 100)
+
 // Silver (fine) weight of an item as shown, printed and booked: whole grams,
 // except on a retail sale, which follows retailRound (50.3 g x 100% = 50.3 g,
 // 50.6 g -> 51 g).
