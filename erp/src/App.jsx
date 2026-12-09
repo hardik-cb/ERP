@@ -32,6 +32,7 @@ import SettlementSection from './components/SettlementSection'
 import { billTitle, netShown, grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './calc'
 import { createId } from './id'
 import EditLog from './components/EditLog'
+import { leave, useChanged, useLeaveGuard } from './leaveGuard'
 import Shell from './components/Shell'
 import { IconPrint } from './components/Icons'
 import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyItemRates, getStockMap, saveBill, updateBill } from './api'
@@ -68,6 +69,20 @@ function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, s
   const [settlement, setSettlement] = useState(null)
   const [received, setReceived] = useState('')
   const [remark, setRemark] = useState('')
+
+  // Unsaved changes: back asks before leaving (leaveGuard.js). A new bill counts
+  // from what was typed (a party chosen beforehand does not); an edit from the
+  // moment Edit was pressed.
+  const changed = useChanged(!loading && mode !== 'view', {
+    party: initialParty ? null : partyId,
+    items,
+    settlement,
+    received,
+    remark,
+    date: String(date),
+    time: String(time),
+  })
+  useLeaveGuard(changed)
 
   // popup state: { kind: 'labour'|'packaging'|'pase'|'metal', itemId? }
   const [popup, setPopup] = useState(null)
@@ -290,7 +305,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, s
         title={title}
         billName={name}
         readOnly={readOnly}
-        onBack={onBack}
+        onBack={() => leave(onBack)}
         invoiceNo={mode === 'view' ? '' : invoiceNo}
         date={date}
         onDateChange={setDate}

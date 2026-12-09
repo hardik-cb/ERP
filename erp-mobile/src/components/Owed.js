@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
+import Pressable from './Pressable'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { listParties } from '../db'
 import { fonts, useTheme } from '../theme'

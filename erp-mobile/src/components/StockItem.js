@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Alert, FlatList, StyleSheet, Text, View } from 'react-native'
+import Pressable from './Pressable'
 import Icon from './Icon'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { deleteStockAdjustment, getItemStock } from '../db'

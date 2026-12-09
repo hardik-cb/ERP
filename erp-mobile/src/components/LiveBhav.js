@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import Pressable from './Pressable'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { LIVE_WS_URL, subscribeLiveRates } from '../liveRates'
 import { fonts, useTheme } from '../theme'

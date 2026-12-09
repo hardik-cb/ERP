@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { leave, useChanged, useLeaveGuard } from '../leaveGuard'
+import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import Pressable from './Pressable'
 import KeyboardScreen from './KeyboardScreen'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { addParty } from '../db'
@@ -16,6 +18,8 @@ export default function AddParty({ onBack, onDone }) {
   const [metal, setMetal] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  // Unsaved changes: back asks before leaving (leaveGuard.js).
+  useLeaveGuard(useChanged(true, { name, description, cash, metal }))
 
   const save = async () => {
     if (!name.trim()) return setError('Name is required.')
@@ -36,7 +40,7 @@ export default function AddParty({ onBack, onDone }) {
 
   return (
     <View style={styles.root}>
-      <PageHeader title="Add Party" onBack={onBack} />
+      <PageHeader title="Add Party" onBack={() => leave(onBack)} />
       <KeyboardScreen>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Field styles={styles} theme={theme} label="Name" value={name} onChangeText={setName} autoFocus />

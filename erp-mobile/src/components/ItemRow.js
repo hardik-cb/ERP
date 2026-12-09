@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { StyleSheet, Text, TextInput, View } from 'react-native'
+import Pressable from './Pressable'
 import Icon from './Icon'
 import { itemTotals, labourRows, labourRowText, netShown } from '../calc'
 import { useTheme } from '../theme'

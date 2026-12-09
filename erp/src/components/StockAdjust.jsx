@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { leave, useChanged, useLeaveGuard } from '../leaveGuard'
 import PageHeader from './PageHeader'
 import AddItemSearch from './AddItemSearch'
 import { addStockAdjustment, getStockMap } from '../api'
@@ -20,6 +21,8 @@ export default function StockAdjust({ name: initialName, onBack, onDone }) {
   const [note, setNote] = useState('')
   const [stockMap, setStockMap] = useState({})
   const [saving, setSaving] = useState(false)
+  // Unsaved changes: back asks before leaving (leaveGuard.js).
+  useLeaveGuard(useChanged(true, { name: initialName ? null : name, direction, wt, reason, note }))
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -48,7 +51,7 @@ export default function StockAdjust({ name: initialName, onBack, onDone }) {
 
   return (
     <div className="page">
-      <PageHeader title="Adjust stock" onBack={onBack} />
+      <PageHeader title="Adjust stock" onBack={() => leave(onBack)} />
       <div className="page-body formpage">
         <section className="card sale-card-section stock-adjust-item">
           <span className="card-label">Item</span>

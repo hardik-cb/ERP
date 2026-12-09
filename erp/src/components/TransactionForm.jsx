@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { leave, useChanged, useLeaveGuard } from '../leaveGuard'
 import PageHeader from './PageHeader'
 import { IconPrint } from './Icons'
 import EditLog from './EditLog'
@@ -59,6 +60,8 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
   const [popup, setPopup] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  // Unsaved changes: back asks before leaving (leaveGuard.js).
+  useLeaveGuard(useChanged(!loading && mode !== 'view', { picked: picked?.id ?? null, cash, remark, when: String(when), metal }))
   const [printState, setPrintState] = useState('') // '' | 'finding' | 'printing' | 'done' | error text
   const isIn = direction === 'in'
   const readOnly = mode === 'view'
@@ -186,14 +189,14 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     setMode('view')
   }
 
-  if (loading) return <div className="page"><PageHeader title="Transaction" onBack={onBack} /><p className="empty">Loading…</p></div>
+  if (loading) return <div className="page"><PageHeader title="Transaction" onBack={() => leave(onBack)} /><p className="empty">Loading…</p></div>
 
   const title = fixedParty || txnId ? (isIn ? 'Transaction In' : 'Transaction Out') : isIn ? 'Payment In' : 'Payment Out'
   const sideCls = (n) => (n < 0 ? 'jama' : n > 0 ? 'naam' : '')
 
   return (
     <div className="page">
-      <PageHeader title={title} onBack={onBack}>
+      <PageHeader title={title} onBack={() => leave(onBack)}>
         <span className={`pill ${isIn ? 'pill-paid' : 'pill-unpaid'}`}>{isIn ? 'Received' : 'Given'}</span>
       </PageHeader>
       <div className="page-body formpage">

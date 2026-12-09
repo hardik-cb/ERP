@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
+import Pressable from './Pressable'
 import Icon from './Icon'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { fonts, useTheme } from '../theme'

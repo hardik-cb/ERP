@@ -3680,3 +3680,15 @@ Added a small-print "Gross weight" line (sum of the pieces before tunch) under m
 Removed the Memory (note) button from the Home header in both apps (the Note in Memory tile opens Memory) and replaced the settings icon with a proper gear. Checked on the web, mobile compile-checked, committed, APK built.
 
 ---
+
+## 2026-12-09 — Request 208: warn before leaving a filled form; light haptics
+
+**User:**
+
+> when a fully filled form and we press back, show a warning and don't let the user move back until they press Go back + add light haptics to all buttons in the app
+
+**Agent:**
+
+Added a shared leave guard (both apps): forms with entered or changed data ask "Discard changes?" (Stay / Go back) on the header back arrow and the tablet's Android back button (web: also on closing the tab); saving and Cancel don't ask. Added expo-haptics and a Pressable wrapper giving a light Android haptic tap on every button in the tablet app (web: short vibration where supported). Tested the guard on the web; mobile compile-checked; committed and built the APK.
+
+---

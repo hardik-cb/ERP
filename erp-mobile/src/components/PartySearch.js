@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native'
+import Pressable from './Pressable'
 import Icon from './Icon'
 import { createParty, getParties } from '../db'
 import { Alert } from 'react-native'

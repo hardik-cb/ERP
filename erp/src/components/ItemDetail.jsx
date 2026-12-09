@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { leave, useChanged, useLeaveGuard } from '../leaveGuard'
 import PageHeader from './PageHeader'
 import { askConfirm } from './ConfirmHost'
 import { deleteItem, updateItem } from '../api'
@@ -15,6 +16,8 @@ export default function ItemDetail({ item, onBack, onDone }) {
   const [rateMode, setRateMode] = useState(item.rateMode)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  // Unsaved changes: back asks before leaving (leaveGuard.js).
+  useLeaveGuard(useChanged(mode === 'edit', { name, description, pct, rate, rateMode }))
   const readOnly = mode === 'view'
 
   const save = async () => {
@@ -50,7 +53,7 @@ export default function ItemDetail({ item, onBack, onDone }) {
 
   return (
     <div className="salelist">
-      <PageHeader title={readOnly ? item.name : `Edit ${item.name}`} onBack={onBack} />
+      <PageHeader title={readOnly ? item.name : `Edit ${item.name}`} onBack={() => leave(onBack)} />
       <div className="formpage">
         <label className="form-field">
           <span>Name</span>

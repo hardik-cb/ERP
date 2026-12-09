@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native'
+import Pressable from './Pressable'
 import { WebView } from 'react-native-webview'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { getBalances, getStatement } from '../db'

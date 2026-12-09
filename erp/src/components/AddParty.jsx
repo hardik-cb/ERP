@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { leave, useChanged, useLeaveGuard } from '../leaveGuard'
 import PageHeader from './PageHeader'
 import { addParty } from '../api'
 
@@ -11,6 +12,8 @@ export default function AddParty({ onBack, onDone }) {
   const [metal, setMetal] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  // Unsaved changes: back asks before leaving (leaveGuard.js).
+  useLeaveGuard(useChanged(true, { name, description, cash, metal }))
 
   const save = async () => {
     if (!name.trim()) return setError('Name is required.')
@@ -31,7 +34,7 @@ export default function AddParty({ onBack, onDone }) {
 
   return (
     <div className="salelist">
-      <PageHeader title="Add Party" onBack={onBack} />
+      <PageHeader title="Add Party" onBack={() => leave(onBack)} />
       <div className="formpage">
         <label className="form-field">
           <span>Name</span>

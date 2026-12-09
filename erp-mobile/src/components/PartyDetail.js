@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { leave, useChanged, useLeaveGuard } from '../leaveGuard'
+import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import Pressable from './Pressable'
 import KeyboardScreen from './KeyboardScreen'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import Icon from './Icon'
@@ -38,6 +40,8 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchas
   const [metal, setMetal] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  // Unsaved changes: back asks before leaving (leaveGuard.js).
+  useLeaveGuard(useChanged(mode === 'edit', { name, description, cash, metal }))
   const readOnly = mode === 'view'
   const [rates, setRates] = useState([]) // [[item name, %]]
   // Last rates billed: always starts collapsed; tap the header to show them.
@@ -271,7 +275,7 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchas
 
   return (
     <View style={styles.root}>
-      <PageHeader title={info ? `Edit ${info.name}` : 'Party'} onBack={readOnly ? onBack : async () => { setError(''); await load(); setMode('view') }} />
+      <PageHeader title={info ? `Edit ${info.name}` : 'Party'} onBack={readOnly ? onBack : () => leave(async () => { setError(''); await load(); setMode('view') })} />
       {loading ? (
         <Text style={styles.loading}>{error || 'Loading…'}</Text>
       ) : (

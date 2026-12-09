@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import Pressable from './Pressable'
 import { pageTopPadding } from './PageHeader'
 import PopupFrame from './PopupFrame'
 import Icon from './Icon'

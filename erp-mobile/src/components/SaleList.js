@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Image, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native'
+import { Image, Platform, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native'
+import Pressable from './Pressable'
 import Icon from './Icon'
 import { HomeActions } from './TabBar'
 import { SHOP_NAME } from '../data'

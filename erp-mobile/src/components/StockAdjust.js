@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { leave, useChanged, useLeaveGuard } from '../leaveGuard'
+import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import Pressable from './Pressable'
 import Icon from './Icon'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import KeyboardScreen from './KeyboardScreen'
@@ -25,6 +27,8 @@ export default function StockAdjust({ name: initialName, onBack, onDone }) {
   const [note, setNote] = useState('')
   const [stockMap, setStockMap] = useState({})
   const [saving, setSaving] = useState(false)
+  // Unsaved changes: back asks before leaving (leaveGuard.js).
+  useLeaveGuard(useChanged(true, { name: initialName ? null : name, direction, wt, reason, note }))
 
   useEffect(() => {
     getStockMap().then(setStockMap).catch(() => {})
@@ -51,7 +55,7 @@ export default function StockAdjust({ name: initialName, onBack, onDone }) {
 
   return (
     <View style={styles.root}>
-      <PageHeader title="Adjust stock" onBack={onBack} />
+      <PageHeader title="Adjust stock" onBack={() => leave(onBack)} />
       <KeyboardScreen>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={[styles.card, styles.cardTop]}>

@@ -1,4 +1,5 @@
-import { Platform, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native'
+import { Platform, StatusBar, StyleSheet, Text, View } from 'react-native'
+import Pressable from './Pressable'
 import Icon from './Icon'
 import { fonts, useTheme } from '../theme'
 

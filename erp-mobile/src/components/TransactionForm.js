@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { leave, useChanged, useLeaveGuard } from '../leaveGuard'
+import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import Pressable from './Pressable'
 import KeyboardScreen from './KeyboardScreen'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import EditLog from './EditLog'
@@ -46,6 +48,8 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
   const [popup, setPopup] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  // Unsaved changes: back asks before leaving (leaveGuard.js).
+  useLeaveGuard(useChanged(!loading && mode !== 'view', { picked: picked?.id ?? null, cash, remark, when: String(when), metal }))
   const isIn = direction === 'in'
   const readOnly = mode === 'view'
   const [printStep, setPrintStep] = useState('') // '' | 'finding' | 'printing' | 'done'
@@ -183,7 +187,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
 
   return (
     <View style={styles.root}>
-      <PageHeader title={fixedParty || txnId ? title : isIn ? 'Payment In' : 'Payment Out'} onBack={onBack} />
+      <PageHeader title={fixedParty || txnId ? title : isIn ? 'Payment In' : 'Payment Out'} onBack={() => leave(onBack)} />
       {loading ? (
         <Text style={styles.loading}>Loading…</Text>
       ) : (

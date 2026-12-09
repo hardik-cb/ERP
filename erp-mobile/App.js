@@ -5,7 +5,6 @@ import {
   BackHandler,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -14,6 +13,7 @@ import {
   useColorScheme,
   View,
 } from 'react-native'
+import Pressable from './src/components/Pressable'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useFonts, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk'
 import TopBar from './src/components/TopBar'
@@ -49,6 +49,7 @@ import SettlementSection from './src/components/SettlementSection'
 import { billTitle, netShown, grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './src/calc'
 import { createId } from './src/id'
 import EditLog from './src/components/EditLog'
+import { leave, useChanged, useLeaveGuard } from './src/leaveGuard'
 import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyItemRates, getStockMap, saveBill, updateBill, getSetting } from './src/db'
 import { applyThemeMode, fonts, sideColor, useTheme } from './src/theme'
 import { resumeBhavLive } from './modules/bhav-live'
@@ -81,6 +82,20 @@ function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, s
   const [settlement, setSettlement] = useState(null)
   const [received, setReceived] = useState('')
   const [remark, setRemark] = useState('')
+
+  // Unsaved changes: back asks before leaving (leaveGuard.js). A new bill counts
+  // from what was typed (a party chosen beforehand does not); an edit from the
+  // moment Edit was pressed.
+  const changed = useChanged(!loading && mode !== 'view', {
+    party: initialParty ? null : partyId,
+    items,
+    settlement,
+    received,
+    remark,
+    date: String(date),
+    time: String(time),
+  })
+  useLeaveGuard(changed)
 
   // popup state: { kind: 'labour'|'packaging'|'pase'|'metal', itemId? }
   const [popup, setPopup] = useState(null)
@@ -301,7 +316,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, s
   return (
     <View style={styles.root}>
       <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
-      <TopBar title={title} readOnly={readOnly} onBack={onBack} onPrint={billNo && mode === 'view' ? onPrint : undefined} invoiceNo={invoiceNo} date={date} onDateChange={setDate} time={time} onTimeChange={setTime} />
+      <TopBar title={title} readOnly={readOnly} onBack={() => leave(onBack)} onPrint={billNo && mode === 'view' ? onPrint : undefined} invoiceNo={invoiceNo} date={date} onDateChange={setDate} time={time} onTimeChange={setTime} />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -642,33 +657,35 @@ function Main() {
 
   // Android's back button goes up one level: Add Party/Items -> Alter Party/Items -> list.
   useEffect(() => {
+    // Every way back goes through leave(): a form with unsaved changes asks first.
+    const go = (to) => leave(() => setScreen(to))
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (screen.partyDetail && screen.back) {
-        setScreen(screen.back)
+        go(screen.back)
         return true
       }
       if (screen === 'addParty' || screen.partyDetail) {
-        setScreen('alterParty')
+        go('alterParty')
         return true
       }
       if (screen === 'addItem' || screen.itemDetail) {
-        setScreen('alterItem')
+        go('alterItem')
         return true
       }
       if (screen.stockItem) {
-        setScreen('stock')
+        go('stock')
         return true
       }
       if (screen.stockAdjust) {
-        setScreen(screen.back || 'stock')
+        go(screen.back || 'stock')
         return true
       }
       if (screen.txn || screen.newFor) {
-        setScreen(screen.back || (screen.txn && !screen.party ? 'list' : 'transactions'))
+        go(screen.back || (screen.txn && !screen.party ? 'list' : 'transactions'))
         return true
       }
       if (screen !== 'list') {
-        setScreen(screen.back || 'list')
+        go(screen.back || 'list')
         return true
       }
       return false

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { leave, useChanged, useLeaveGuard } from '../leaveGuard'
 import PageHeader from './PageHeader'
 import { askConfirm } from './ConfirmHost'
 import { deleteParty, getItems, getParty, getPartyItemRates, getTransactions, updateParty } from '../api'
@@ -29,6 +30,8 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchas
   const [metal, setMetal] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  // Unsaved changes: back asks before leaving (leaveGuard.js).
+  useLeaveGuard(useChanged(mode === 'edit', { name, description, cash, metal }))
   const [rates, setRates] = useState({})
   // Last rates billed: always starts collapsed; click the header to show them.
   const [ratesOpen, setRatesOpen] = useState(false)
@@ -97,7 +100,7 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchas
   if (loading) {
     return (
       <div className="page">
-        <PageHeader title="Party" onBack={onBack} />
+        <PageHeader title="Party" onBack={() => leave(onBack)} />
         <p className="empty">{error || 'Loading…'}</p>
       </div>
     )
@@ -109,7 +112,7 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchas
   if (!readOnly) {
     return (
       <div className="page">
-        <PageHeader title={`Edit ${info.name}`} onBack={onBack} />
+        <PageHeader title={`Edit ${info.name}`} onBack={() => leave(onBack)} />
         <div className="page-body formpage">
           <div className="card form-card">
             <label className="form-field">
@@ -155,7 +158,7 @@ export default function PartyDetail({ partyId, onBack, onDone, onSale, onPurchas
 
   return (
     <div className="page">
-      <PageHeader title="" onBack={onBack}>
+      <PageHeader title="" onBack={() => leave(onBack)}>
         <button type="button" className="btn btn-ghost btn-pill" onClick={() => setMode('edit')}>
           Edit
         </button>

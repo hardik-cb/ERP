@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { leave, useChanged, useLeaveGuard } from '../leaveGuard'
+import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import Pressable from './Pressable'
 import KeyboardScreen from './KeyboardScreen'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { deleteItem, updateItem } from '../db'
@@ -19,6 +21,8 @@ export default function ItemDetail({ item, onBack, onDone }) {
   const [rateMode, setRateMode] = useState(item.rateMode)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  // Unsaved changes: back asks before leaving (leaveGuard.js).
+  useLeaveGuard(useChanged(mode === 'edit', { name, description, pct, rate, rateMode }))
   const readOnly = mode === 'view'
 
   const save = async () => {
@@ -76,7 +80,7 @@ export default function ItemDetail({ item, onBack, onDone }) {
 
   return (
     <View style={styles.root}>
-      <PageHeader title={readOnly ? item.name : `Edit ${item.name}`} onBack={onBack} />
+      <PageHeader title={readOnly ? item.name : `Edit ${item.name}`} onBack={() => leave(onBack)} />
       <KeyboardScreen>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {field('Name', name, setName)}

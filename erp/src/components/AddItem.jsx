@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { leave, useChanged, useLeaveGuard } from '../leaveGuard'
 import PageHeader from './PageHeader'
 import { addItem } from '../api'
 
@@ -12,6 +13,8 @@ export default function AddItem({ onBack, onDone }) {
   const [rateMode, setRateMode] = useState('weight')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  // Unsaved changes: back asks before leaving (leaveGuard.js).
+  useLeaveGuard(useChanged(true, { name, description, pct, rate, rateMode }))
 
   const save = async () => {
     if (!name.trim()) return setError('Name is required.')
@@ -32,7 +35,7 @@ export default function AddItem({ onBack, onDone }) {
 
   return (
     <div className="salelist">
-      <PageHeader title="Add Items" onBack={onBack} />
+      <PageHeader title="Add Items" onBack={() => leave(onBack)} />
       <div className="formpage">
         <label className="form-field">
           <span>Name</span>
