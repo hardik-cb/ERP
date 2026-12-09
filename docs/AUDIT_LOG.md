@@ -3668,3 +3668,15 @@ Removed the sub-text from the Retail tile in both apps (the rule stays in code c
 Added a small-print "Gross weight" line (sum of the pieces before tunch) under multiple metal rows on bills and Payment In/Out vouchers (A4, preview, receipt Font B). Added Settings → Appearance (System / Light / Dark) in both apps: tablet via Appearance.setColorScheme with the choice saved in the DB meta table, web via a data-theme attribute saved in the browser. Tested on the web (ZZ rows removed), mobile compile-checked, committed and built the APK.
 
 ---
+
+## 2026-12-09 — Request 207: remove the note button; new settings icon
+
+**User:**
+
+> we can remove the note button and change the settings icon
+
+**Agent:**
+
+Removed the Memory (note) button from the Home header in both apps (the Note in Memory tile opens Memory) and replaced the settings icon with a proper gear. Checked on the web, mobile compile-checked, committed, APK built.
+
+---

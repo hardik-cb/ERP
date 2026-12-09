@@ -9,11 +9,11 @@ import { fonts, useTheme } from '../theme'
 const money = (n) => Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-IN')
 const grams = (n) => `${Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-IN')} g`
 
-// Home (the first tab): header (logo, Settings, Memory), the two totals
+// Home (the first tab): header (logo, Settings — Memory opens from its tile), the two totals
 // (To collect / To pay; onOwed('collect' | 'pay') opens their parties) and the
 // buttons that used to be in the (+) sheet (onPick, see HomeActions). The list
 // of sales and purchases was removed on 2026-12-09: the Ledger shows every entry.
-export default function SaleList({ onMemory, onSettings, onOwed, onPick }) {
+export default function SaleList({ onSettings, onOwed, onPick }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [totals, setTotals] = useState(null) // { collect: {cash, metal}, pay: {cash, metal} }
@@ -47,11 +47,6 @@ export default function SaleList({ onMemory, onSettings, onOwed, onPick }) {
             {onSettings && (
               <Pressable style={styles.roundBtn} accessibilityLabel="Settings" onPress={onSettings}>
                 <Icon name="settings" size={19} color={theme.ink} strokeWidth={2} />
-              </Pressable>
-            )}
-            {onMemory && (
-              <Pressable style={styles.roundBtn} accessibilityLabel="Memory and more" onPress={onMemory}>
-                <Icon name="note" size={19} color={theme.ink} strokeWidth={2} />
               </Pressable>
             )}
           </View>

@@ -694,7 +694,6 @@ function Main() {
     return withTabs(
       <SaleList
         onPick={pickNew}
-        onMemory={() => setScreen('memory')}
         onSettings={() => setScreen('settings')}
         onOwed={(side) => setScreen({ owed: side })}
       />

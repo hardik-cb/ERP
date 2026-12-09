@@ -348,3 +348,8 @@ Bug: the **"Bal"** on a Ledger tile (and the party page's *Balance after*, the s
   - M: `theme.js` `applyThemeMode` uses React Native `Appearance.setColorScheme('light' | 'dark' | 'unspecified')` (whole app, native pickers and alerts too; 'unspecified' = follow the tablet, RN 0.86). Saved in the DB `meta` table as setting `theme` (new `getSetting` / `setSetting` in `db.js`), applied on app start (`App.js`). (So it travels with a backup/restore.)
   - W: `src/themeMode.js` sets `<html data-theme="light|dark">` and remembers it in this browser (`localStorage` `erp-theme`), applied in `main.jsx`; `index.css` dark colours apply when the system is dark unless Light is chosen, or when Dark is chosen; the two dark-only rules in `App.css` follow the same.
 - Verified on the web: theme switch Light / Dark (saved and kept after reload, reset to System afterwards), statement with a 2-piece Payment In ("Gross weight 80g", small) and a 2-piece metal-paid bill ("Gross weight 200g"), receipt bytes show both lines in Font B; `ZZ` test rows removed. Mobile compile-checked; APK rebuilt. Theme switch not yet tried on the tablet.
+
+## 2026-12-09 — Home header: Memory button removed; new settings icon
+- The notes (Memory) button in the Home header is removed — the **Note in Memory** tile on Home opens the same screen (Live bhav is still reachable from Memory's chips). The header keeps only Settings. (M `SaleList.js`, `App.js`; W `SaleList.jsx`, `App.jsx`)
+- The **settings icon** is now a clear gear (8 square teeth around a hole) instead of the jagged star. (M `Icon.js` `settings`, W `Icons.jsx` `IconSettings`)
+- Checked on the web; mobile compile-checked; APK rebuilt.

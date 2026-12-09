@@ -2,18 +2,18 @@ import { useEffect, useState } from 'react'
 import { listParties } from '../api'
 import homeLogo from '../assets/logo-home.png'
 import { SHOP_NAME } from '../data'
-import { IconNote, IconSettings } from './Icons'
+import { IconSettings } from './Icons'
 import { HomeActions } from './Shell'
 
 const money = (n) => Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-IN')
 const grams = (n) => `${Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-IN')} g`
 
-// Home (the first tab): header (logo, Settings, Memory), the two totals
+// Home (the first tab): header (logo, Settings — Memory opens from its tile), the two totals
 // (To collect / To pay; onOwed('collect' | 'pay') opens their parties) and the
 // New buttons (actions, see HomeActions). The list of sales and purchases was
 // removed on 2026-12-09: the Ledger shows every entry. Same screen as the
 // tablet's SaleList.js.
-export default function SaleList({ actions, onMemory, onSettings, onOwed }) {
+export default function SaleList({ actions, onSettings, onOwed }) {
   const [owed, setOwed] = useState(null) // { collect: {cash, metal}, pay: {cash, metal} }
 
   useEffect(() => {
@@ -43,11 +43,6 @@ export default function SaleList({ actions, onMemory, onSettings, onOwed }) {
         {onSettings && (
           <button type="button" className="icon-btn" aria-label="Settings" onClick={onSettings}>
             <IconSettings size={20} />
-          </button>
-        )}
-        {onMemory && (
-          <button type="button" className="icon-btn" aria-label="Memory and more" onClick={onMemory}>
-            <IconNote size={20} />
           </button>
         )}
       </header>

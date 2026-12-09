@@ -634,7 +634,6 @@ function Screens() {
       <SaleList
         actions={newActions}
         onOwed={(side) => setScreen({ owed: side })}
-        onMemory={() => setScreen('memory')}
         onSettings={() => setScreen('settings')}
       />
     )
