@@ -3644,3 +3644,15 @@ Removed the (+) tab button and the New sheet in both apps; renamed the Sales tab
 Made Note in Memory a tile and added a Retail tile next to it on Home (both apps). Retail opens a sale in retail mode (stored as `bill.retail`, additive column): each item's net weight keeps a .1–.5 g fraction and rounds .6–.9 g up, used everywhere (labour, silver, stock, prints) and shown with decimals; ordinary sales and purchases unchanged. Tested on a throwaway DB and the web (ZZ rows removed); mobile compile-checked; committed and built the APK.
 
 ---
+
+## 2026-12-09 — Request 205: no explanation under the Retail tile
+
+**User:**
+
+> (screenshot of the Retail tile with "Sale, net g .6+ rounded up") don't write this in the UI
+
+**Agent:**
+
+Removed the sub-text from the Retail tile in both apps (the rule stays in code comments and docs only); compile-checked, committed, rebuilt the APK.
+
+---

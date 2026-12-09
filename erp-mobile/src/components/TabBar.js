@@ -35,7 +35,7 @@ const ACTIONS = [
 ]
 // Retail sale (net g: .1–.5 kept, .6–.9 rounded up) and Memory, as tiles too.
 const MORE = [
-  { key: 'retail', label: 'Retail', sub: 'Sale, net g .6+ rounded up', icon: 'receipt', bg: 'brassSoft', fg: 'brass' },
+  { key: 'retail', label: 'Retail', sub: '', icon: 'receipt', bg: 'brassSoft', fg: 'brass' },
   { key: 'note', label: 'Note in Memory', sub: 'Write a note', icon: 'note', bg: 'cardBg', fg: 'ink' },
 ]
 
@@ -81,7 +81,7 @@ export function HomeActions({ onPick }) {
               <Icon name={a.icon} size={20} color={theme[a.fg]} strokeWidth={2.1} />
             </View>
             <Text style={styles.tileTitle}>{a.label}</Text>
-            <Text style={styles.tileSub}>{a.sub}</Text>
+            {!!a.sub && <Text style={styles.tileSub}>{a.sub}</Text>}
           </Pressable>
         ))}
       </View>

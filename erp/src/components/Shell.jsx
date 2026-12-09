@@ -90,7 +90,6 @@ export function HomeActions({ actions }) {
             <IconReceipt size={20} />
           </span>
           <b>Retail</b>
-          <small>Sale, net g .6+ rounded up</small>
         </button>
         <button type="button" className="new-pay new-pay-note" onClick={actions.note}>
           <span className="new-pay-icon">
