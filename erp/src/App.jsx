@@ -492,20 +492,18 @@ function Screens() {
   const [txnRange, setTxnRange] = useState({ from: '', to: '' })
 
   const tab = typeof screen === 'string' ? TAB_OF[screen] : undefined
+  // The New buttons, shown on Home (HomeActions).
+  const newActions = {
+    newSale: () => setScreen('new'),
+    newPurchase: () => setScreen('newPurchase'),
+    paymentIn: () => setScreen({ txn: 'in', party: null }),
+    paymentOut: () => setScreen({ txn: 'out', party: null }),
+    note: () => setScreen('memory'),
+    addParty: () => setScreen('addParty'),
+    addItem: () => setScreen('addItem'),
+  }
   const inShell = (content) => (
-    <Shell
-      tab={tab}
-      onTab={(t) => setScreen(TAB_SCREEN[t])}
-      actions={{
-        newSale: () => setScreen('new'),
-        newPurchase: () => setScreen('newPurchase'),
-        paymentIn: () => setScreen({ txn: 'in', party: null }),
-        paymentOut: () => setScreen({ txn: 'out', party: null }),
-        note: () => setScreen('memory'),
-        addParty: () => setScreen('addParty'),
-        addItem: () => setScreen('addItem'),
-      }}
-    >
+    <Shell tab={tab} onTab={(t) => setScreen(TAB_SCREEN[t])}>
       {content}
     </Shell>
   )
@@ -629,12 +627,10 @@ function Screens() {
   if (screen === 'list') {
     return inShell(
       <SaleList
+        actions={newActions}
         onOwed={(side) => setScreen({ owed: side })}
         onMemory={() => setScreen('memory')}
         onSettings={() => setScreen('settings')}
-        onOpen={(billNo) => setScreen({ billNo })}
-        onEdit={(billNo) => setScreen({ billNo, edit: true })}
-        onPrint={(billNo) => setScreen({ estimate: billNo })}
       />
     )
   }

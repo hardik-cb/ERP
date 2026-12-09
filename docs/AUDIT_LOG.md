@@ -3620,3 +3620,15 @@ Read the tablet's screens (read-only): the sale (<customer 2>, Sale #77) was cor
 Added the previous entry's date next to Prev Bal on estimates and vouchers (A4, preview, receipt), renamed the visible "Pase" wording to "Rupee" (data unchanged), made the balance page's Share send a PNG (tablet: native card captured with react-native-view-shot; web: canvas picture via the share sheet or download), and let the Sales search match a bill's fine (Silver total) by number. Tested on the web with ZZ data (removed), mobile compile-checked, committed, built the APK and uploaded it to the bucket.
 
 ---
+
+## 2026-12-09 — Request 203: Home instead of Sales, no (+) sheet, Ledger by day
+
+**User:**
+
+> remove the + icon and the full popup and add those same buttons in the sale page and rename it as Home; all the buttons come next to the 2 tiles on top; remove the sale and purchase list entirely as it is redundant, the Ledger does the same; only thing to add is grouping Today and date for all the items shown in the Ledger. Do this first, create build and push
+
+**Agent:**
+
+Removed the (+) tab button and the New sheet in both apps; renamed the Sales tab to Home; put the sheet's buttons (New sale/purchase, Payment In/Out, Note, Add party, Add item) under the To collect / To pay totals; removed the sales & purchases list (and its search and per-card actions) from Home; added day headings (Today / Yesterday / date) to the tablet Ledger, matching the web. Checked the web at phone and desktop width; mobile compile-checked; committed, built the APK, pushed and uploaded it to the bucket.
+
+---

@@ -18,6 +18,16 @@ const fmtTime = (ts) => {
   const d = new Date(ts)
   return `${pad(d.getHours() % 12 || 12)}:${pad(d.getMinutes())} ${d.getHours() >= 12 ? 'PM' : 'AM'}`
 }
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString()
+// Day heading above each day's entries, as on the web Ledger: "Today · 9 Dec",
+// "Yesterday · 8 Dec", else "30 Nov 2026".
+const dayLabel = (ts) => {
+  const d = new Date(ts)
+  const dm = `${d.getDate()} ${MONTHS[d.getMonth()]}`
+  if (sameDay(ts, Date.now())) return `Today · ${dm}`
+  if (sameDay(ts, Date.now() - 86400000)) return `Yesterday · ${dm}`
+  return `${dm} ${d.getFullYear()}`
+}
 const dayStart = (d) => (d ? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime() : undefined)
 const dayEnd = (d) => (d ? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999).getTime() : undefined)
 
@@ -222,9 +232,12 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={loaded ? <Text style={styles.empty}>No transactions found.</Text> : null}
-        renderItem={({ item: t }) => {
+        renderItem={({ item: t, index }) => {
           const [icon, color, bg] = kindIcon(t)
+          const showDay = index === 0 || !sameDay(t.ts, rows[index - 1].ts)
           return (
+            <View style={styles.dayGroup}>
+            {showDay && <Text style={styles.day}>{dayLabel(t.ts)}</Text>}
             <Pressable style={styles.row} disabled={!openFor(t)} onPress={openFor(t)}>
               <View style={[styles.badge, { backgroundColor: bg }]}>
                 <Icon name={icon} size={18} color={color} strokeWidth={2.1} />
@@ -261,6 +274,7 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
                 )}
               </View>
             </Pressable>
+            </View>
           )
         }}
       />
@@ -304,6 +318,8 @@ function makeStyles(theme) {
     list: { padding: 16, paddingTop: 12, gap: 8, paddingBottom: 24 },
     empty: { textAlign: 'center', color: theme.inkSoft, paddingVertical: 48 },
     row: { flexDirection: 'row', gap: 12, backgroundColor: theme.cardBg, borderRadius: 14, padding: 12 },
+    dayGroup: { gap: 8 },
+    day: { fontSize: 12, fontWeight: '700', letterSpacing: 0.4, color: theme.inkSoft, textTransform: 'uppercase', marginTop: 6 },
     badge: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     party: { fontSize: 15, fontWeight: '700', color: theme.ink },
     kind: { fontSize: 12, color: theme.inkSoft, marginTop: 2 },

@@ -153,3 +153,10 @@ export const IconInfo = (p) => (
     <path d="M12 11v5M12 7.6v.4" />
   </Svg>
 )
+
+// House: the Home tab.
+export const IconHome = (p) => (
+  <Svg {...p}>
+    <path d="M4 11l8-7 8 7M6 9.5V20h4.5v-5h3v5H18V9.5" />
+  </Svg>
+)

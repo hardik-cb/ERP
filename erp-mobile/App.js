@@ -17,7 +17,7 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useFonts, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk'
 import TopBar from './src/components/TopBar'
-import TabBar, { NewSheet } from './src/components/TabBar'
+import TabBar from './src/components/TabBar'
 import SaleList from './src/components/SaleList'
 import LiveBhav from './src/components/LiveBhav'
 import Memory from './src/components/Memory'
@@ -611,7 +611,6 @@ const TAB_SCREEN = { sales: 'list', ledger: 'transactions', parties: 'alterParty
 
 function Main() {
   const theme = useTheme()
-  const [newOpen, setNewOpen] = useState(false)
   // Android: keep the live bhav running in the background (notification + home-screen
   // widget) unless the user turned it off.
   useEffect(() => {
@@ -674,12 +673,12 @@ function Main() {
     const to = { sale: 'new', purchase: 'newPurchase', payIn: { txn: 'in', party: null }, payOut: { txn: 'out', party: null }, note: 'memory', addParty: 'addParty', addItem: 'addItem' }[key]
     if (to) setScreen(to)
   }
-  // Main screens sit above the bottom tab bar; the (+) opens the New sheet.
+  // Main screens sit above the bottom tab bar (Home · Ledger · Parties · Stock).
+  // The New buttons (sale, purchase, payments, note, party, item) are on Home.
   const withTabs = (content) => (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <View style={{ flex: 1 }}>{content}</View>
-      <TabBar active={TAB_OF[screen]} onTab={(t) => setScreen(TAB_SCREEN[t])} onNew={() => setNewOpen(true)} />
-      <NewSheet visible={newOpen} onClose={() => setNewOpen(false)} onPick={pickNew} />
+      <TabBar active={TAB_OF[screen]} onTab={(t) => setScreen(TAB_SCREEN[t])} />
     </View>
   )
 
@@ -687,18 +686,10 @@ function Main() {
   if (screen === 'list') {
     return withTabs(
       <SaleList
-        onAdd={() => setScreen('new')}
-        onOpen={(billNo) => setScreen({ billNo })}
-        onEdit={(billNo) => setScreen({ billNo, edit: true })}
-        onPaymentIn={() => setScreen({ txn: 'in', party: null })}
-        onPaymentOut={() => setScreen({ txn: 'out', party: null })}
-        onAlterParty={() => setScreen('alterParty')}
-        onAlterItem={() => setScreen('alterItem')}
+        onPick={pickNew}
         onMemory={() => setScreen('memory')}
         onSettings={() => setScreen('settings')}
         onOwed={(side) => setScreen({ owed: side })}
-        onPrint={(billNo) => setScreen({ estimate: billNo })}
-        onTransactions={() => setScreen('transactions')}
       />
     )
   }

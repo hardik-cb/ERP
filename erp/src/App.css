@@ -740,3 +740,8 @@
 .settings-row-title { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .settings-row-sub { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
 .settings-row-action { font-size: 14px; font-weight: 700; color: var(--accent, var(--primary)); }
+
+/* Home: the New buttons under the two totals (were the "+ New" sheet until 2026-12-09). */
+.home-actions { display: flex; flex-direction: column; gap: 10px; }
+.home-actions .new-list { background: var(--card-bg); }
+.home-actions .new-list button { color: var(--ink); font: inherit; font-weight: 500; }

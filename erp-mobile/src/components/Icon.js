@@ -42,6 +42,8 @@ const SHAPES = {
   chevronRight: <Path d="M9 6l6 6-6 6" />,
   chevronLeft: <Path d="M15 6l-6 6 6 6" />,
   plus: <Path d="M12 5v14M5 12h14" />,
+  // House: the Home tab.
+  home: <Path d="M4 11l8-7 8 7M6 9.5V20h4.5v-5h3v5H18V9.5" />,
   receipt: (
     <>
       <Path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
