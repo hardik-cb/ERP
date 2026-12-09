@@ -50,8 +50,8 @@ export function HomeActions({ onPick }) {
     <View style={styles.actions}>
       <View style={styles.pair}>
         {[
-          ['sale', 'receipt', 'New sale', 'Party owes you'],
-          ['purchase', 'bag', 'New purchase', 'You owe the party'],
+          ['sale', 'receipt', 'Sale', 'Party owes you'],
+          ['purchase', 'bag', 'Purchase', 'You owe the party'],
         ].map(([key, icon, label, sub]) => (
           <Pressable key={key} style={styles.primary} onPress={() => onPick(key)}>
             <View style={styles.primaryIcon}>

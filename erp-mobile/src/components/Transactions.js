@@ -200,7 +200,7 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
             </Pressable>
             <Pressable style={[styles.actionBtn, styles.actionMain]} onPress={() => onAddSale(party)}>
               <Icon name="receipt" size={17} color={theme.accentInk} />
-              <Text style={[styles.actionText, { color: theme.accentInk }]}>New sale</Text>
+              <Text style={[styles.actionText, { color: theme.accentInk }]}>Sale</Text>
             </Pressable>
             {onAddPurchase && (
               <Pressable style={styles.actionBtn} onPress={() => onAddPurchase(party)}>

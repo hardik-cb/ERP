@@ -3692,3 +3692,15 @@ Removed the Memory (note) button from the Home header in both apps (the Note in 
 Added a shared leave guard (both apps): forms with entered or changed data ask "Discard changes?" (Stay / Go back) on the header back arrow and the tablet's Android back button (web: also on closing the tab); saving and Cancel don't ask. Added expo-haptics and a Pressable wrapper giving a light Android haptic tap on every button in the tablet app (web: short vibration where supported). Tested the guard on the web; mobile compile-checked; committed and built the APK.
 
 ---
+
+## 2026-12-09 — Request 209: haptics not working; drop "New" from Sale / Purchase
+
+**User:**
+
+> haptics not working, check + remove New from New sale and New purchase, only Sale and Purchase
+
+**Agent:**
+
+The tablet was not connected. The haptics call used the Android haptics engine, which follows the "touch feedback" system setting (often off on Samsung) — switched to the vibration motor (`impactAsync(Light)`; VIBRATE permission confirmed in the APK). Renamed the Home tiles (and the Ledger party buttons) to "Sale" / "Purchase". Compile-checked, committed, pushed, built and uploaded the APK.
+
+---

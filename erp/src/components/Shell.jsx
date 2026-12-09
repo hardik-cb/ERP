@@ -51,7 +51,7 @@ export function HomeActions({ actions }) {
             <IconReceipt size={22} />
           </span>
           <span className="new-sale-text">
-            <b>New sale</b>
+            <b>Sale</b>
             <small>Party owes you</small>
           </span>
         </button>
@@ -60,7 +60,7 @@ export function HomeActions({ actions }) {
             <IconBag size={22} />
           </span>
           <span className="new-sale-text">
-            <b>New purchase</b>
+            <b>Purchase</b>
             <small>You owe the party</small>
           </span>
         </button>

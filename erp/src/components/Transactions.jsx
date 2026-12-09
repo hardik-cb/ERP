@@ -197,11 +197,11 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
                 <IconOut size={16} /> Transaction Out
               </button>
               <button type="button" className="btn btn-dark" onClick={() => onAddSale(party)}>
-                <IconPlus size={16} /> Add sale
+                <IconPlus size={16} /> Sale
               </button>
               {onAddPurchase && (
                 <button type="button" className="btn btn-ghost" onClick={() => onAddPurchase(party)}>
-                  <IconBag size={16} /> Add purchase
+                  <IconBag size={16} /> Purchase
                 </button>
               )}
             </div>

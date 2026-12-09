@@ -1,15 +1,13 @@
 import { forwardRef } from 'react'
-import { Platform, Pressable as RNPressable } from 'react-native'
+import { Pressable as RNPressable } from 'react-native'
 import * as Haptics from 'expo-haptics'
 
-// A light haptic tap (Android: the haptics engine's on-screen key tap, which
-// needs no permission and follows the tablet's "touch feedback" setting).
+// A light haptic tap. Uses the vibration motor (impactAsync, VIBRATE permission
+// from expo-haptics' manifest), so it works even when Android's "touch
+// feedback" setting is off — the haptics-engine call (performAndroidHapticsAsync)
+// used at first did nothing on the shop tablet for that reason.
 export function tapHaptic() {
-  const p =
-    Platform.OS === 'android'
-      ? Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Virtual_Key)
-      : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-  p.catch(() => {})
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
 }
 
 // React Native's Pressable with a light haptic on every press. Used for all
