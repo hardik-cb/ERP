@@ -56,7 +56,14 @@ function TxnSheet({ item }) {
             <td className="est-n">{cashText(item.cashBefore)}</td>
             <td className="est-n">{metalText(item.metalBefore)}</td>
           </tr>
-          {txnLines(item).map((l, i) => (
+          {txnLines(item).map((l, i) =>
+            l.small ? (
+              <tr key={i} className="est-small">
+                <td className="est-desc" colSpan={3}>
+                  {l.label}
+                </td>
+              </tr>
+            ) : (
             <tr key={i}>
               <td className="est-desc">
                 <b>{l.label}</b>
@@ -64,7 +71,8 @@ function TxnSheet({ item }) {
               <td className="est-n">{l.cash != null ? cashText(l.cash) : '—'}</td>
               <td className="est-n">{l.metal != null ? metalText(l.metal) : '—'}</td>
             </tr>
-          ))}
+            )
+          )}
         </tbody>
         <tfoot>
           <tr>

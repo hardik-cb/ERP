@@ -170,7 +170,7 @@ export default function EstimateSheet({ bill, showShop = true }) {
       <div className="est-box est-payment">
         <div className="est-pay-title">Payment</div>
         {payment.map((l, i) => (
-          <div className="est-pay-row" key={i}>
+          <div className={`est-pay-row${l.small ? ' est-small' : ''}`} key={i}>
             <span>{l.label}</span>
             <b>{l.value}</b>
           </div>

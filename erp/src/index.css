@@ -46,8 +46,10 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* Dark colours: when the system is dark (unless Light is chosen in Settings),
+   or when Dark is chosen (themeMode.js sets <html data-theme>). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #111317;
     --card-bg: #1a1d22;
     --ink: #eceef1;
@@ -71,6 +73,33 @@
     --hero-soft: #4a3a12;
     color-scheme: dark;
   }
+}
+:root[data-theme='dark'] {
+  --bg: #111317;
+  --card-bg: #1a1d22;
+  --ink: #eceef1;
+  --ink-soft: #9ba2ad;
+  --border: #2a2e35;
+  --border-strong: #3a3f47;
+  --primary: #d9b45a;
+  --primary-ink: #16181d;
+  --brass: #d9b45a;
+  --brass-bright: #d9b45a;
+  --brass-soft: #2e2717;
+  --naam: #f5a524;
+  --naam-soft: #33240f;
+  --jama: #34c3b0;
+  --jama-soft: #0f2e2a;
+  --danger: #f0716a;
+  --field: #20242a;
+  --live: #22c55e;
+  --hero: #d9b45a;
+  --hero-ink: #16181d;
+  --hero-soft: #4a3a12;
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
 * {

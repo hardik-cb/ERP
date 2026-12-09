@@ -86,7 +86,7 @@ export function estimateSectionHtml(bill, { showShop = true } = {}) {
   const payment = paymentLines({ settlement: s, received: bill.received, weightTotal: totalSilver, labourTotal: totalAmount, kind: bill.kind })
   const paymentHtml = payment.length
     ? `<div class="box pay"><div class="pt">Payment</div>${payment
-      .map((l) => `<div class="pr"><span>${esc(l.label)}</span><b>${esc(l.value)}</b></div>`)
+      .map((l) => `<div class="pr${l.small ? ' sm' : ''}"><span>${esc(l.label)}</span><b>${esc(l.value)}</b></div>`)
       .join('')}</div>`
     : ''
 
@@ -155,6 +155,10 @@ export const documentCss = (preview) => `
     .pay { margin-top: 8px; padding: 5px 10px; }
     .pt { font-family: Georgia, serif; font-weight: 700; margin-bottom: 3px; }
     .pr { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; border-top: 1px solid #c8c8c8; }
+    /* Small print (e.g. the metal pieces' gross weight). */
+    .pr.sm { font-size: 0.8em; color: #333; border-top: 0; padding-top: 0; }
+    .pr.sm b { font-weight: 600; }
+    tr.sm td { font-size: 0.8em; color: #333; padding-top: 0; }
     .br { display: flex; align-items: center; padding: 8px 12px; }
     .br + .br { border-top: 2px solid #111; }
     .bl { flex: 1; }

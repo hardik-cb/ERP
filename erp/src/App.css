@@ -143,7 +143,8 @@
 .btn:disabled { opacity: 0.55; cursor: default; }
 .btn-dark { background: var(--primary); color: var(--primary-ink); }
 .btn-dark svg { color: var(--brass-bright); }
-@media (prefers-color-scheme: dark) { .btn-dark svg { color: var(--primary-ink); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .btn-dark svg { color: var(--primary-ink); } }
+:root[data-theme='dark'] .btn-dark svg { color: var(--primary-ink); }
 .btn-pill { flex: none; min-height: 40px; border-radius: 999px; padding: 0 14px; }
 .btn-lg { min-height: 50px; border-radius: 14px; font-size: 15px; }
 .btn-square { flex: none; width: 50px; padding: 0; }
@@ -338,7 +339,8 @@
 .quick span { display: flex; }
 .quick-dark { background: var(--primary); color: var(--primary-ink); }
 .quick-dark svg { color: var(--brass-bright); }
-@media (prefers-color-scheme: dark) { .quick-dark svg { color: var(--primary-ink); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .quick-dark svg { color: var(--primary-ink); } }
+:root[data-theme='dark'] .quick-dark svg { color: var(--primary-ink); }
 .info-card { display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
 .info-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--bg); font-size: 14px; }
 .info-card .card-label { padding-bottom: 4px; }
@@ -750,3 +752,11 @@
 .new-pay-retail .new-pay-icon { color: var(--brass); }
 .new-pay-note { background: var(--card-bg); border: 1px solid var(--border); }
 .new-pay-note .new-pay-icon { background: var(--field); color: var(--ink); }
+
+/* Small print on bills / vouchers (e.g. the metal pieces' gross weight). */
+.est-pay-row.est-small { font-size: 0.8em; color: #333; border-top: 0; padding-top: 0; }
+.est-pay-row.est-small b { font-weight: 600; }
+.est-table tr.est-small td { font-size: 0.8em; color: #333; padding-top: 0; }
+
+/* Settings > Appearance: three-way switch */
+.segmented.segmented-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

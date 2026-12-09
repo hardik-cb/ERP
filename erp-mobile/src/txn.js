@@ -107,6 +107,11 @@ export function txnLines(item) {
       const fine = metalRowNetWeight(r)
       lines.push({ label: `Metal ${word} ${n(r.wt)}g x ${n(r.tunch)}% = ${n(fine)}g fine`, cash: null, metal: sign * fine })
     }
+    // Several pieces: their total weight before tunch, in small print (no amounts).
+    if (rows.length > 1) {
+      const gross = rows.reduce((sum, r) => sum + (Number(r.wt) || 0), 0)
+      lines.push({ label: `Gross weight ${n(gross)}g`, cash: null, metal: null, small: true })
+    }
   } else if (fx.fine) {
     lines.push({ label: `Metal ${word} (fine)`, cash: null, metal: sign * fx.fine })
   }

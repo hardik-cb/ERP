@@ -14,7 +14,8 @@ import {
 } from '../backup'
 import { getAppInfo } from '../../modules/app-updater'
 import { fmtClock, fmtDMY } from '../txn'
-import { fonts, useTheme } from '../theme'
+import { applyThemeMode, fonts, THEME_MODES, useTheme } from '../theme'
+import { getSetting, setSetting } from '../db'
 
 const when = (ts) => (ts ? `${fmtDMY(ts)} · ${fmtClock(ts)}` : '—')
 const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round((n || 0) / 1024))} KB`)
@@ -28,6 +29,16 @@ export default function Settings({ onBack, onRestored }) {
   const theme = useTheme()
   const styles = makeStyles(theme)
   const [state, setState] = useState(getBackupState())
+  // Appearance: 'system' | 'light' | 'dark' (saved as setting 'theme').
+  const [themeMode, setThemeMode] = useState('system')
+  useEffect(() => {
+    getSetting('theme', 'system').then(setThemeMode).catch(() => {})
+  }, [])
+  const pickTheme = (mode) => {
+    setThemeMode(mode)
+    applyThemeMode(mode)
+    setSetting('theme', mode).catch((e) => Alert.alert('Could not save', msg(e)))
+  }
   const [busy, setBusy] = useState(null) // 'backup' | 'restore:<name>' | 'install:<name>'
   const [backups, setBackups] = useState(null) // null = not loaded
   const [backupsError, setBackupsError] = useState('')
@@ -118,8 +129,29 @@ export default function Settings({ onBack, onRestored }) {
 
   return (
     <View style={styles.root}>
-      <PageHeader title="Settings" subtitle="Backup, restore and app update" onBack={onBack} />
+      <PageHeader title="Settings" subtitle="Appearance, backup, restore and app update" onBack={onBack} />
       <ScrollView contentContainerStyle={styles.body}>
+        <View style={styles.card}>
+          <View style={styles.cardHead}>
+            <Icon name="settings" size={20} color={theme.ink} strokeWidth={2} />
+            <Text style={styles.cardTitle}>Appearance</Text>
+          </View>
+          <View style={styles.segment} accessibilityRole="radiogroup">
+            {THEME_MODES.map((m) => (
+              <Pressable
+                key={m}
+                style={[styles.segBtn, themeMode === m && styles.segOn]}
+                onPress={() => pickTheme(m)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: themeMode === m }}
+              >
+                <Text style={[styles.segText, themeMode === m && styles.segTextOn]}>{m === 'system' ? 'System' : m === 'light' ? 'Light' : 'Dark'}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={styles.line}>System follows the tablet's own light / dark setting.</Text>
+        </View>
+
         {!cloudConfigured && <Text style={styles.error}>Cloud keys are missing in this build (erp-mobile/.env), so backup and update are off.</Text>}
 
         <View style={styles.card}>
@@ -206,6 +238,11 @@ function makeStyles(theme) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: theme.bg, paddingTop: pageTopPadding },
     body: { padding: 16, gap: 14, paddingBottom: 40 },
+    segment: { flexDirection: 'row', backgroundColor: theme.border, borderRadius: 12, padding: 3 },
+    segBtn: { flex: 1, minHeight: 42, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+    segOn: { backgroundColor: theme.cardBg, elevation: 1 },
+    segText: { fontSize: 14, color: theme.inkSoft, fontWeight: '600' },
+    segTextOn: { color: theme.ink, fontWeight: '700' },
     card: { backgroundColor: theme.cardBg, borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 14, gap: 10 },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     cardTitle: { flex: 1, fontFamily: fonts.display, fontSize: 18, color: theme.ink },

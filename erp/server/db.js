@@ -1518,3 +1518,16 @@ export async function deleteStockAdjustment(id) {
   const r = await db.runAsync('UPDATE stock_adjust SET deleted = 1 WHERE id = ? AND deleted = 0', id)
   if (!r.changes) throw new Error('Adjustment not found')
 }
+
+// ---- App settings (meta table, key/value) -------------------------------------
+
+export async function getSetting(key, fallback = null) {
+  const db = await getDb()
+  const r = await db.getFirstAsync('SELECT value FROM meta WHERE key = ?', key)
+  return r ? r.value : fallback
+}
+
+export async function setSetting(key, value) {
+  const db = await getDb()
+  await db.runAsync('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, String(value))
+}

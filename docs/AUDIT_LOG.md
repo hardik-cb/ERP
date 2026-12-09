@@ -3656,3 +3656,15 @@ Made Note in Memory a tile and added a Retail tile next to it on Home (both apps
 Removed the sub-text from the Retail tile in both apps (the rule stays in code comments and docs only); compile-checked, committed, rebuilt the APK.
 
 ---
+
+## 2026-12-09 — Request 206: gross weight of metal pieces; theme switch
+
+**User:**
+
+> while printing metal received with multiple metal pieces there is no gross weight on the bill — add it in small print; in Settings also add dark mode / light mode where we can switch the theme
+
+**Agent:**
+
+Added a small-print "Gross weight" line (sum of the pieces before tunch) under multiple metal rows on bills and Payment In/Out vouchers (A4, preview, receipt Font B). Added Settings → Appearance (System / Light / Dark) in both apps: tablet via Appearance.setColorScheme with the choice saved in the DB meta table, web via a data-theme attribute saved in the browser. Tested on the web (ZZ rows removed), mobile compile-checked, committed and built the APK.
+
+---

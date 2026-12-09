@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native'
+import { Appearance, useColorScheme } from 'react-native'
 
 // "Ink & brass" palette (2026-11-29 redesign). Same values as the web app's CSS
 // variables. accent / accentInk are the primary button colours (ink in light,
@@ -66,6 +66,14 @@ const dark = {
 export const fonts = {
   display: 'SpaceGrotesk_700Bold',
   displaySemi: 'SpaceGrotesk_600SemiBold',
+}
+
+// Light / Dark / follow the phone (Settings > Appearance; saved as setting
+// 'theme'). Appearance.setColorScheme switches the whole app, native pickers
+// and alerts included; 'unspecified' follows the system (RN 0.86).
+export const THEME_MODES = ['system', 'light', 'dark']
+export function applyThemeMode(mode) {
+  Appearance.setColorScheme(mode === 'light' || mode === 'dark' ? mode : 'unspecified')
 }
 
 export function useTheme() {

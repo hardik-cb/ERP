@@ -204,6 +204,13 @@ export function estimateModel(bill) {
 
 const FOOTER = 'PLEASE MAKE THE PAYMENT WITHIN 15 Days'
 
+// A line in the printer's small font (Font B: ESC M 1), then back to Font A.
+function smallLine(b, text) {
+  b.raw(ESC, 0x4d, 1)
+  b.line(text)
+  b.raw(ESC, 0x4d, 0)
+}
+
 // Header: Om heading, DD Jewellers logo (both pictures, no gap) and the document title.
 // logo: null leaves the logo out (printed notes).
 function writeHeader(b, title, { banner, logo = LOGO } = {}) {
@@ -252,7 +259,7 @@ function writeEstimateBody(b, bill) {
   if (m.payment.length) {
     b.rule('=')
     b.bold(true).line('PAYMENT').bold(false)
-    m.payment.forEach((l) => b.line(lr(l.label, l.value)))
+    m.payment.forEach((l) => (l.small ? smallLine(b, lr(l.label, l.value)) : b.line(lr(l.label, l.value))))
   }
 
   b.rule('=')
@@ -307,7 +314,10 @@ function writeVoucher(b, t, { heading = true } = {}) {
   b.rule()
   b.line(left('', VOUCHER.label) + right('Cash', VOUCHER.cash) + right('Metal', VOUCHER.metal))
   voucherRow(b, prevBalLabel(t.prevTs), cashCell(t.cashBefore), metalCell(t.metalBefore))
-  for (const l of txnLines(t)) voucherRow(b, l.label, cashCell(l.cash), metalCell(l.metal))
+  for (const l of txnLines(t)) {
+    if (l.small) smallLine(b, `  ${l.label}`)
+    else voucherRow(b, l.label, cashCell(l.cash), metalCell(l.metal))
+  }
   b.bold(true)
   voucherRow(b, 'Final Balance', cashCell(t.cashAfter), metalCell(t.metalAfter))
   b.bold(false)

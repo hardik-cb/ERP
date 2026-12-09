@@ -178,6 +178,9 @@ export function paymentLines({ settlement, received, weightTotal, labourTotal, k
     if (rows.length > 1) {
       const fine = rows.reduce((sum, r) => sum + metalRowNetWeight(r), 0)
       lines.push({ label: isPurchase(kind) ? 'Total metal paid' : 'Total metal given', value: `${g(fine)}g fine` })
+      // The pieces' total weight before tunch, in small print (small: true).
+      const gross = rows.reduce((sum, r) => sum + (Number(r.wt) || 0), 0)
+      lines.push({ label: 'Gross weight', value: `${g(gross)}g`, small: true })
     }
   }
 

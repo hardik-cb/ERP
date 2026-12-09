@@ -3,6 +3,7 @@ import { appDownloadUrl, backupNow, getBackupStatus, listAppVersions, listBackup
 import { askConfirm } from './ConfirmHost'
 import PageHeader from './PageHeader'
 import { fmtClock, fmtDMY } from '../txn'
+import { getThemeMode, setThemeMode, THEME_MODES } from '../themeMode'
 
 const when = (ts) => (ts ? `${fmtDMY(ts)} · ${fmtClock(ts)}` : '—')
 const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round((n || 0) / 1024))} KB`)
@@ -12,6 +13,12 @@ const fileLabel = (name) => name.split('/').pop()
 // the last 7 daily backups, and the app/ versions (download only on the web;
 // the tablet installs them). onRestored() reloads the screens after a restore.
 export default function Settings({ onBack, onRestored }) {
+  // Appearance: 'system' | 'light' | 'dark' (this browser).
+  const [themeMode, setMode] = useState(getThemeMode)
+  const pickTheme = (mode) => {
+    setMode(mode)
+    setThemeMode(mode)
+  }
   const [status, setStatus] = useState(null)
   const [busy, setBusy] = useState(null) // 'backup' | 'restore:<name>'
   const [message, setMessage] = useState(null) // { ok, text }
@@ -84,8 +91,20 @@ export default function Settings({ onBack, onRestored }) {
 
   return (
     <div className="page">
-      <PageHeader title="Settings" subtitle="Backup, restore and app update" onBack={onBack} />
+      <PageHeader title="Settings" subtitle="Appearance, backup, restore and app update" onBack={onBack} />
       <div className="page-body settings">
+        <section className="card settings-card">
+          <h2>Appearance</h2>
+          <div className="segmented segmented-3" role="radiogroup" aria-label="Theme">
+            {THEME_MODES.map((m) => (
+              <button type="button" key={m} role="radio" aria-checked={themeMode === m} className={themeMode === m ? 'seg-on' : ''} onClick={() => pickTheme(m)}>
+                {m === 'system' ? 'System' : m === 'light' ? 'Light' : 'Dark'}
+              </button>
+            ))}
+          </div>
+          <p className="muted">System follows this computer's own light / dark setting.</p>
+        </section>
+
         {status && !configured && <p className="form-error">Cloud keys are missing (B2_* in the project .env), so backup and update are off.</p>}
         {message && <p className={`status-line ${message.ok ? '' : 'status-bad'}`}>{message.text}</p>}
 

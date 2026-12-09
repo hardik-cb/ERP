@@ -27,7 +27,9 @@ function txnSectionHtml(t) {
         ${txnLines(t)
           .map(
             (l) =>
-              `<tr><td class="d"><b>${esc(l.label)}</b></td><td class="n">${l.cash != null ? esc(cashText(l.cash)) : '—'}</td><td class="n">${l.metal != null ? esc(metalText(l.metal)) : '—'}</td></tr>`
+              l.small
+                ? `<tr class="sm"><td class="d" colspan="3">${esc(l.label)}</td></tr>`
+                : `<tr><td class="d"><b>${esc(l.label)}</b></td><td class="n">${l.cash != null ? esc(cashText(l.cash)) : '—'}</td><td class="n">${l.metal != null ? esc(metalText(l.metal)) : '—'}</td></tr>`
           )
           .join('')}
       </tbody>

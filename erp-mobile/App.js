@@ -49,8 +49,8 @@ import SettlementSection from './src/components/SettlementSection'
 import { billTitle, netShown, grandTotals, fmtRs, fmtWt, paseAmount, metalSettlement, itemTotals, labourRows } from './src/calc'
 import { createId } from './src/id'
 import EditLog from './src/components/EditLog'
-import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyItemRates, getStockMap, saveBill, updateBill } from './src/db'
-import { fonts, sideColor, useTheme } from './src/theme'
+import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyItemRates, getStockMap, saveBill, updateBill, getSetting } from './src/db'
+import { applyThemeMode, fonts, sideColor, useTheme } from './src/theme'
 import { resumeBhavLive } from './modules/bhav-live'
 import { warmUpPrinter } from './src/printer'
 
@@ -617,6 +617,10 @@ function Main() {
   // Android: keep the live bhav running in the background (notification + home-screen
   // widget) unless the user turned it off.
   useEffect(() => {
+    // The saved Light / Dark / System choice (Settings > Appearance).
+    getSetting('theme', 'system')
+      .then(applyThemeMode)
+      .catch(() => {})
     resumeBhavLive().catch(() => {})
     // Look for the receipt printer in the background, so Print is instant later.
     warmUpPrinter()
