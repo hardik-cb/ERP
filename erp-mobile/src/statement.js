@@ -1,7 +1,7 @@
 import { SHOP_NAME } from './data'
 import { DD_LOGO } from './logo'
 import { estimateSectionHtml, savePdfHtml, sharePdfHtml, wrapDocument } from './estimate'
-import { fmtClock, fmtDMY, gramsText, money, prevBalLabel, sideText, statementInfo, txnLines } from './txn'
+import { fmtClock, fmtDMY, gramsText, money, prevBalLabel, sideText, statementInfo, txnLines, txnVoucherNo } from './txn'
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -13,12 +13,12 @@ const TITLES = { txn_in: 'TRANSACTION IN', txn_out: 'TRANSACTION OUT', opening: 
 // One Transaction In/Out (or opening balance) in the same style as an estimate:
 // the party's balance before, the amount, and the balance after.
 function txnSectionHtml(t) {
-  return `<div class="title"><div class="h">${TITLES[t.kind]}</div></div>
+  return `<div class="title"><div class="h">${TITLES[t.kind]}${t.txnNo ? ` #${t.txnNo}` : ''}</div></div>
     <div class="box head">
       <div class="hl"><div><b>A/C of :</b> ${esc(t.partyName)}</div>${
         t.detail?.remark ? `<div style="margin-top:3px"><b>Remark :</b> ${esc(t.detail.remark)}</div>` : ''
       }</div>
-      <div class="hr"><div><b>Date :</b> ${fmtDMY(t.ts)} ${fmtClock(t.ts)}</div></div>
+      <div class="hr">${t.txnNo ? `<div><b>Voucher No. :</b> ${txnVoucherNo(t.txnNo)}</div>` : ''}<div><b>Date :</b> ${fmtDMY(t.ts)} ${fmtClock(t.ts)}</div></div>
     </div>
     <table>
       <thead><tr><th class="d">Particulars</th><th>Cash</th><th>Metal</th></tr></thead>

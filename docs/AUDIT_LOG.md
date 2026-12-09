@@ -3776,3 +3776,15 @@ Retail sales now apply the retail rule to the silver weight too (per item and to
 Asked whether this should apply to normal sales too — user: only Retail (the screenshot was a normal Sale). Added wt2 (up to 2 decimals) for retail weights on screen (item rows, totals, Rupee/Metal popups, metal balance) and made the Rupee popup show the full kg weight; the amount already used the full weight. Briefly broke the web dev server with a misplaced import line, fixed at once. Tested on the web, compile-checked mobile, committed and built the APK.
 
 ---
+
+## 2026-12-09 — Request 216: transaction numbers
+
+**User:**
+
+> transaction does not have a number like sale and purchase; I want a number always there, same as sale and purchase, order maintained; while printing the full statement it must show distinct, like it shows sale #, purchase #, so transaction must also have that number
+
+**Agent:**
+
+Added `ledger.txn_no`: one running number for Transaction In and Out, kept on edit, gap on delete; existing transactions numbered once in the order they were saved. Shown as "Transaction In #n" in lists and the opened transaction, and as "TRANSACTION IN #n" with voucher T000000n on the statement PDF, the receipt statement and the single transaction receipt. Tested the migration on a copy of the db and the UI on the web with a throwaway ZZ party (deleted after); mobile compile-checked only.
+
+---

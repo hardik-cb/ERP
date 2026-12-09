@@ -52,6 +52,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
   const [picked, setPicked] = useState(null)
   const party = fixedParty || picked
   const [mode, setMode] = useState(txnId ? 'view' : 'new') // new | view | edit
+  const [txnNo, setTxnNo] = useState(null) // the saved transaction's number (#)
   const [loading, setLoading] = useState(Boolean(txnId))
   const [cash, setCash] = useState('')
   const [remark, setRemark] = useState('')
@@ -83,6 +84,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
 
   const load = async () => {
     const t = await getTransaction(txnId)
+    setTxnNo(t.txnNo ?? null)
     const d = t.detail
     const rows = (d.rows || []).map((r) => ({ id: createId('metalrow'), wt: String(r.wt), tunch: String(r.tunch) }))
     if (!rows.length && d.metal) rows.push({ id: createId('metalrow'), wt: String(d.metal), tunch: '100' })
@@ -191,7 +193,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
 
   if (loading) return <div className="page"><PageHeader title="Transaction" onBack={() => leave(onBack)} /><p className="empty">Loading…</p></div>
 
-  const title = fixedParty || txnId ? (isIn ? 'Transaction In' : 'Transaction Out') : isIn ? 'Payment In' : 'Payment Out'
+  const title = fixedParty || txnId ? `${isIn ? 'Transaction In' : 'Transaction Out'}${txnNo ? ` #${txnNo}` : ''}` : isIn ? 'Payment In' : 'Payment Out'
   const sideCls = (n) => (n < 0 ? 'jama' : n > 0 ? 'naam' : '')
 
   return (

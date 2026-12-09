@@ -4,6 +4,8 @@ import { metalRowNetWeight, transactionEffect } from './calc'
 
 export function kindLabel(t) {
   const no = t.billNo ? ` #${t.billNo}` : ''
+  // A Transaction In/Out has its own running number (txnNo), like a bill's.
+  const tno = t.txnNo ? ` #${t.txnNo}` : ''
   // A bill is a sale or a purchase (t.billKind); cash on a purchase is paid, not received.
   const Bill = t.billKind === 'purchase' ? 'Purchase' : t.billRetail ? 'Retail sale' : 'Sale'
   const got = t.billKind === 'purchase' ? 'Paid on purchase' : 'Received on sale'
@@ -23,9 +25,9 @@ export function kindLabel(t) {
     case 'opening':
       return 'Opening balance'
     case 'txn_in':
-      return t.voided ? 'Transaction In (reversed)' : 'Transaction In'
+      return t.voided ? `Transaction In${tno} (reversed)` : `Transaction In${tno}`
     case 'txn_out':
-      return t.voided ? 'Transaction Out (reversed)' : 'Transaction Out'
+      return t.voided ? `Transaction Out${tno} (reversed)` : `Transaction Out${tno}`
     case 'txn_edit_reversal':
       return 'Transaction edit reversed'
     case 'txn_delete_reversal':
@@ -34,6 +36,9 @@ export function kindLabel(t) {
       return t.kind
   }
 }
+
+// Voucher number of a Transaction In/Out as printed: T0000005 (a sale is S…, a purchase P…).
+export const txnVoucherNo = (n) => `T${String(n ?? '').padStart(7, '0')}`
 
 // ---- Printed statement ------------------------------------------------------
 

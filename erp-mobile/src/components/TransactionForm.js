@@ -40,6 +40,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
   const styles = makeStyles(theme)
   const [mode, setMode] = useState(txnId ? 'view' : 'new') // new | view | edit
   const [loading, setLoading] = useState(Boolean(txnId))
+  const [txnNo, setTxnNo] = useState(null) // the saved transaction's number (#)
   const [cash, setCash] = useState('')
   const [remark, setRemark] = useState('')
   const [when, setWhen] = useState(() => new Date()) // the transaction's date and time
@@ -72,6 +73,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
 
   const load = async () => {
     const t = await getTransaction(txnId)
+    setTxnNo(t.txnNo ?? null)
     const d = t.detail
     const rows = (d.rows || []).map((r) => ({ id: createId('metalrow'), wt: String(r.wt), tunch: String(r.tunch) }))
     if (!rows.length && d.metal) rows.push({ id: createId('metalrow'), wt: String(d.metal), tunch: '100' })
@@ -187,7 +189,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
 
   return (
     <View style={styles.root}>
-      <PageHeader title={fixedParty || txnId ? title : isIn ? 'Payment In' : 'Payment Out'} onBack={() => leave(onBack)} />
+      <PageHeader title={fixedParty || txnId ? `${title}${txnNo ? ` #${txnNo}` : ''}` : isIn ? 'Payment In' : 'Payment Out'} onBack={() => leave(onBack)} />
       {loading ? (
         <Text style={styles.loading}>Loading…</Text>
       ) : (

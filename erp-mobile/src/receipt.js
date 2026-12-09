@@ -4,7 +4,7 @@
 // The printer only has ASCII, so "₹" is printed as "Rs" and other non-ASCII
 // characters as "?".
 import { billSign, groupIN, isPurchase, itemTotals, katnaRow, labourRows, netShown, netTotalShown, paymentLines, silverShown } from './calc'
-import { kindLabel, prevBalLabel, statementInfo, txnLines } from './txn'
+import { kindLabel, prevBalLabel, statementInfo, txnLines, txnVoucherNo } from './txn'
 
 export const RECEIPT_COLS = 48
 const ESC = 0x1b
@@ -304,10 +304,10 @@ function voucherRow(b, label, cash, metal) {
 function writeVoucher(b, t, { heading = true } = {}) {
   if (heading) {
     b.bold(true).line(lr(kindLabel(t).toUpperCase(), `${fmtDate(t.ts)} ${fmtTime(t.ts)}`)).bold(false)
-    b.line(`A/C: ${t.partyName}`)
+    b.line(lr(`A/C: ${t.partyName}`, t.txnNo ? `No: ${txnVoucherNo(t.txnNo)}` : ''))
   } else {
     b.bold(true).line(lr(`A/C: ${t.partyName}`, `Time: ${fmtTime(t.ts)}`)).bold(false)
-    b.line(lr(`No: T${String(t.id ?? '').padStart(7, '0')}`, `Date: ${fmtDate(t.ts)}`))
+    b.line(lr(`No: ${txnVoucherNo(t.txnNo)}`, `Date: ${fmtDate(t.ts)}`))
   }
   const remark = t.detail?.remark
   if (remark) wrap(`Remark: ${remark}`, RECEIPT_COLS).forEach((l) => b.line(l))

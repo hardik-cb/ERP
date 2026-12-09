@@ -203,6 +203,15 @@ async function setupSchema(db) {
     await db.execAsync('ALTER TABLE ledger ADD COLUMN detail TEXT;')
   }
 
+  // Transaction number (like a sale's bill number): one running number shared
+  // by Transaction In and Out, kept by every version of the transaction (an edit
+  // keeps it; a delete leaves a gap). Older transactions are numbered once, in
+  // the order they were first saved.
+  if (!ledgerCols.some((c) => c.name === 'txn_no')) {
+    await db.execAsync('ALTER TABLE ledger ADD COLUMN txn_no INTEGER;')
+  }
+  await numberTransactions(db)
+
   // Several labour charges per sale line, as JSON. The single-labour columns
   // stay filled with the first charge; NULL here means "read those columns".
   const billItemCols = await db.getAllAsync('PRAGMA table_info(bill_item)')
@@ -600,11 +609,38 @@ function checkTxn({ direction, cash, rows, metal, katnaWt, rate, remark, ts }) {
   return { cashP: toPaise(fx.cashDelta), metalMg: toMg(fx.metalDelta), detail: JSON.stringify(detail), ts: ts == null ? null : Number(ts) }
 }
 
+// Gives every Transaction In/Out row without a number its transaction's number:
+// the one its other versions already carry, else the next free one. Rows of one
+// transaction share a chain (or, on older rows, the first row of their group).
+async function numberTransactions(db) {
+  const loose = await db.getAllAsync(
+    "SELECT tno, party_id, epoch, kind, chain FROM ledger WHERE bill_no IS NULL AND kind IN ('txn_in', 'txn_out') AND txn_no IS NULL ORDER BY tno"
+  )
+  if (!loose.length) return
+  await db.withTransactionAsync(async () => {
+    let next = (await db.getFirstAsync('SELECT COALESCE(MAX(txn_no), 0) + 1 AS n FROM ledger')).n
+    const firstOfGroup = new Map()
+    const noOfChain = new Map()
+    for (const r of loose) {
+      const group = `${r.party_id}|${r.epoch}|${r.kind}`
+      if (!firstOfGroup.has(group)) firstOfGroup.set(group, r.tno)
+      const chain = r.chain ?? firstOfGroup.get(group)
+      if (!noOfChain.has(chain)) {
+        const have = await db.getFirstAsync('SELECT txn_no FROM ledger WHERE chain = ? AND txn_no IS NOT NULL LIMIT 1', chain)
+        noOfChain.set(chain, have ? have.txn_no : next++)
+      }
+      await db.runAsync('UPDATE ledger SET txn_no = ? WHERE tno = ?', noOfChain.get(chain), r.tno)
+    }
+  })
+}
+
 // chain: the id linking this transaction's versions; null for a brand new one,
 // in which case the first row written becomes the chain id. cashP / metalMg are
 // the signed changes to what the party owes.
-async function writeTxnRows(db, partyId, direction, cashP, metalMg, now, chain = null, detail = null) {
+async function writeTxnRows(db, partyId, direction, cashP, metalMg, now, chain = null, detail = null, txnNo = null) {
   const kind = direction === 'in' ? 'txn_in' : 'txn_out'
+  // A new transaction takes the next number; an edited one keeps its own.
+  if (txnNo == null) txnNo = (await db.getFirstAsync('SELECT COALESCE(MAX(txn_no), 0) + 1 AS n FROM ledger')).n
   const party = await db.getFirstAsync('SELECT cash, metal FROM party WHERE id = ?', partyId)
   if (!party) throw new Error('Party not found')
   // A transaction's rows are found by (party, epoch, kind), so the epoch must not
@@ -616,7 +652,7 @@ async function writeTxnRows(db, partyId, direction, cashP, metalMg, now, chain =
   const written = []
   const add = async (type, amount, balanceAfter) => {
     const r = await db.runAsync(
-      'INSERT INTO ledger (epoch, party_id, bill_no, type, kind, amount, balance_after, chain, detail) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO ledger (epoch, party_id, bill_no, type, kind, amount, balance_after, chain, detail, txn_no) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)',
       now,
       partyId,
       type,
@@ -624,7 +660,8 @@ async function writeTxnRows(db, partyId, direction, cashP, metalMg, now, chain =
       amount,
       balanceAfter,
       chain,
-      detail
+      detail,
+      txnNo
     )
     written.push(r.lastInsertRowId)
   }
@@ -705,6 +742,7 @@ export async function getTransaction(tno) {
   const bal = live?.balance
   return {
     id: tno,
+    txnNo: rows[0].txn_no,
     kind: rows[0].kind,
     direction: rows[0].kind === 'txn_in' ? 'in' : 'out',
     party,
@@ -765,7 +803,7 @@ export async function updateTransaction(tno, fields) {
     const now = Date.now()
     await voidTxnRows(db, rows, 'txn_edit_reversal', now, chain)
     // The new version keeps the transaction's date unless another was picked.
-    id = await writeTxnRows(db, rows[0].party_id, direction, cashP, metalMg, ts ?? rows[0].epoch, chain, detail)
+    id = await writeTxnRows(db, rows[0].party_id, direction, cashP, metalMg, ts ?? rows[0].epoch, chain, detail, rows[0].txn_no)
   })
   return { id }
 }
@@ -827,6 +865,7 @@ export async function getStatement({ partyId, from, to } = {}) {
     const bal = e.balance
     items.push({
       kind: e.kind,
+      txnNo: e.txnNo,
       ts: e.ts,
       partyName: e.partyName,
       cash: e.cash,
@@ -881,7 +920,7 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
   }
   const rows = await db.getAllAsync(
     `SELECT l.tno, l.epoch, COALESCE(b.bill_ts, l.epoch) AS when_ts, l.party_id, p.name AS party_name,
-            l.bill_no, l.type, l.kind, l.amount, l.balance_after, l.detail, b.remark AS bill_remark, b.kind AS bill_kind, b.retail AS bill_retail
+            l.bill_no, l.txn_no, l.type, l.kind, l.amount, l.balance_after, l.detail, b.remark AS bill_remark, b.kind AS bill_kind, b.retail AS bill_retail
        FROM ledger l JOIN party p ON p.id = l.party_id
        LEFT JOIN bill b ON b.bill_no = l.bill_no
       WHERE ${where.join(' AND ')}
@@ -898,7 +937,7 @@ export async function getTransactions({ partyId, query, from, to } = {}) {
     const key = sale ? `sale|${r.bill_no}` : `${r.epoch}|${r.party_id}|${kind}`
     let entry = entries.get(key)
     if (!entry) {
-      entry = { id: r.tno, ts: r.when_ts, partyId: r.party_id, partyName: r.party_name, kind, billNo: r.bill_no, billKind: sale ? r.bill_kind || 'sale' : null, billRetail: sale && r.bill_retail === 1, billDeleted: false, voided: false, cash: null, received: null, metal: null, cashAfter: null, metalAfter: null, remark: '', netCash: 0, netMetal: 0, hasCash: false, hasMetal: false }
+      entry = { id: r.tno, ts: r.when_ts, partyId: r.party_id, partyName: r.party_name, kind, billNo: r.bill_no, txnNo: sale ? null : r.txn_no, billKind: sale ? r.bill_kind || 'sale' : null, billRetail: sale && r.bill_retail === 1, billDeleted: false, voided: false, cash: null, received: null, metal: null, cashAfter: null, metalAfter: null, remark: '', netCash: 0, netMetal: 0, hasCash: false, hasMetal: false }
       entries.set(key, entry)
     }
     // Remark: a sale's own remark, or the one typed on a Transaction In/Out.

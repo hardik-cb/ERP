@@ -398,3 +398,10 @@ Bug: the **"Bal"** on a Ledger tile (and the party page's *Balance after*, the s
 - Shown with `wt2`: item row net g and "x g silver" (W+M `ItemRow`), the form's Net / Silver cards on retail (M `App.js`), Rupee popup weight chip, Metal popup weight chip / "-total" / metal balance, and the settlement Metal balance (W+M `PasePopup`, `MetalPopup`, `SettlementSection`). Whole numbers look the same as before.
 - Rupee popup: the line "Rs bhav × kg" now shows the full weight in kg (0.04024, not 0.0402); the amount was already computed on the full weight.
 - Web checked in the browser: retail 50.3 g at 80% → net 50.3g, 40.24 g silver, Rupee popup 40.24g and Rs 1,00,000 × 0.04024 = Rs 4,024, metal balance 40.24g (test item deleted, nothing saved). Mobile compile-checked; APK rebuilt.
+
+## 2026-12-09 — Transaction numbers
+Feature: every Transaction In/Out has its own number, like a sale's or purchase's bill number.
+- New column `ledger.txn_no` (additive migration). One running number shared by Transaction In and Out (separate from bill numbers). A new transaction gets `MAX(txn_no) + 1`; an edit keeps its number; a delete leaves a gap (as with bills). Existing transactions are numbered once at start-up (`numberTransactions`, in the order they were first saved; rows of one transaction share it via `chain`). (W+M `db.js`)
+- Shown as **Transaction In #5 / Transaction Out #6** in the Ledger and party lists (`kindLabel`), and in the title of an opened transaction. (W+M `txn.js`, `TransactionForm`)
+- Prints: the statement PDF shows `TRANSACTION IN #5` with `Voucher No. : T0000005` (sales show `S…`, purchases `P…`); the receipt statement shows `TRANSACTION IN #5` and `No: T0000005`; a single transaction receipt prints `No: T0000005` (before: the internal row id). (W+M `receipt.js`, M `statement.js`, W `Statement.jsx`; new `txnVoucherNo` in `txn.js`)
+- Opening balances have no number. Tested on the web (with a throwaway ZZ party, deleted after; migration also tested on a copy of the db, including edited, deleted and old chain-less rows); mobile compile-checked only.

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { getBalances, getStatement } from '../api'
 import { SHOP_NAME } from '../data'
 import { DD_LOGO } from '../logo'
-import { fmtClock, fmtDMY, gramsText, money, prevBalLabel, sideText, statementInfo, txnLines } from '../txn'
+import { fmtClock, fmtDMY, gramsText, money, prevBalLabel, sideText, statementInfo, txnLines, txnVoucherNo } from '../txn'
 import EstimateSheet from './EstimateSheet'
 import PageHeader from './PageHeader'
 import { printStatement } from '../printer'
@@ -23,7 +23,10 @@ function TxnSheet({ item }) {
   return (
     <>
       <div className="est-title">
-        <div className="est-heading">{TITLES[item.kind]}</div>
+        <div className="est-heading">
+          {TITLES[item.kind]}
+          {item.txnNo ? ` #${item.txnNo}` : ''}
+        </div>
       </div>
       <div className="est-box est-head">
         <div className="est-head-left">
@@ -37,6 +40,11 @@ function TxnSheet({ item }) {
           )}
         </div>
         <div className="est-head-right">
+          {item.txnNo ? (
+            <div>
+              <b>Voucher No. :</b> {txnVoucherNo(item.txnNo)}
+            </div>
+          ) : null}
           <div>
             <b>Date :</b> {fmtDMY(item.ts)} {fmtClock(item.ts)}
           </div>
