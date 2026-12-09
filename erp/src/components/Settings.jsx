@@ -2,10 +2,19 @@ import { useEffect, useState } from 'react'
 import { appDownloadUrl, backupNow, getBackupStatus, listAppVersions, listBackups, restoreBackup } from '../api'
 import { askConfirm } from './ConfirmHost'
 import PageHeader from './PageHeader'
-import { fmtClock, fmtDMY } from '../txn'
 import { getThemeMode, setThemeMode, THEME_MODES } from '../themeMode'
 
-const when = (ts) => (ts ? `${fmtDMY(ts)} · ${fmtClock(ts)}` : '—')
+// How long ago, e.g. "2 days 3 h ago", "4 h 10 min ago", "12 min ago".
+const when = (ts) => {
+  if (!ts) return '—'
+  const min = Math.max(0, Math.floor((Date.now() - ts) / 60000))
+  const d = Math.floor(min / 1440)
+  const h = Math.floor((min % 1440) / 60)
+  const m = min % 60
+  if (d) return `${d} day${d === 1 ? '' : 's'}${h ? ` ${h} h` : ''} ago`
+  if (h) return `${h} h${m ? ` ${m} min` : ''} ago`
+  return m ? `${m} min ago` : 'just now'
+}
 const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round((n || 0) / 1024))} KB`)
 const fileLabel = (name) => name.split('/').pop()
 
@@ -91,8 +100,34 @@ export default function Settings({ onBack, onRestored }) {
 
   return (
     <div className="page">
-      <PageHeader title="Settings" subtitle="Appearance, backup, restore and app update" onBack={onBack} />
+      <PageHeader title="Settings" subtitle="App update, appearance, backup and restore" onBack={onBack} />
       <div className="page-body settings">
+        {status && !configured && <p className="form-error">Cloud keys are missing (B2_* in the project .env), so backup and update are off.</p>}
+        {message && <p className={`status-line ${message.ok ? '' : 'status-bad'}`}>{message.text}</p>}
+
+        <section className="card settings-card">
+          <h2>App update</h2>
+          <p className="settings-line">Android app versions in the cloud (app/ folder). The tablet installs them from its own Settings; here they can be downloaded.</p>
+          <button type="button" className="btn btn-dark btn-lg" onClick={loadApps} disabled={!configured || apps === undefined}>
+            {apps === undefined ? 'Checking…' : 'Check for updates'}
+          </button>
+          {appsError && <p className="form-error">{appsError}</p>}
+          {apps?.length === 0 && <p className="empty">No app versions in the cloud yet.</p>}
+          {apps?.map((a, i) => (
+            <a key={a.name} className="settings-row" href={appDownloadUrl(a.name)} download>
+              <span className="settings-row-main">
+                <span className="settings-row-title">
+                  {fileLabel(a.name)}
+                  {i === 0 ? ' (newest)' : ''}
+                </span>
+                <span className="settings-row-sub">
+                  Uploaded {when(a.uploadedAt)} · {size(a.size)}
+                </span>
+              </span>
+              <span className="settings-row-action">Download</span>
+            </a>
+          ))}
+        </section>
         <section className="card settings-card">
           <h2>Appearance</h2>
           <div className="segmented segmented-3" role="radiogroup" aria-label="Theme">
@@ -104,9 +139,6 @@ export default function Settings({ onBack, onRestored }) {
           </div>
           <p className="muted">System follows this computer's own light / dark setting.</p>
         </section>
-
-        {status && !configured && <p className="form-error">Cloud keys are missing (B2_* in the project .env), so backup and update are off.</p>}
-        {message && <p className={`status-line ${message.ok ? '' : 'status-bad'}`}>{message.text}</p>}
 
         <section className="card settings-card">
           <h2>Backup</h2>
@@ -144,29 +176,6 @@ export default function Settings({ onBack, onRestored }) {
           ))}
         </section>
 
-        <section className="card settings-card">
-          <h2>App update</h2>
-          <p className="settings-line">Android app versions in the cloud (app/ folder). The tablet installs them from its own Settings; here they can be downloaded.</p>
-          <button type="button" className="btn btn-dark btn-lg" onClick={loadApps} disabled={!configured || apps === undefined}>
-            {apps === undefined ? 'Checking…' : 'Check for updates'}
-          </button>
-          {appsError && <p className="form-error">{appsError}</p>}
-          {apps?.length === 0 && <p className="empty">No app versions in the cloud yet.</p>}
-          {apps?.map((a, i) => (
-            <a key={a.name} className="settings-row" href={appDownloadUrl(a.name)} download>
-              <span className="settings-row-main">
-                <span className="settings-row-title">
-                  {fileLabel(a.name)}
-                  {i === 0 ? ' (newest)' : ''}
-                </span>
-                <span className="settings-row-sub">
-                  Uploaded {when(a.uploadedAt)} · {size(a.size)}
-                </span>
-              </span>
-              <span className="settings-row-action">Download</span>
-            </a>
-          ))}
-        </section>
       </div>
     </div>
   )

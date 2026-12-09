@@ -364,3 +364,8 @@ Bug: the **"Bal"** on a Ledger tile (and the party page's *Balance after*, the s
 - **Haptics:** the first version used `performAndroidHapticsAsync(Virtual_Key)` (Android haptics engine), which follows Android's *touch feedback* setting and did nothing on the shop tablet. `tapHaptic` in M `src/components/Pressable.js` now uses `Haptics.impactAsync(ImpactFeedbackStyle.Light)` — the vibration motor (VIBRATE permission, declared by expo-haptics and present in the APK), independent of that setting.
 - **Labels:** Home tiles read **Sale** and **Purchase** (were "New sale" / "New purchase"); the party buttons on the Ledger likewise (M "New sale" → "Sale"; W "Add sale" / "Add purchase" → "Sale" / "Purchase"). Form titles are unchanged. (W `Shell.jsx`, `Transactions.jsx`; M `TabBar.js`, `Transactions.js`)
 - Web build and mobile compile OK; APK rebuilt and uploaded. Vibration not yet felt on the tablet (not connected while fixing).
+
+## 2026-12-09 — Settings: App update first; times as "how long ago"
+- **App update** is now the first card in Settings (then Appearance, Backup, Restore); the "cloud keys missing" note moved to the top. (W `Settings.jsx`, M `Settings.js`)
+- All times in Settings (last backup, backup list, app versions, installed-update time, the restore / install confirmations) read as how long ago instead of date + clock: `2 days 3 h ago`, `4 h 10 min ago`, `12 min ago`, `just now` (`when()` in both Settings files; no longer uses `fmtDMY`/`fmtClock`). The backup and APK file names still carry their date.
+- Web checked in the browser; mobile compile-checked; APK rebuilt.

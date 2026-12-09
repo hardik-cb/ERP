@@ -14,11 +14,20 @@ import {
   restoreBackup,
 } from '../backup'
 import { getAppInfo } from '../../modules/app-updater'
-import { fmtClock, fmtDMY } from '../txn'
 import { applyThemeMode, fonts, THEME_MODES, useTheme } from '../theme'
 import { getSetting, setSetting } from '../db'
 
-const when = (ts) => (ts ? `${fmtDMY(ts)} · ${fmtClock(ts)}` : '—')
+// How long ago, e.g. "2 days 3 h ago", "4 h 10 min ago", "12 min ago".
+const when = (ts) => {
+  if (!ts) return '—'
+  const min = Math.max(0, Math.floor((Date.now() - ts) / 60000))
+  const d = Math.floor(min / 1440)
+  const h = Math.floor((min % 1440) / 60)
+  const m = min % 60
+  if (d) return `${d} day${d === 1 ? '' : 's'}${h ? ` ${h} h` : ''} ago`
+  if (h) return `${h} h${m ? ` ${m} min` : ''} ago`
+  return m ? `${m} min ago` : 'just now'
+}
 const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round((n || 0) / 1024))} KB`)
 const fileLabel = (name) => name.split('/').pop()
 const msg = (e) => String(e?.message || e)
@@ -130,8 +139,45 @@ export default function Settings({ onBack, onRestored }) {
 
   return (
     <View style={styles.root}>
-      <PageHeader title="Settings" subtitle="Appearance, backup, restore and app update" onBack={onBack} />
+      <PageHeader title="Settings" subtitle="App update, appearance, backup and restore" onBack={onBack} />
       <ScrollView contentContainerStyle={styles.body}>
+        {!cloudConfigured && <Text style={styles.error}>Cloud keys are missing in this build (erp-mobile/.env), so backup and update are off.</Text>}
+
+        <View style={styles.card}>
+          <View style={styles.cardHead}>
+            <Icon name="bolt" size={20} color={theme.ink} strokeWidth={2} />
+            <Text style={styles.cardTitle}>App update</Text>
+          </View>
+          {info && (
+            <Text style={styles.line}>
+              Installed: version {info.versionName} · updated {when(info.lastUpdateTime)}
+            </Text>
+          )}
+          {!appUpdateAvailable && <Text style={styles.error}>Updating needs the Android app build.</Text>}
+          <Pressable style={[styles.primaryBtn, (busy || !cloudConfigured) && styles.disabled]} disabled={!!busy || !cloudConfigured} onPress={loadApps}>
+            {apps === undefined ? <ActivityIndicator color={theme.accentInk} /> : <Text style={styles.primaryText}>CHECK FOR UPDATES</Text>}
+          </Pressable>
+          {!!appsError && <Text style={styles.error}>{appsError}</Text>}
+          {apps?.length === 0 && <Text style={styles.empty}>No app versions in the cloud (app/ folder).</Text>}
+          {apps?.map((a, i) => (
+            <Pressable key={a.name} style={[styles.row, busy && styles.disabled]} disabled={!!busy || !appUpdateAvailable} onPress={() => doInstall(a)}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>
+                  {fileLabel(a.name)}
+                  {i === 0 ? '  (newest)' : ''}
+                </Text>
+                <Text style={styles.rowSub}>
+                  Uploaded {when(a.uploadedAt)} · {size(a.size)}
+                </Text>
+              </View>
+              {busy === `install:${a.name}` ? (
+                <Text style={styles.rowAction}>{progress != null ? `${Math.round(progress * 100)}%` : '…'}</Text>
+              ) : (
+                <Text style={styles.rowAction}>Install</Text>
+              )}
+            </Pressable>
+          ))}
+        </View>
         <View style={styles.card}>
           <View style={styles.cardHead}>
             <Icon name="settings" size={20} color={theme.ink} strokeWidth={2} />
@@ -152,8 +198,6 @@ export default function Settings({ onBack, onRestored }) {
           </View>
           <Text style={styles.line}>System follows the tablet's own light / dark setting.</Text>
         </View>
-
-        {!cloudConfigured && <Text style={styles.error}>Cloud keys are missing in this build (erp-mobile/.env), so backup and update are off.</Text>}
 
         <View style={styles.card}>
           <View style={styles.cardHead}>
@@ -195,41 +239,6 @@ export default function Settings({ onBack, onRestored }) {
           ))}
         </View>
 
-        <View style={styles.card}>
-          <View style={styles.cardHead}>
-            <Icon name="bolt" size={20} color={theme.ink} strokeWidth={2} />
-            <Text style={styles.cardTitle}>App update</Text>
-          </View>
-          {info && (
-            <Text style={styles.line}>
-              Installed: version {info.versionName} · updated {when(info.lastUpdateTime)}
-            </Text>
-          )}
-          {!appUpdateAvailable && <Text style={styles.error}>Updating needs the Android app build.</Text>}
-          <Pressable style={[styles.primaryBtn, (busy || !cloudConfigured) && styles.disabled]} disabled={!!busy || !cloudConfigured} onPress={loadApps}>
-            {apps === undefined ? <ActivityIndicator color={theme.accentInk} /> : <Text style={styles.primaryText}>CHECK FOR UPDATES</Text>}
-          </Pressable>
-          {!!appsError && <Text style={styles.error}>{appsError}</Text>}
-          {apps?.length === 0 && <Text style={styles.empty}>No app versions in the cloud (app/ folder).</Text>}
-          {apps?.map((a, i) => (
-            <Pressable key={a.name} style={[styles.row, busy && styles.disabled]} disabled={!!busy || !appUpdateAvailable} onPress={() => doInstall(a)}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.rowTitle}>
-                  {fileLabel(a.name)}
-                  {i === 0 ? '  (newest)' : ''}
-                </Text>
-                <Text style={styles.rowSub}>
-                  Uploaded {when(a.uploadedAt)} · {size(a.size)}
-                </Text>
-              </View>
-              {busy === `install:${a.name}` ? (
-                <Text style={styles.rowAction}>{progress != null ? `${Math.round(progress * 100)}%` : '…'}</Text>
-              ) : (
-                <Text style={styles.rowAction}>Install</Text>
-              )}
-            </Pressable>
-          ))}
-        </View>
       </ScrollView>
     </View>
   )

@@ -3704,3 +3704,15 @@ Added a shared leave guard (both apps): forms with entered or changed data ask "
 The tablet was not connected. The haptics call used the Android haptics engine, which follows the "touch feedback" system setting (often off on Samsung) — switched to the vibration motor (`impactAsync(Light)`; VIBRATE permission confirmed in the APK). Renamed the Home tiles (and the Ledger party buttons) to "Sale" / "Purchase". Compile-checked, committed, pushed, built and uploaded the APK.
 
 ---
+
+## 2026-12-09 — Request 210: App update at the top of Settings; relative times
+
+**User:**
+
+> add app update section to the top of settings, also instead of showing date and time show time like days hours min instead of full time
+
+**Agent:**
+
+Moved the App update card to the top of Settings (both apps) and changed every time shown in Settings to "x days y h ago" / "x h y min ago" / "x min ago". Checked on the web, compile-checked mobile, committed and built the APK.
+
+---
