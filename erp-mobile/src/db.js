@@ -203,10 +203,10 @@ async function setupSchema(db) {
     await db.execAsync('ALTER TABLE ledger ADD COLUMN detail TEXT;')
   }
 
-  // Transaction number (like a sale's bill number): one running number shared
-  // by Transaction In and Out, kept by every version of the transaction (an edit
+  // Transaction number (like a sale's bill number), from the same sequence as
+  // bill numbers (NEXT_NO_SQL), kept by every version of the transaction (an edit
   // keeps it; a delete leaves a gap). Older transactions are numbered once, in
-  // the order they were first saved.
+  // the order they were first saved, after the last bill / transaction number.
   if (!ledgerCols.some((c) => c.name === 'txn_no')) {
     await db.execAsync('ALTER TABLE ledger ADD COLUMN txn_no INTEGER;')
   }
@@ -549,7 +549,7 @@ export async function getBills() {
 
 export async function getNextBillNo() {
   const db = await getDb()
-  const row = await db.getFirstAsync('SELECT COALESCE(MAX(bill_no), 0) + 1 AS n FROM bill')
+  const row = await db.getFirstAsync(NEXT_NO_SQL)
   return row.n
 }
 
@@ -609,6 +609,12 @@ function checkTxn({ direction, cash, rows, metal, katnaWt, rate, remark, ts }) {
   return { cashP: toPaise(fx.cashDelta), metalMg: toMg(fx.metalDelta), detail: JSON.stringify(detail), ts: ts == null ? null : Number(ts) }
 }
 
+// One shared number sequence (asked 2026-12-10): each new sale, purchase or
+// Transaction In/Out takes the next number after the highest bill or
+// transaction number so far (Sale #24, Transaction In #25, Purchase #26).
+// Numbers given before that stay as they were.
+const NEXT_NO_SQL = 'SELECT MAX((SELECT COALESCE(MAX(bill_no), 0) FROM bill), (SELECT COALESCE(MAX(txn_no), 0) FROM ledger)) + 1 AS n'
+
 // Gives every Transaction In/Out row without a number its transaction's number:
 // the one its other versions already carry, else the next free one. Rows of one
 // transaction share a chain (or, on older rows, the first row of their group).
@@ -618,7 +624,7 @@ async function numberTransactions(db) {
   )
   if (!loose.length) return
   await db.withTransactionAsync(async () => {
-    let next = (await db.getFirstAsync('SELECT COALESCE(MAX(txn_no), 0) + 1 AS n FROM ledger')).n
+    let next = (await db.getFirstAsync(NEXT_NO_SQL)).n
     const firstOfGroup = new Map()
     const noOfChain = new Map()
     for (const r of loose) {
@@ -640,7 +646,7 @@ async function numberTransactions(db) {
 async function writeTxnRows(db, partyId, direction, cashP, metalMg, now, chain = null, detail = null, txnNo = null) {
   const kind = direction === 'in' ? 'txn_in' : 'txn_out'
   // A new transaction takes the next number; an edited one keeps its own.
-  if (txnNo == null) txnNo = (await db.getFirstAsync('SELECT COALESCE(MAX(txn_no), 0) + 1 AS n FROM ledger')).n
+  if (txnNo == null) txnNo = (await db.getFirstAsync(NEXT_NO_SQL)).n
   const party = await db.getFirstAsync('SELECT cash, metal FROM party WHERE id = ?', partyId)
   if (!party) throw new Error('Party not found')
   // A transaction's rows are found by (party, epoch, kind), so the epoch must not
@@ -1192,7 +1198,7 @@ async function writeLedger(db, partyId, billNo, effects, now, kinds = { bill: 'b
   await db.runAsync('UPDATE party SET cash = ?, metal = ? WHERE id = ?', cash, metal, partyId)
 }
 
-// kind: 'sale' (default) or 'purchase'. Sales and purchases share one bill-number sequence.
+// kind: 'sale' (default) or 'purchase'. Sales, purchases and Transaction In/Out share one number sequence (NEXT_NO_SQL).
 export async function saveBill({ partyId, billTs, items, totals, settlement, received, remark, kind = 'sale', retail = false }) {
   if (kind !== 'sale' && kind !== 'purchase') throw new Error('Unknown bill kind')
   const db = await getDb()
@@ -1202,7 +1208,7 @@ export async function saveBill({ partyId, billTs, items, totals, settlement, rec
     const party = await db.getFirstAsync('SELECT cash, metal FROM party WHERE id = ?', partyId)
     if (!party) throw new Error('Party not found')
 
-    const next = await db.getFirstAsync('SELECT COALESCE(MAX(bill_no), 0) + 1 AS n FROM bill')
+    const next = await db.getFirstAsync(NEXT_NO_SQL)
     billNo = next.n
     const now = Date.now()
     const fx = billEffects({ totals, settlement, received, kind })

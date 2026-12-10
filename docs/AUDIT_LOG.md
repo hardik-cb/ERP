@@ -3788,3 +3788,27 @@ Asked whether this should apply to normal sales too — user: only Retail (the s
 Added `ledger.txn_no`: one running number for Transaction In and Out, kept on edit, gap on delete; existing transactions numbered once in the order they were saved. Shown as "Transaction In #n" in lists and the opened transaction, and as "TRANSACTION IN #n" with voucher T000000n on the statement PDF, the receipt statement and the single transaction receipt. Tested the migration on a copy of the db and the UI on the web with a throwaway ZZ party (deleted after); mobile compile-checked only.
 
 ---
+
+## 2026-12-10 — Request 217: why transaction and sale numbers differ
+
+**User:**
+
+> why the number in transaction and sale purchase is different
+
+**Agent:**
+
+Explained that transactions had been given their own count (an agent choice, the request did not say), told apart on prints by S / P / T. Offered one shared count from now on, keeping sale/purchase numbers unchanged.
+
+---
+
+## 2026-12-10 — Request 218: one shared count
+
+**User:**
+
+> From now on: each new sale, purchase or transaction takes the next free number from one shared count (Sale #24, Transaction In #25, Purchase #26…). implement this
+
+**Agent:**
+
+Added NEXT_NO_SQL (highest bill or transaction number + 1) for new sales, purchases, transactions, the next-bill-no shown on the form and the one-time numbering of older transactions. Numbers already given are left unchanged. Tested on a copy of the db, restarted the web server, compile-checked mobile, committed and built the APK.
+
+---
