@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { addNote, deleteNote, listNotes, updateNote } from '../api'
 import { askConfirm } from './ConfirmHost'
 import PageHeader from './PageHeader'
 import { printNotes } from '../printer'
 import { fmtClock, fmtDMY } from '../txn'
 import { IconPlus, IconPrint } from './Icons'
+import { applyMultiply, findMultiply } from '../noteMath'
 
 // Memory: the shop's notes. "+ Add" (top) opens a popup to write a note and
 // Save; each note shows when it was last updated and has Edit (same popup),
@@ -144,15 +145,7 @@ export default function Memory({ onBack, onItems, onLiveBhav, onSettings }) {
             <label htmlFor="memo-text" className="sr-only">
               Note
             </label>
-            <textarea
-              id="memo-text"
-              className="memo-box"
-              placeholder="Write a note… (Hindi works too)"
-              value={editing.text}
-              rows={6}
-              autoFocus
-              onChange={(e) => setEditing((x) => ({ ...x, text: e.target.value }))}
-            />
+            <NoteBox value={editing.text} onChange={(text) => setEditing((x) => ({ ...x, text }))} />
             {error && <p className="form-error">{error}</p>}
             <div className="confirm-actions">
               <button type="button" className="btn-ghost" onClick={() => setEditing(null)} disabled={saving}>
@@ -164,6 +157,93 @@ export default function Memory({ onBack, onItems, onLiveBhav, onSettings }) {
             </div>
           </div>
         </div>
+      )}
+    </div>
+  )
+}
+
+// The note textarea. When the caret is on a "<number>*<number>" (without "="
+// yet) the expression is highlighted and a "Multiply" tooltip appears above
+// it; clicking it writes "12,000 * 3 = 36,000" and moves to a new line.
+// The highlight is drawn by a mirror div behind the (transparent) textarea.
+function NoteBox({ value, onChange }) {
+  const boxRef = useRef(null)
+  const mirrorRef = useRef(null)
+  const markRef = useRef(null)
+  const [caret, setCaret] = useState(null)
+  const [tip, setTip] = useState(null) // { top, left }
+  const hit = findMultiply(value, caret)
+
+  const track = (e) => setCaret(e.target.selectionEnd === e.target.selectionStart ? e.target.selectionStart : null)
+
+  useLayoutEffect(() => {
+    const box = boxRef.current
+    const mirror = mirrorRef.current
+    if (mirror && box) mirror.scrollTop = box.scrollTop
+    if (!hit || !markRef.current || !box) return setTip(null)
+    const m = markRef.current
+    const top = m.offsetTop - box.scrollTop
+    const left = Math.min(Math.max(m.offsetLeft + m.offsetWidth / 2, 50), box.clientWidth - 50)
+    setTip(top < -10 || top > box.clientHeight ? null : { top, left })
+  }, [value, caret, hit?.start, hit?.end])
+
+  const multiply = () => {
+    const next = applyMultiply(value, hit)
+    onChange(next.text)
+    setCaret(next.caret)
+    requestAnimationFrame(() => {
+      const box = boxRef.current
+      if (!box) return
+      box.focus()
+      box.setSelectionRange(next.caret, next.caret)
+    })
+  }
+
+  return (
+    <div className="memo-field">
+      <div ref={mirrorRef} className="memo-box memo-mirror" aria-hidden="true">
+        {hit ? (
+          <>
+            {value.slice(0, hit.start)}
+            <mark ref={markRef}>{value.slice(hit.start, hit.end)}</mark>
+            {value.slice(hit.end)}
+          </>
+        ) : (
+          value
+        )}
+        {'\n'}
+      </div>
+      <textarea
+        ref={boxRef}
+        id="memo-text"
+        className="memo-box memo-input"
+        placeholder="Write a note… (Hindi works too)"
+        value={value}
+        rows={6}
+        autoFocus
+        onChange={(e) => {
+          onChange(e.target.value)
+          track(e)
+        }}
+        onSelect={track}
+        onKeyUp={track}
+        onClick={track}
+        onScroll={(e) => {
+          if (mirrorRef.current) mirrorRef.current.scrollTop = e.target.scrollTop
+          track(e)
+        }}
+      />
+      {hit && tip && (
+        <button
+          type="button"
+          className="memo-tip"
+          style={{ top: tip.top, left: tip.left }}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={multiply}
+          title={hit.label}
+        >
+          Multiply <span className="memo-tip-sum">= {hit.label.split(' = ')[1]}</span>
+        </button>
       )}
     </div>
   )

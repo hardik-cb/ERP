@@ -8,6 +8,7 @@ import { addNote, deleteNote, listNotes, updateNote } from '../db'
 import { printNotes } from '../printer'
 import { fmtClock, fmtDMY } from '../txn'
 import { fonts, useTheme } from '../theme'
+import { applyMultiply, findMultiply } from '../noteMath'
 
 // Memory: the shop's notes. "+ Add" (top) opens a popup to write a note and
 // Save; each note shows when it was last updated and has Edit (same popup),
@@ -20,6 +21,17 @@ export default function Memory({ onItems, onLiveBhav, onSettings }) {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [printing, setPrinting] = useState(null) // { id, step: 'finding' | 'printing' }
+  // caret in the note box, and the selection we push after "Multiply"
+  const [caret, setCaret] = useState(null)
+  const [forcedSel, setForcedSel] = useState(null)
+  const hit = editing ? findMultiply(editing.text, caret) : null
+  const multiply = () => {
+    const next = applyMultiply(editing.text, hit)
+    setEditing((e) => ({ ...e, text: next.text }))
+    setCaret(next.caret)
+    setForcedSel({ start: next.caret, end: next.caret })
+    setTimeout(() => setForcedSel(null), 120) // let the user move the caret again
+  }
 
   const load = () =>
     listNotes()
@@ -80,6 +92,7 @@ export default function Memory({ onItems, onLiveBhav, onSettings }) {
           style={styles.headBtn}
           onPress={() => {
             setError('')
+            setCaret(null)
             setEditing({ text: '' })
           }}
           accessibilityLabel="Add a note"
@@ -135,6 +148,7 @@ export default function Memory({ onItems, onLiveBhav, onSettings }) {
                   style={styles.actBtn}
                   onPress={() => {
                     setError('')
+                    setCaret(null)
                     setEditing({ id: n.id, text: n.text })
                   }}
                   hitSlop={6}
@@ -157,16 +171,44 @@ export default function Memory({ onItems, onLiveBhav, onSettings }) {
       {editing && (
         <PopupFrame onClose={() => !saving && setEditing(null)} maxWidth={420} contentStyle={{ gap: 12 }}>
           <Text style={styles.popTitle}>{editing.id ? 'Edit note' : 'New note'}</Text>
-          <TextInput
-            style={styles.box}
-            placeholder="Write a note…"
-            placeholderTextColor={theme.inkSoft}
-            value={editing.text}
-            onChangeText={(text) => setEditing((e) => ({ ...e, text }))}
-            multiline
-            autoFocus
-            textAlignVertical="top"
-          />
+          {/* "<number>*<number>" under the caret is highlighted; the Multiply chip
+              writes "12,000 * 3 = 36,000" and moves to a new line. */}
+          <View>
+            {hit && (
+              <Pressable style={styles.tip} onPress={multiply} accessibilityLabel={`Multiply ${hit.label}`}>
+                <Text style={styles.tipText}>
+                  Multiply <Text style={styles.tipSum}>{hit.label}</Text>
+                </Text>
+              </Pressable>
+            )}
+            <TextInput
+              style={styles.box}
+              placeholder="Write a note…"
+              placeholderTextColor={theme.inkSoft}
+              onChangeText={(text) => {
+                setForcedSel(null)
+                setEditing((e) => ({ ...e, text }))
+              }}
+              onSelectionChange={(e) => {
+                const { start, end } = e.nativeEvent.selection
+                setCaret(start === end ? start : null)
+              }}
+              selection={forcedSel || undefined}
+              multiline
+              autoFocus
+              textAlignVertical="top"
+            >
+              {hit ? (
+                <Text>
+                  {editing.text.slice(0, hit.start)}
+                  <Text style={styles.mark}>{editing.text.slice(hit.start, hit.end)}</Text>
+                  {editing.text.slice(hit.end)}
+                </Text>
+              ) : (
+                <Text>{editing.text}</Text>
+              )}
+            </TextInput>
+          </View>
           {!!error && <Text style={styles.error}>{error}</Text>}
           <View style={styles.popActions}>
             <Pressable style={styles.cancelBtn} onPress={() => setEditing(null)} disabled={saving}>
@@ -219,6 +261,10 @@ function makeStyles(theme) {
       color: theme.ink,
     },
     error: { fontSize: 13, color: theme.danger },
+    mark: { backgroundColor: theme.hero, color: theme.heroInk },
+    tip: { alignSelf: 'flex-start', backgroundColor: theme.ink, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12, marginBottom: 6 },
+    tipText: { color: theme.bg, fontSize: 13, fontWeight: '700' },
+    tipSum: { fontWeight: '400' },
     empty: { textAlign: 'center', color: theme.inkSoft, paddingVertical: 30 },
     card: { backgroundColor: theme.cardBg, borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 14, gap: 8 },
     date: { fontSize: 12, color: theme.inkSoft },

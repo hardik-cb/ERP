@@ -3812,3 +3812,15 @@ Explained that transactions had been given their own count (an agent choice, the
 Added NEXT_NO_SQL (highest bill or transaction number + 1) for new sales, purchases, transactions, the next-bill-no shown on the form and the one-time numbering of older transactions. Numbers already given are left unchanged. Tested on a copy of the db, restarted the web server, compile-checked mobile, committed and built the APK.
 
 ---
+
+## 2026-12-12 — Request 219: Multiply tooltip in notes
+
+**User:**
+
+> In notes, when you edit a pre-existing note or create a new one, detect when a <number>*<number> is typed. Highlight the number * number and show a tooltip (Multiply). Clicking it formats it: commas on the first and second number = (multiplication), and moves the cursor to a new line. Implement this, then run the web and I will test it.
+
+**Agent:**
+
+Added shared `src/noteMath.js` (find the `a*b` under the caret, format with Indian commas, insert ` = result` and a new line). Web: highlight drawn by a mirror div behind the textarea, Multiply tooltip floats above the expression. Mobile: highlight via styled text inside the TextInput, Multiply chip above the box. Web build checked and dev server started on port 5173 for the user to test; mobile compile-checked only. Not committed yet.
+
+---

@@ -411,3 +411,10 @@ Feature: sales, purchases and Transaction In/Out now take their numbers from one
 - `NEXT_NO_SQL` in `db.js`: next number = the highest bill number or transaction number so far + 1. Used by `saveBill`, `getNextBillNo` (the number shown on a new sale form), new transactions (`writeTxnRows`) and the one-time numbering of older transactions (`numberTransactions`). (W+M `db.js`)
 - **From now on only:** numbers already given (bills, and transactions already numbered #1, #2… by the 2026-12-09 version) are not changed, so a transaction number can repeat a bill number from before this change; prints still tell them apart (`S…` / `P…` / `T…`). Transactions on a device that never ran the 2026-12-09 version are numbered after the last bill/transaction number.
 - An edit keeps the number; a delete leaves a gap. Tested on a copy of the db (sale #1 → transactions #2, #3 → sale #4 → transaction #5); web server restarted and checked; mobile compile-checked only.
+
+## 2026-12-12 — Memory notes: Multiply tooltip for "number*number"
+Feature: while writing or editing a note, a `<number>*<number>` under the caret (no `=` after it yet) is highlighted and a **Multiply** tooltip appears; clicking it rewrites it as `12,000 * 3 = 36,000` (Indian commas on both numbers and the result, up to 2 decimals) and moves the caret to a new line.
+- New shared `src/noteMath.js` (identical in both apps): `findMultiply(text, caret)`, `applyMultiply(text, hit)`, `groupIN(n)`. Numbers may already have commas/decimals; spaces around `*` are allowed.
+- W `components/Memory.jsx`: new `NoteBox` — transparent textarea over a mirror div that draws the highlight (`<mark>`); tooltip button floats above the highlighted text. CSS `.memo-field`, `.memo-mirror`, `.memo-input`, `.memo-tip` in `App.css`.
+- M `components/Memory.js`: highlight via styled `<Text>` children of the `TextInput`; the Multiply chip sits just above the note box (React Native cannot place a tooltip at a text position).
+- Web build checked; mobile compile-checked (`expo export`), not tested on the tablet. No DB change.

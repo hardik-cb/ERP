@@ -67,7 +67,7 @@ Sale list → bottom pills: **Add Sale**, a round **+** (pop-out: Alter Party / 
   sed -e "s#expo-sqlite#./sqlite-node.js#; s#'./id'#'../src/id'#; s#'./calc'#'../src/calc'#" erp-mobile/src/db.js > erp/server/db.js
   ```
   (`erp/server/sqlite-node.js` adapts `node:sqlite` to the expo-sqlite API.) Restart the Vite dev server after changing DB code.
-- `src/calc.js`, `src/txn.js`, `src/data.js`, `src/id.js`, `src/receipt.js`, `src/liveRates.js`, `src/logo.js` are identical in both apps.
+- `src/calc.js`, `src/txn.js`, `src/data.js`, `src/id.js`, `src/receipt.js`, `src/liveRates.js`, `src/logo.js`, `src/noteMath.js` (Memory note Multiply tooltip) are identical in both apps.
 - Components exist twice (`.jsx` web / `.js` React Native) with the same props.
 
 ## Run / build / test
