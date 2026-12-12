@@ -3824,3 +3824,15 @@ Added NEXT_NO_SQL (highest bill or transaction number + 1) for new sales, purcha
 Added shared `src/noteMath.js` (find the `a*b` under the caret, format with Indian commas, insert ` = result` and a new line). Web: highlight drawn by a mirror div behind the textarea, Multiply tooltip floats above the expression. Mobile: highlight via styled text inside the TextInput, Multiply chip above the box. Web build checked and dev server started on port 5173 for the user to test; mobile compile-checked only. Not committed yet.
 
 ---
+
+## 2026-12-12 — Request 220: commit, push, build, upload
+
+**User:**
+
+> commit push build and upload
+
+**Agent:**
+
+Committed and pushed the Multiply tooltip (920d0fd), built the release APK (arm64), copied it to `erp-mobile/erp-mobile.apk` and uploaded it to B2 as `app/DD-Jewellers-2026-12-12-1441.apk` for Settings → Check for updates. Not tested on the tablet.
+
+---
