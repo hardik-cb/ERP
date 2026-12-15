@@ -211,6 +211,7 @@ async function setupSchema(db) {
     await db.execAsync('ALTER TABLE ledger ADD COLUMN txn_no INTEGER;')
   }
   await numberTransactions(db)
+  await listUnlistedBills(db)
 
   // Several labour charges per sale line, as JSON. The single-labour columns
   // stay filled with the first charge; NULL here means "read those columns".
@@ -1228,7 +1229,41 @@ async function writeLedger(db, partyId, billNo, effects, now, kinds = { bill: 'b
     metal += fx.metalDue
     await add('metal', kinds.bill, fx.metalDue, metal)
   }
+  // A bill that changes nothing (e.g. its metal fully settled and nothing to
+  // pay) still gets a zero cash row: the lists are read from the ledger, so
+  // without one the sale would be saved but never listed.
+  if (fx.cashDue === 0 && fx.receivedP === 0 && fx.metalDue === 0) await add('cash', kinds.bill, 0, cash)
   await db.runAsync('UPDATE party SET cash = ?, metal = ? WHERE id = ?', cash, metal, partyId)
+}
+
+// Bills saved (or last edited) with no ledger rows, before writeLedger wrote a
+// zero row for them, get that row now so they are listed again (2026-12-15).
+// A bill's live rows are those at the latest epoch of its bill / received /
+// edit rows (see getTransactions), so the row is dated with that epoch.
+async function listUnlistedBills(db) {
+  const missing = await db.getAllAsync(
+    `SELECT b.bill_no, b.party_id, b.created_at,
+            (SELECT MAX(r.epoch) FROM ledger r WHERE r.bill_no = b.bill_no AND r.kind IN ('bill', 'received', 'edit_bill', 'edit_received', 'edit_reversal')) AS last_epoch,
+            (SELECT COUNT(*) FROM ledger r WHERE r.bill_no = b.bill_no AND r.kind = 'edit_reversal') AS edits
+       FROM bill b
+      WHERE b.status != 'deleted'
+        AND NOT EXISTS (
+          SELECT 1 FROM ledger l
+           WHERE l.bill_no = b.bill_no AND l.kind IN ('bill', 'received', 'edit_bill', 'edit_received')
+             AND l.epoch >= (SELECT MAX(r.epoch) FROM ledger r WHERE r.bill_no = b.bill_no AND r.kind IN ('bill', 'received', 'edit_bill', 'edit_received', 'edit_reversal')))`
+  )
+  for (const b of missing) {
+    const party = await db.getFirstAsync('SELECT cash FROM party WHERE id = ?', b.party_id)
+    await db.runAsync(
+      'INSERT INTO ledger (epoch, party_id, bill_no, type, kind, amount, balance_after) VALUES (?, ?, ?, ?, ?, 0, ?)',
+      b.last_epoch ?? b.created_at,
+      b.party_id,
+      b.bill_no,
+      'cash',
+      b.edits ? 'edit_bill' : 'bill',
+      party?.cash ?? 0
+    )
+  }
 }
 
 // kind: 'sale' (default) or 'purchase'. Sales, purchases and Transaction In/Out share one number sequence (NEXT_NO_SQL).

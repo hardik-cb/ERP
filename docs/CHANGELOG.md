@@ -433,3 +433,9 @@ Feature: per-piece labour on the estimate PDF and the receipt now shows the rate
 - New `labourPrintText(row)` in `calc.js` (identical in both apps).
 - PDF Labour column: one charge per line (M `estimate.js`, W `EstimateSheet.jsx`). Receipt `Lab:` line uses the same text, wrapped if long (W+M `receipt.js`). Statements use the same layouts, so they change too.
 - Test print (sample data) shown to and approved by the user; mobile compile-checked only.
+
+## 2026-12-15 — Fix: fully settled sales were saved but not listed
+Fix: a sale or purchase whose cash and metal cancel out (e.g. a Metal settlement leaving 0 g and nothing to pay, no labour) wrote **no ledger rows**, so it was saved (bill table, statement) but never shown in the Ledger, the party's entries or the totals lists, which are read from the ledger. Older bug, not from the 2026-12-15 labour / search changes.
+- `writeLedger` now writes a zero cash row (`kind` bill / edit_bill) when a save or edit changes nothing, so every live bill has a row. (W+M `db.js`)
+- Migration `listUnlistedBills` (runs at every start-up, additive): each non-deleted bill with no live ledger row gets that zero row, dated with its latest save/edit epoch (or `created_at`), so bills hidden before reappear.
+- Tested on a copy of the db (hidden sale reappears; new zero sale listed, still listed after edit, gone after delete; edit log "created, edited") and on the web (the hidden Sale #2 now shows in the Ledger). Mobile compile-checked only.

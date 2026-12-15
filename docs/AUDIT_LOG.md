@@ -3860,3 +3860,15 @@ Added getPartyItemLabour (last labour rates per party per item, sales and purcha
 Committed the per-piece labour print (`50/pc x 12 = 600`, one charge per line in the PDF; same on the receipt) and built the APK.
 
 ---
+
+## 2026-12-15 — Request 221: sale not added
+
+**User:**
+
+> no sale is now appended, why, check
+
+**Agent:**
+
+Found the user's new Sale #2 saved in the web db with no ledger rows: its Metal settlement left 0 g and Rs 0 to pay, and writeLedger skipped zero amounts, so the sale was never listed (an older bug, not from today's changes). writeLedger now writes a zero cash row for such bills, and a start-up migration adds it to bills already hidden. Tested on a db copy and the web (Sale #2 now listed); mobile compile-checked only; committed and built the APK.
+
+---
