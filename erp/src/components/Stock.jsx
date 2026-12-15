@@ -3,6 +3,7 @@ import PageHeader from './PageHeader'
 import { getStock } from '../api'
 import { IconPlus, IconSearch } from './Icons'
 import { initials } from './Transactions'
+import { fuzzyFilter } from '../fuzzy'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 export const stockGrams = (n) => `${n < 0 ? '-' : ''}${Math.round(Math.abs(Number(n) || 0)).toLocaleString('en-IN')} g`
@@ -32,9 +33,7 @@ export default function Stock({ onOpen, onAdjust }) {
   }, [])
 
   const q = query.trim().toLowerCase()
-  const shown = (data?.items || []).filter(
-    (it) => (!q || it.name.toLowerCase().includes(q)) && (filter === 'All' || (filter === 'Short' ? it.stock < 0 : it.stock > 0))
-  )
+  const shown = fuzzyFilter(data?.items || [], q).filter((it) => filter === 'All' || (filter === 'Short' ? it.stock < 0 : it.stock > 0))
 
   return (
     <div className="page">

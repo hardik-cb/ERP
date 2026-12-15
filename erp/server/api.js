@@ -3,7 +3,7 @@ import { backupNow, cloudConfigured, getBackupState, listAppVersions, listBackup
 
 // Dev-server API so the web app can save to and read from data/erp.db.
 // Only runs under `vite` (dev/preview); a static build has no backend.
-import { updateNote, getStock, getItemStock, getStockMap, addStockAdjustment, deleteStockAdjustment, getPartyItemRates, addNote, deleteNote, listNotes, getBillLog, getTransactionLog, addItem, addParty, deleteItem, deleteParty, getParty, listParties, updateItem, updateParty, addTransaction, deleteTransaction, getBalances, getStatement, getTransaction, getTransactions, updateTransaction, createItem, createParty, deleteBill, getBill, getBills, getItems, getNextBillNo, getParties, getPartyDues, saveBill, updateBill } from './db.js'
+import { updateNote, getStock, getItemStock, getStockMap, addStockAdjustment, deleteStockAdjustment, getPartyItemRates, getPartyItemLabour, addNote, deleteNote, listNotes, getBillLog, getTransactionLog, addItem, addParty, deleteItem, deleteParty, getParty, listParties, updateItem, updateParty, addTransaction, deleteTransaction, getBalances, getStatement, getTransaction, getTransactions, updateTransaction, createItem, createParty, deleteBill, getBill, getBills, getItems, getNextBillNo, getParties, getPartyDues, saveBill, updateBill } from './db.js'
 
 function readJson(req) {
   return new Promise((resolve, reject) => {
@@ -108,6 +108,10 @@ export function apiPlugin() {
       const partyRates = url.pathname.match(/^\/api\/party\/([^/]+)\/rates$/)
       if (partyRates && req.method === 'GET') {
         return send(res, 200, await getPartyItemRates(decodeURIComponent(partyRates[1]), url.searchParams.get('kind') || 'sale'))
+      }
+      const partyLabour = url.pathname.match(/^\/api\/party\/([^/]+)\/labour$/)
+      if (partyLabour && req.method === 'GET') {
+        return send(res, 200, await getPartyItemLabour(decodeURIComponent(partyLabour[1]), url.searchParams.get('kind') || 'sale'))
       }
       const party = url.pathname.match(/^\/api\/party\/([^/]+)$/)
       if (req.method === 'GET' && party) {

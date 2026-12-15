@@ -43,6 +43,10 @@ export const getPartyDues = (partyId) => request(`/api/party/${encodeURIComponen
 export const getPartyItemRates = (partyId, kind = 'sale') =>
   request(`/api/party/${encodeURIComponent(partyId)}/rates?kind=${encodeURIComponent(kind)}`)
 
+// { 'item name (lower case)': [labour rows] } last billed to this party
+export const getPartyItemLabour = (partyId, kind = 'sale') =>
+  request(`/api/party/${encodeURIComponent(partyId)}/labour?kind=${encodeURIComponent(kind)}`)
+
 export const saveBill = (bill) =>
   request('/api/bills', {
     method: 'POST',

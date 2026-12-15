@@ -36,7 +36,7 @@ import EditLog from './components/EditLog'
 import { leave, useChanged, useLeaveGuard } from './leaveGuard'
 import Shell from './components/Shell'
 import { IconPrint } from './components/Icons'
-import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyItemRates, getStockMap, saveBill, updateBill } from './api'
+import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyItemRates, getPartyItemLabour, getStockMap, saveBill, updateBill } from './api'
 import './App.css'
 
 const dateStr = (d) =>
@@ -67,6 +67,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, s
   const [items, setItems] = useState([])
   // % last billed to the selected party per item (lower-case name -> %).
   const [partyRates, setPartyRates] = useState({})
+  const [partyLabour, setPartyLabour] = useState({}) // last labour billed to the party, per item
   const [settlement, setSettlement] = useState(null)
   const [received, setReceived] = useState('')
   const [remark, setRemark] = useState('')
@@ -154,6 +155,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, s
     setPartyName(b.partyName)
     setPreviousDues(b.prevDues)
     getPartyItemRates(b.partyId, b.kind).then(setPartyRates).catch(() => {})
+    getPartyItemLabour(b.partyId, b.kind).then(setPartyLabour).catch(() => {})
     setInvoiceNo(b.billNo)
     setDate(dateStr(d))
     setTime(timeStr(d))
@@ -178,14 +180,22 @@ function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, s
   const handleSelectParty = async (party) => {
     setPartyId(party.id)
     setPartyName(party.name)
-    const [dues, rates] = await Promise.all([getPartyDues(party.id), getPartyItemRates(party.id, kind).catch(() => ({}))])
+    const [dues, rates, labours] = await Promise.all([
+      getPartyDues(party.id),
+      getPartyItemRates(party.id, kind).catch(() => ({})),
+      getPartyItemLabour(party.id, kind).catch(() => ({})),
+    ])
     setPreviousDues(dues)
     setPartyRates(rates)
-    // Items already on the form take this party's last % too.
+    setPartyLabour(labours)
+    // Items already on the form take this party's last % and labour too (a
+    // piece count already typed is kept).
     setItems((list) =>
       list.map((it) => {
-        const pct = rates[String(it.name).trim().toLowerCase()]
-        return pct == null ? it : { ...it, pct }
+        const key = String(it.name).trim().toLowerCase()
+        const pct = rates[key]
+        const next = pct == null ? it : { ...it, pct }
+        return labours[key] ? { ...next, labour: lastLabour(labours[key], it.labour) } : next
       })
     )
   }
@@ -195,6 +205,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, s
     setPartyName('')
     setPreviousDues({ rs: 0, metal: 0 })
     setPartyRates({})
+    setPartyLabour({})
   }
 
   const handleSave = async (andPrint = false) => {
@@ -263,9 +274,12 @@ function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, s
 
   // The item's saved percentage and labour rate prefill the new line.
   // The % prefilled is the one last billed to this party for the item, else the item's default.
+  // The labour prefilled is likewise the one last billed to this party for the item.
   const addItem = (master) => {
-    const labour =
-      master.rate == null
+    const last = partyLabour[master.name.trim().toLowerCase()]
+    const labour = last
+      ? lastLabour(last)
+      : master.rate == null
         ? []
         : master.rateMode === 'piece'
           ? [{ id: createId('labour'), mode: 'piece', rate: master.rate, qty: '', ratePerKg: '' }]
@@ -694,6 +708,16 @@ function Screens() {
       onSavedPrint={(billNo) => setScreen({ estimate: billNo, back: screen.newFor ? afterSale : 'list' })}
     />
   )
+}
+
+// A party's last labour rows for an item as fresh form rows; a piece count
+// already typed on the line (same row, per piece) is kept.
+function lastLabour(rows, current = []) {
+  return rows.map((l, i) => ({
+    ...l,
+    id: createId('labour'),
+    qty: l.mode === 'piece' && current[i]?.mode === 'piece' ? current[i].qty ?? '' : '',
+  }))
 }
 
 export default function App() {

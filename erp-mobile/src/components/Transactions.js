@@ -7,6 +7,7 @@ import { pageTopPadding } from './PageHeader'
 import { getBalances, getParties, getTransactions } from '../db'
 import { kindLabel } from '../txn'
 import { fonts, useTheme } from '../theme'
+import { fuzzyFilter } from '../fuzzy'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const pad = (n) => String(n).padStart(2, '0')
@@ -84,7 +85,7 @@ export default function Transactions({ party, onPartyChange, onBack, onTxn, onAd
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return parties.filter((p) => !q || p.name.toLowerCase().includes(q)).slice(0, 6)
+    return fuzzyFilter(parties, q).slice(0, 6)
   }, [parties, query])
 
   // Sale entries open that bill (unless it was deleted); live Transaction In/Out

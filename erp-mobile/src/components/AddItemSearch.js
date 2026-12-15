@@ -3,6 +3,7 @@ import { Alert, FlatList, StyleSheet, Text, TextInput, View } from 'react-native
 import Pressable from './Pressable'
 import { createItem, getItems } from '../db'
 import { useTheme } from '../theme'
+import { fuzzyFilter } from '../fuzzy'
 
 export default function AddItemSearch({ onAdd }) {
   const theme = useTheme()
@@ -14,9 +15,8 @@ export default function AddItemSearch({ onAdd }) {
     getItems().then(setItemList)
   }, [])
 
-  const matches = query
-    ? itemList.filter((i) => i.name.toLowerCase().includes(query.toLowerCase()))
-    : itemList
+  // Fuzzy: close spellings match too, best first (see fuzzy.js).
+  const matches = fuzzyFilter(itemList, query)
 
   const pick = (master) => {
     onAdd(master)

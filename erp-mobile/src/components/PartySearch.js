@@ -5,6 +5,7 @@ import Icon from './Icon'
 import { createParty, getParties } from '../db'
 import { Alert } from 'react-native'
 import { useTheme } from '../theme'
+import { fuzzyFilter } from '../fuzzy'
 
 export default function PartySearch({ value, onSelect, onEdit, readOnly }) {
   const theme = useTheme()
@@ -18,9 +19,8 @@ export default function PartySearch({ value, onSelect, onEdit, readOnly }) {
 
   useEffect(() => setQuery(value || ''), [value])
 
-  const matches = query
-    ? parties.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()))
-    : parties
+  // Fuzzy: close spellings match too, best first (see fuzzy.js).
+  const matches = fuzzyFilter(parties, query)
 
   const pick = (party) => {
     onSelect(party)

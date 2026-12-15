@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { createItem, getItems } from '../api'
+import { fuzzyFilter } from '../fuzzy'
 
 export default function AddItemSearch({ onAdd }) {
   const [query, setQuery] = useState('')
@@ -19,9 +20,8 @@ export default function AddItemSearch({ onAdd }) {
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  const matches = query
-    ? itemList.filter((i) => i.name.toLowerCase().includes(query.toLowerCase()))
-    : itemList
+  // Fuzzy: close spellings match too, best first (see fuzzy.js).
+  const matches = fuzzyFilter(itemList, query)
 
   const pick = (master) => {
     onAdd(master)

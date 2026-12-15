@@ -3,6 +3,7 @@ import PageHeader from './PageHeader'
 import { getItems } from '../api'
 import { IconBox, IconPlus, IconSearch } from './Icons'
 import { PartiesSwitch } from './AlterParty'
+import { fuzzyFilter } from '../fuzzy'
 
 export const rateText = (item) =>
   item.rate == null ? 'No labour rate' : `Rs ${item.rate}${item.rateMode === 'piece' ? '/pc' : '/kg'}`
@@ -21,7 +22,7 @@ export default function AlterItems({ onBack, onAdd, onOpen, onSwitch }) {
   }, [])
 
   const q = query.trim().toLowerCase()
-  const shown = q ? items.filter((i) => i.name.toLowerCase().includes(q)) : items
+  const shown = fuzzyFilter(items, q)
 
   return (
     <div className="page">

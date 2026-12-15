@@ -581,6 +581,39 @@ export async function getPartyItemRates(partyId, kind = 'sale') {
   return rates
 }
 
+// { 'item name (lower case)': [labour rows] } last billed to this party, per
+// item, for sales or purchases (like getPartyItemRates for the %). Only the
+// rates are kept (mode, rate per piece / per kg); the piece count is typed anew.
+// A line billed with no labour is skipped, so the one before it (or the item's
+// default) is used.
+export async function getPartyItemLabour(partyId, kind = 'sale') {
+  const db = await getDb()
+  const rows = await db.getAllAsync(
+    `SELECT bi.item_name, bi.labour_json, bi.labour_mode, bi.labour_rate, bi.labour_rate_per_kg FROM bill_item bi JOIN bill b ON b.id = bi.bill_id
+      WHERE b.party_id = ? AND b.status != 'deleted' AND b.kind = ?
+      ORDER BY b.bill_ts DESC, b.bill_no DESC, bi.line_no DESC`,
+    partyId,
+    kind
+  )
+  const out = {}
+  for (const r of rows) {
+    const key = r.item_name.trim().toLowerCase()
+    if (key in out) continue
+    const list = r.labour_json
+      ? JSON.parse(r.labour_json)
+      : r.labour_mode === 'piece'
+        ? [{ mode: 'piece', rate: fromPaise(r.labour_rate) }]
+        : r.labour_mode === 'weight'
+          ? [{ mode: 'weight', ratePerKg: fromPaise(r.labour_rate_per_kg) }]
+          : []
+    const rates = list
+      .filter((l) => (l.mode === 'piece' ? Number(l.rate) > 0 : Number(l.ratePerKg) > 0))
+      .map((l) => (l.mode === 'piece' ? { mode: 'piece', rate: l.rate, qty: '', ratePerKg: '' } : { mode: 'weight', rate: '', qty: '', ratePerKg: l.ratePerKg }))
+    if (rates.length) out[key] = rates
+  }
+  return out
+}
+
 // Cash and/or metal moving without a sale. 'in': the party pays or hands over,
 // so what they owe falls. 'out': the shop pays or hands over, so what they owe
 // rises. Metal can be given as rows (weight x tunch) and/or priced with bhav

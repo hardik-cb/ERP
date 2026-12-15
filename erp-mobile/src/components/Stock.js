@@ -5,6 +5,7 @@ import Icon from './Icon'
 import { pageTopPadding } from './PageHeader'
 import { getStock } from '../db'
 import { fonts, useTheme } from '../theme'
+import { fuzzyFilter } from '../fuzzy'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const grams = (n) => `${Math.round(Number(n) || 0).toLocaleString('en-IN')} g`
@@ -43,11 +44,7 @@ export default function Stock({ onOpen, onAdjust }) {
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return (data?.items || []).filter(
-      (it) =>
-        (!q || it.name.toLowerCase().includes(q)) &&
-        (filter === 'All' || (filter === 'Short' ? it.stock < 0 : it.stock > 0))
-    )
+    return fuzzyFilter(data?.items || [], q).filter((it) => filter === 'All' || (filter === 'Short' ? it.stock < 0 : it.stock > 0))
   }, [data, query, filter])
 
   const header = (

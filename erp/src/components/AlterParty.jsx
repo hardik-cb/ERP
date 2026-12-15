@@ -4,6 +4,7 @@ import { listParties } from '../api'
 import { gramsText, money } from '../txn'
 import { IconPlus, IconSearch } from './Icons'
 import { initials } from './Transactions'
+import { fuzzyFilter } from '../fuzzy'
 
 // Parties tab: Parties / Items switch, search, every party with its balance.
 export function PartiesSwitch({ on, onSwitch, partyCount, itemCount }) {
@@ -35,7 +36,7 @@ export default function AlterParty({ onBack, onAdd, onOpen, onSwitch }) {
   }, [])
 
   const q = query.trim().toLowerCase()
-  const shown = q ? parties.filter((p) => p.name.toLowerCase().includes(q)) : parties
+  const shown = fuzzyFilter(parties, q)
 
   return (
     <div className="page">

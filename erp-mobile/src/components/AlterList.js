@@ -4,6 +4,7 @@ import Pressable from './Pressable'
 import Icon from './Icon'
 import { pageTopPadding } from './PageHeader'
 import { fonts, useTheme } from '../theme'
+import { fuzzyFilter } from '../fuzzy'
 
 const initials = (name) =>
   String(name)
@@ -23,7 +24,7 @@ export default function AlterList({ segment, onSwitch, title, searchPlaceholder,
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return q ? rows.filter((r) => r.name.toLowerCase().includes(q)) : rows
+    return fuzzyFilter(rows, q)
   }, [rows, query])
 
   return (

@@ -3836,3 +3836,15 @@ Added shared `src/noteMath.js` (find the `a*b` under the caret, format with Indi
 Committed and pushed the Multiply tooltip (920d0fd), built the release APK (arm64), copied it to `erp-mobile/erp-mobile.apk` and uploaded it to B2 as `app/DD-Jewellers-2026-12-12-1441.apk` for Settings → Check for updates. Not tested on the tablet.
 
 ---
+
+## 2026-12-15 — Request 219: last labour, fuzzy search, per-piece labour print
+
+**User:**
+
+> today we use the last % applied on customer per item but labour is not retrieved, do the same for labour; add fuzzy search while searching party or item name in sale, purchase etc.; per piece labour we only show like 50/pc but I want this along with the individual quantity + total on the printed or pdf; just show me a test print, if it looks good then implement
+
+**Agent:**
+
+Added getPartyItemLabour (last labour rates per party per item, sales and purchases apart, no-labour lines skipped, piece counts not copied) and wired it into the form in both apps. Added src/fuzzy.js and used it in every party/item search. Built the per-piece labour print ("50/pc x 12 = 600", one charge per line in the PDF Labour column; same text on the receipt "Lab:" line) and showed a test print (PDF screenshot and receipt text) with sample data, not committed until the user approves. Tested on a db copy and the web; mobile compile-checked only; committed labour + fuzzy search.
+
+---

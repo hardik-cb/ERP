@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { createParty, getParties } from '../api'
+import { fuzzyFilter } from '../fuzzy'
 
 export default function PartySearch({ value, onSelect, onEdit, readOnly }) {
   const [query, setQuery] = useState(value || '')
@@ -21,9 +22,8 @@ export default function PartySearch({ value, onSelect, onEdit, readOnly }) {
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  const matches = query
-    ? parties.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()))
-    : parties
+  // Fuzzy: close spellings match too, best first (see fuzzy.js).
+  const matches = fuzzyFilter(parties, query)
 
   const pick = (party) => {
     onSelect(party)
