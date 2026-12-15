@@ -3,7 +3,7 @@ import * as Print from 'expo-print'
 import * as Sharing from 'expo-sharing'
 import { SHOP_NAME } from './data'
 import { DD_LOGO } from './logo'
-import { billSign, isPurchase, itemTotals, katnaRow, netShown, netTotalShown, paymentLines, labourRows, silverShown } from './calc'
+import { billSign, isPurchase, itemTotals, katnaRow, netShown, netTotalShown, paymentLines, labourRows, labourPrintText, silverShown } from './calc'
 import { getBill } from './db'
 import { prevBalLabel } from './txn'
 
@@ -39,12 +39,9 @@ function packingText(item) {
   return rows.length ? `Box :${rows.map((p) => `${wt(p.qnt)}x${wt(p.wtG)},`).join(' ')}` : ''
 }
 
-// Labour column: every charge of the item, e.g. "1,000/kg" and "10/pc".
-function labourText(item) {
-  return labourRows(item)
-    .map((l) => (l.mode === 'piece' ? `${num(l.rate)}/pc` : `${num(l.ratePerKg)}/kg`))
-    .join(', ')
-}
+// Labour column: every charge of the item, one per line, e.g. "50/pc x 12 = 600"
+// and "1,000/kg" (labourPrintText).
+const labourLines = (item) => labourRows(item).map(labourPrintText)
 
 // Pc column: the pieces of the per-piece labour charges.
 const pieces = (item) => {
@@ -96,7 +93,7 @@ export function estimateSectionHtml(bill, { showShop = true } = {}) {
         <td class="d">${i + 1}. ${esc(r.item.name)}${packingText(r.item) ? `<div class="pk">${esc(packingText(r.item))}</div>` : ''
         }</td>
         <td class="n">${wt(r.gross)}</td><td class="n">${wt(r.less)}</td><td class="n">${wt(r.net)}</td>
-        <td class="n">${wt(r.pct)}</td><td class="n">${r.pc}</td><td class="n">${esc(labourText(r.item))}</td>
+        <td class="n">${wt(r.pct)}</td><td class="n">${r.pc}</td><td class="n">${labourLines(r.item).map(esc).join('<br>')}</td>
         <td class="n">${wt(r.silver)}</td><td class="n">${num(r.amount)}</td></tr>`
     )
     .join('')

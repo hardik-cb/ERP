@@ -3848,3 +3848,15 @@ Committed and pushed the Multiply tooltip (920d0fd), built the release APK (arm6
 Added getPartyItemLabour (last labour rates per party per item, sales and purchases apart, no-labour lines skipped, piece counts not copied) and wired it into the form in both apps. Added src/fuzzy.js and used it in every party/item search. Built the per-piece labour print ("50/pc x 12 = 600", one charge per line in the PDF Labour column; same text on the receipt "Lab:" line) and showed a test print (PDF screenshot and receipt text) with sample data, not committed until the user approves. Tested on a db copy and the web; mobile compile-checked only; committed labour + fuzzy search.
 
 ---
+
+## 2026-12-15 — Request 220: approve per-piece labour print
+
+**User:**
+
+> Looks good, implement
+
+**Agent:**
+
+Committed the per-piece labour print (`50/pc x 12 = 600`, one charge per line in the PDF; same on the receipt) and built the APK.
+
+---

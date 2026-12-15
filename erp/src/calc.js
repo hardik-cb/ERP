@@ -71,6 +71,15 @@ export function labourRowText(row) {
   return row.mode === 'piece' ? `Rs${row.rate || 0} x ${row.qty || 0}pc` : `Rs${row.ratePerKg || 0}/kg`
 }
 
+// Printed labour of one charge: per piece with its pieces and their total,
+// "50/pc x 12 = 600"; per kg, "1,000/kg" (its amount is in the Amount column).
+export function labourPrintText(row) {
+  const n = (v) => Math.round(Number(v) || 0).toLocaleString('en-IN')
+  return row.mode === 'piece'
+    ? `${n(row.rate)}/pc x ${Math.round((Number(row.qty) || 0) * 100) / 100} = ${n(labourRowCharge(row))}`
+    : `${n(row.ratePerKg)}/kg`
+}
+
 export function labourCharge(item) {
   const net = netWeight(item)
   return labourRows(item).reduce((sum, row) => sum + labourRowCharge(row, net), 0)

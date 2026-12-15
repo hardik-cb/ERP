@@ -427,3 +427,9 @@ Feature 2: **fuzzy search** for party and item names.
 - New `src/fuzzy.js` (identical in both apps): `fuzzyFilter(list, query)` matches exact / starts with / word starts with / contains / close spelling (1 letter off, 2 for words of 7+ letters, swaps count as 1) / letters in order from a word's start ("rmsh" → Ramesh). Best matches first.
 - Used in: party search and item search on Sale, Purchase, Retail, Payment In/Out and Stock adjust (`PartySearch`, `AddItemSearch`), the Ledger party filter suggestions (`Transactions`), Alter party / Alter items lists (W `AlterParty`, `AlterItems`; M `AlterList`) and the Stock list. (W+M)
 - Tested: fuzzy matching with sample names (jodhpuri → Jodpuri, chorasi → Chaurasi, lache → PK lacche, sursh → Suresh); web Sale form item search (misspelling finds the item); labour memory on a copy of the db (latest bill wins, no-labour bill skipped, purchases separate). Mobile compile-checked only.
+
+## 2026-12-15 — Per-piece labour printed with pieces and total
+Feature: per-piece labour on the estimate PDF and the receipt now shows the rate, the pieces and their total, e.g. `50/pc x 12 = 600` (before: only `50/pc`). Per-kg labour is unchanged (`1,000/kg`).
+- New `labourPrintText(row)` in `calc.js` (identical in both apps).
+- PDF Labour column: one charge per line (M `estimate.js`, W `EstimateSheet.jsx`). Receipt `Lab:` line uses the same text, wrapped if long (W+M `receipt.js`). Statements use the same layouts, so they change too.
+- Test print (sample data) shown to and approved by the user; mobile compile-checked only.

@@ -3,7 +3,7 @@
 // rounding, bhav katna row, payment lines, Prev Bal / Final Balance.
 // The printer only has ASCII, so "₹" is printed as "Rs" and other non-ASCII
 // characters as "?".
-import { billSign, groupIN, isPurchase, itemTotals, katnaRow, labourRows, netShown, netTotalShown, paymentLines, silverShown } from './calc'
+import { billSign, groupIN, isPurchase, itemTotals, katnaRow, labourPrintText, labourRows, netShown, netTotalShown, paymentLines, silverShown } from './calc'
 import { kindLabel, prevBalLabel, statementInfo, txnLines, txnVoucherNo } from './txn'
 
 export const RECEIPT_COLS = 48
@@ -174,9 +174,7 @@ export function estimateModel(bill) {
       pc: pieceRows.length ? pieceRows.reduce((s, l) => s + (Number(l.qty) || 0), 0) : '',
       silver: silverShown(item, t.finalNetWt),
       amount: Math.round(t.labour),
-      labour: labourRows(item)
-        .map((l) => (l.mode === 'piece' ? `${num(l.rate)}/pc` : `${num(l.ratePerKg)}/kg`))
-        .join(', '),
+      labour: labourRows(item).map(labourPrintText).join(', '),
       packing: (item.packaging || [])
         .filter((p) => Number(p.qnt) && Number(p.wtG))
         .map((p) => `${wt(p.qnt)}x${wt(p.wtG)}`)
@@ -243,7 +241,7 @@ function writeEstimateBody(b, bill) {
     if (i > 0) b.rule() // line between items
     b.bold(true).line(`${i + 1}. ${r.item.name}`).bold(false)
     const details = [r.packing && `Box: ${r.packing}`, r.labour && `Lab: ${r.labour}`].filter(Boolean).join('  ')
-    if (details) b.line(`   ${details}`)
+    if (details) wrap(details, W - 3).forEach((l) => b.line(`   ${l}`))
     b.line(row([wt(r.gross), wt(r.less), wt(r.net), wt(r.pct), r.pc === '' ? '-' : String(r.pc), wt(r.silver), num(r.amount)]))
   })
   if (m.katna) {

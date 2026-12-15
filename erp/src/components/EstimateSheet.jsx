@@ -1,7 +1,7 @@
 import { SHOP_NAME } from '../data'
 import { DD_LOGO } from '../logo'
 import { prevBalLabel } from '../txn'
-import { billSign, isPurchase, itemTotals, katnaRow, netShown, netTotalShown, paymentLines, labourRows, silverShown } from '../calc'
+import { billSign, isPurchase, itemTotals, katnaRow, netShown, netTotalShown, paymentLines, labourRows, labourPrintText, silverShown } from '../calc'
 
 const pad = (n) => String(n).padStart(2, '0')
 export const fmtDate = (ts) => {
@@ -30,12 +30,9 @@ function packingText(item) {
   return rows.length ? `Box :${rows.map((p) => `${wt(p.qnt)}x${wt(p.wtG)},`).join(' ')}` : ''
 }
 
-// Labour column: every charge of the item, e.g. "1,000/kg" and "10/pc".
-function labourText(item) {
-  return labourRows(item)
-    .map((l) => (l.mode === 'piece' ? `${num(l.rate)}/pc` : `${num(l.ratePerKg)}/kg`))
-    .join(', ')
-}
+// Labour column: every charge of the item, one per line, e.g. "50/pc x 12 = 600"
+// and "1,000/kg" (labourPrintText).
+const labourLines = (item) => labourRows(item).map(labourPrintText)
 
 // Pc column: the pieces of the per-piece labour charges.
 const pieces = (item) => {
@@ -136,7 +133,11 @@ export default function EstimateSheet({ bill, showShop = true }) {
             <td className="est-n">{wt(r.net)}</td>
             <td className="est-n">{wt(r.pct)}</td>
             <td className="est-n">{r.pc}</td>
-            <td className="est-n">{labourText(r.item)}</td>
+            <td className="est-n">
+              {labourLines(r.item).map((l, k) => (
+                <div key={k}>{l}</div>
+              ))}
+            </td>
             <td className="est-n">{wt(r.silver)}</td>
             <td className="est-n">{num(r.amount)}</td>
           </tr>
