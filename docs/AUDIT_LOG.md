@@ -3896,3 +3896,23 @@ Moved the TOTAL row above the bhav katna line on the receipt; the TOTAL amount i
 Receipt voucher: rule under Prev Bal, Total line (cash + fine metal) when there are two or more lines, rule before Final Balance; same Total row and a heavier Prev Bal line in the PDF/on-screen voucher. Replaced the transaction's Print with View, opening a new TxnPreview page (voucher with shop header, Download, Share on mobile, Print receipt); after saving, the prompt offers View. Tested on the web with a ZZ party (deleted after); mobile compile-checked only; committed, no APK built (user asked earlier not to build yet).
 
 ---
+
+## 2026-12-18 — Request 224/225: edit not reflected; popups like web
+
+**User:**
+
+> transaction in / out when multiple metal is added and saving it and move back and edit it, change a weight, it is not reflected in the total balance, check if this is an issue
+
+**Agent:**
+
+Could not reproduce: on the web (same steps, 50 g -> 70 g) and in db tests (in/out, cash, bhav katna, decimals, two edits) the balance updated correctly; the tablet code is the same. Explained the likely cause: each metal row's fine is rounded to whole grams, so a small change can leave the balance unchanged. Offered to keep 2 decimals; no change made.
+
+**User:**
+
+> the back button prevention or any other text popup currently in the app uses the default screen; use the same component as web to show popups; do this and create build and upload
+
+**Agent:**
+
+Added src/alert.js (same API as React Native's Alert) and AlertHost (card styled like the web ConfirmHost), switched every mobile Alert import to it. Compile-checked, committed, built the APK, pushed and uploaded. Not tested on the tablet.
+
+---

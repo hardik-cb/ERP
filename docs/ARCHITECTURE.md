@@ -89,3 +89,5 @@ Sale list → bottom pills: **Add Sale**, a round **+** (pop-out: Alter Party / 
 - Restore replaces the whole database after checking the file (integrity_check + required tables) and saving the current data locally first (`pre-restore-<ms>.db`, newest 3; M `Documents/`, W `data/`); then `rerunMigrations()` (from `db.js`) brings an older backup up to the current schema.
 - Keys: root `.env` (`B2_*`, read by the web server and `erp/scripts/upload-apk.mjs`); `erp-mobile/.env` (`EXPO_PUBLIC_B2_*`, baked into the APK at build). Only the bucket-limited key goes into the apps — never `B2_MASTER_*`.
 - Release flow: build APK → copy to `erp-mobile/erp-mobile.apk` → `cd erp && node scripts/upload-apk.mjs` → tablet: Settings → Check for updates → tap the version → Android installer (same signing key keeps the data).
+
+- Mobile popups: use `Alert` from `src/alert.js` (drawn by `components/AlertHost.js`, styled like the web `ConfirmHost`), never `Alert` from `react-native`.

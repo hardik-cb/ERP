@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Alert, FlatList, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import Pressable from './Pressable'
 import Icon from './Icon'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { deleteStockAdjustment, getItemStock } from '../db'
 import { fonts, useTheme } from '../theme'
+import Alert from '../alert'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const pad = (n) => String(n).padStart(2, '0')

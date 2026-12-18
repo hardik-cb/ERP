@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Alert, FlatList, StyleSheet, Text, TextInput, View } from 'react-native'
+import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native'
 import Pressable from './Pressable'
 import { createItem, getItems } from '../db'
 import { useTheme } from '../theme'
 import { fuzzyFilter } from '../fuzzy'
+import Alert from '../alert'
 
 export default function AddItemSearch({ onAdd }) {
   const theme = useTheme()

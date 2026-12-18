@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import Pressable from './Pressable'
 import { WebView } from 'react-native-webview'
 import PageHeader, { pageTopPadding } from './PageHeader'
@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '../theme'
 import Icon from './Icon'
 import { printReceipt } from '../printer'
+import Alert from '../alert'
 
 // Preview of the printed estimate, with Download (print dialog -> Save as PDF),
 // Share (PDF to WhatsApp etc.) and Print (straight to the shop's receipt printer).

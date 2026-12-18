@@ -3,9 +3,9 @@ import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native'
 import Pressable from './Pressable'
 import Icon from './Icon'
 import { createParty, getParties } from '../db'
-import { Alert } from 'react-native'
 import { useTheme } from '../theme'
 import { fuzzyFilter } from '../fuzzy'
+import Alert from '../alert'
 
 export default function PartySearch({ value, onSelect, onEdit, readOnly }) {
   const theme = useTheme()

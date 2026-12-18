@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { leave, useChanged, useLeaveGuard } from '../leaveGuard'
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import Pressable from './Pressable'
 import KeyboardScreen from './KeyboardScreen'
 import PageHeader, { pageTopPadding } from './PageHeader'
@@ -8,6 +8,7 @@ import Icon from './Icon'
 import { deleteParty, getItems, getParty, getPartyItemRates, getTransactions, updateParty } from '../db'
 import { fonts, sideColor, useTheme } from '../theme'
 import { gramsText, kindLabel, money, sideText } from '../txn'
+import Alert from '../alert'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const fmtDay = (ts) => {

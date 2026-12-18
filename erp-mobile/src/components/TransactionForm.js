@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { leave, useChanged, useLeaveGuard } from '../leaveGuard'
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import Pressable from './Pressable'
 import KeyboardScreen from './KeyboardScreen'
 import PageHeader, { pageTopPadding } from './PageHeader'
@@ -13,6 +13,7 @@ import { createId } from '../id'
 import { useTheme } from '../theme'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { fmtClock, fmtDMY, gramsText, money, sideText } from '../txn'
+import Alert from '../alert'
 
 const isNumber = (v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0)
 const round = (n) => Math.round(Number(n) || 0)

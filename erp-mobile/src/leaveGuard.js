@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Alert } from 'react-native'
+import Alert from './alert'
 
 // Unsaved-changes warning. The form on screen registers whether it has changes
 // (useLeaveGuard); every way back — the header's back arrow (leave(onBack)) and

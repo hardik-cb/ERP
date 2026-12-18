@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { leave, useChanged, useLeaveGuard } from '../leaveGuard'
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import Pressable from './Pressable'
 import Icon from './Icon'
 import PageHeader, { pageTopPadding } from './PageHeader'
@@ -8,6 +8,7 @@ import KeyboardScreen from './KeyboardScreen'
 import AddItemSearch from './AddItemSearch'
 import { addStockAdjustment, getStockMap } from '../db'
 import { useTheme } from '../theme'
+import Alert from '../alert'
 
 const REASONS = {
   in: ['Opening stock', 'Counted more', 'Returned', 'Other'],

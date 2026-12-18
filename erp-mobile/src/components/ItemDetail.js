@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { leave, useChanged, useLeaveGuard } from '../leaveGuard'
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import Pressable from './Pressable'
 import KeyboardScreen from './KeyboardScreen'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import { deleteItem, updateItem } from '../db'
 import { useTheme } from '../theme'
+import Alert from '../alert'
 
 const isNumber = (v) => v === '' || Number.isFinite(Number(v))
 

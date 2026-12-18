@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import Pressable from './Pressable'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { captureRef } from 'react-native-view-shot'
@@ -12,6 +12,7 @@ import { printBalance } from '../printer'
 import { SHOP_NAME } from '../data'
 import { DD_LOGO } from '../logo'
 import { useTheme } from '../theme'
+import Alert from '../alert'
 
 const pad = (n) => String(n).padStart(2, '0')
 const fmtDate = (ts) => {

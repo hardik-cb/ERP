@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import Pressable from './Pressable'
 import { pageTopPadding } from './PageHeader'
 import PopupFrame from './PopupFrame'
@@ -9,6 +9,7 @@ import { printNotes } from '../printer'
 import { fmtClock, fmtDMY } from '../txn'
 import { fonts, useTheme } from '../theme'
 import { applyMultiply, findMultiply } from '../noteMath'
+import Alert from '../alert'
 
 // Memory: the shop's notes. "+ Add" (top) opens a popup to write a note and
 // Save; each note shows when it was last updated and has Edit (same popup),

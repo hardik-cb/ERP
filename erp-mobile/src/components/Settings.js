@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
 import Pressable, { setHapticsOn, tapHaptic } from './Pressable'
 import PageHeader, { pageTopPadding } from './PageHeader'
 import Icon from './Icon'
@@ -16,6 +16,7 @@ import {
 import { getAppInfo } from '../../modules/app-updater'
 import { applyThemeMode, fonts, THEME_MODES, useTheme } from '../theme'
 import { getSetting, setSetting } from '../db'
+import Alert from '../alert'
 
 // How long ago, e.g. "2 days 3 h ago", "4 h 10 min ago", "12 min ago".
 const when = (ts) => {

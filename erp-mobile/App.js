@@ -1,18 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import {
-  Alert,
-  AppState,
-  BackHandler,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TextInput,
-  useColorScheme,
-  View,
-} from 'react-native'
+import { AppState, BackHandler, KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native'
 import Pressable from './src/components/Pressable'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useFonts, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk'
@@ -57,6 +44,8 @@ import { deleteBill, getBill, getBillLog, getNextBillNo, getPartyDues, getPartyI
 import { applyThemeMode, fonts, sideColor, useTheme } from './src/theme'
 import { resumeBhavLive } from './modules/bhav-live'
 import { warmUpPrinter } from './src/printer'
+import Alert from './src/alert'
+import AlertHost from './src/components/AlertHost'
 
 // billNo given: opens that bill read-only, with an Edit button.
 // kind: 'sale' or 'purchase' for a new bill (a saved bill keeps its own kind).
@@ -649,7 +638,17 @@ function lastLabour(rows, current = []) {
 
 export default function App() {
   const [fontsLoaded] = useFonts({ SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold })
-  return <SafeAreaProvider>{fontsLoaded ? <Main /> : null}</SafeAreaProvider>
+  // AlertHost draws every Alert.alert as the app's own card (src/alert.js).
+  return (
+    <SafeAreaProvider>
+      {fontsLoaded ? (
+        <>
+          <Main />
+          <AlertHost />
+        </>
+      ) : null}
+    </SafeAreaProvider>
+  )
 }
 
 // Which bottom tab a screen belongs to (main screens only).
