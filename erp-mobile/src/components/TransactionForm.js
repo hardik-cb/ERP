@@ -13,7 +13,6 @@ import { createId } from '../id'
 import { useTheme } from '../theme'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { fmtClock, fmtDMY, gramsText, money, sideText } from '../txn'
-import { printTransaction } from '../printer'
 
 const isNumber = (v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0)
 const round = (n) => Math.round(Number(n) || 0)
@@ -31,7 +30,7 @@ function metalSummary(m, direction) {
 // direction 'in': the party pays or hands over, so their balance is deducted.
 // direction 'out': the shop pays or hands over, so it is added to their balance.
 // With txnId it opens that saved transaction read-only, with Edit and Delete.
-export default function TransactionForm({ direction, party: fixedParty, txnId, onBack, onDone }) {
+export default function TransactionForm({ direction, party: fixedParty, txnId, onBack, onDone, onView }) {
   // Opened from a party's transactions the party is fixed; opened as Payment In/Out
   // (fixedParty null) it is picked here.
   const [picked, setPicked] = useState(null)
@@ -53,7 +52,6 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
   useLeaveGuard(useChanged(!loading && mode !== 'view', { picked: picked?.id ?? null, cash, remark, when: String(when), metal }))
   const isIn = direction === 'in'
   const readOnly = mode === 'view'
-  const [printStep, setPrintStep] = useState('') // '' | 'finding' | 'printing' | 'done'
   const [editLog, setEditLog] = useState([])
   const title = isIn ? 'Transaction In' : 'Transaction Out'
   const summary = metalSummary(metal, direction)
@@ -117,20 +115,10 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     try {
       const { id } =
         mode === 'edit' ? await updateTransaction(txnId, payload()) : await addTransaction({ partyId: party.id, direction, ...payload() })
-      // Offer a receipt; leave the screen once answered (or printed).
-      Alert.alert(title, `${mode === 'edit' ? 'Updated' : 'Saved'}. Print a receipt on the shop's printer?`, [
+      // Offer the voucher: View opens its preview (with Print there), Done leaves.
+      Alert.alert(title, `${mode === 'edit' ? 'Updated' : 'Saved'}. View the voucher to print it?`, [
         { text: 'Done', style: 'cancel', onPress: onDone },
-        {
-          text: 'Print',
-          onPress: async () => {
-            try {
-              await print(id)
-            } catch (e) {
-              Alert.alert('Saved, but could not print', String(e?.message || e))
-            }
-            onDone()
-          },
-        },
+        { text: 'View', onPress: () => (onView ? onView(id, { saved: true }) : onDone()) },
       ], { cancelable: false })
     } catch (e) {
       setError(String(e?.message || e))
@@ -139,21 +127,6 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     }
   }
 
-  // Straight to the shop's receipt printer (80 mm), with the party's balance before and after.
-  const print = async (id) => {
-    try {
-      await printTransaction(await getTransaction(id), setPrintStep)
-      setPrintStep('done')
-      setTimeout(() => setPrintStep((s) => (s === 'done' ? '' : s)), 3000)
-    } catch (e) {
-      setPrintStep('')
-      throw e
-    }
-  }
-  const printSaved = () => print(txnId).catch((e) => Alert.alert('Could not print', String(e?.message || e)))
-  const printing = printStep === 'finding' || printStep === 'printing'
-  const printLabel =
-    printStep === 'finding' ? 'FINDING PRINTER…' : printStep === 'printing' ? 'PRINTING…' : printStep === 'done' ? 'PRINTED' : 'PRINT'
 
   const confirmDelete = () => {
     const what = [Number(cash) && `Rs ${cash}`, summary].filter(Boolean).join(' and ')
@@ -292,8 +265,9 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
 
           {mode === 'view' ? (
             <View style={styles.actions}>
-              <Pressable style={[styles.ghost, styles.flex, printing && styles.disabled]} onPress={printSaved} disabled={printing}>
-                <Text style={styles.ghostText} numberOfLines={1}>{printLabel}</Text>
+              {/* The voucher's preview; Print is there (asked 2026-12-18). */}
+              <Pressable style={[styles.ghost, styles.flex]} onPress={() => onView?.(txnId)}>
+                <Text style={styles.ghostText} numberOfLines={1}>VIEW</Text>
               </Pressable>
               <Pressable style={[styles.primary, styles.flex]} onPress={() => setMode('edit')}>
                 <Text style={styles.primaryText}>EDIT</Text>
@@ -310,7 +284,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
                 </Pressable>
               )}
               <Pressable style={[styles.primary, styles.flex, saving && styles.disabled]} onPress={save} disabled={saving}>
-                <Text style={styles.primaryText}>{printing ? printLabel : saving ? 'SAVING…' : mode === 'edit' ? 'SAVE CHANGES' : 'SAVE'}</Text>
+                <Text style={styles.primaryText}>{saving ? 'SAVING…' : mode === 'edit' ? 'SAVE CHANGES' : 'SAVE'}</Text>
               </Pressable>
             </View>
           )}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { getBalances, getStatement } from '../api'
 import { SHOP_NAME } from '../data'
 import { DD_LOGO } from '../logo'
-import { fmtClock, fmtDMY, gramsText, money, prevBalLabel, sideText, statementInfo, txnLines, txnVoucherNo } from '../txn'
+import { fmtClock, fmtDMY, gramsText, money, prevBalLabel, sideText, statementInfo, txnLines, txnTotal, txnVoucherNo } from '../txn'
 import EstimateSheet from './EstimateSheet'
 import PageHeader from './PageHeader'
 import { printStatement } from '../printer'
@@ -19,10 +19,18 @@ const TITLES = { txn_in: 'TRANSACTION IN', txn_out: 'TRANSACTION OUT', opening: 
 
 // One Transaction In/Out (or opening balance) in the same style as an estimate:
 // the party's balance before, the amount, and the balance after.
-function TxnSheet({ item }) {
+// showShop: with the shop name and logo on top (a single voucher, TxnPreview).
+export function TxnSheet({ item, showShop = false }) {
+  const total = txnTotal(txnLines(item))
   return (
     <>
       <div className="est-title">
+        {showShop && (
+          <>
+            <div className="est-om">{SHOP_NAME}</div>
+            <img className="est-logo" src={DD_LOGO} alt="DD Jewellers" />
+          </>
+        )}
         <div className="est-heading">
           {TITLES[item.kind]}
           {item.txnNo ? ` #${item.txnNo}` : ''}
@@ -59,7 +67,8 @@ function TxnSheet({ item }) {
           </tr>
         </thead>
         <tbody>
-          <tr>
+          {/* A heavier line under Prev Bal, apart from this transaction's lines. */}
+          <tr className="stm-prev">
             <td className="est-desc">{prevBalLabel(item.prevTs)}</td>
             <td className="est-n">{cashText(item.cashBefore)}</td>
             <td className="est-n">{metalText(item.metalBefore)}</td>
@@ -80,6 +89,19 @@ function TxnSheet({ item }) {
               <td className="est-n">{l.metal != null ? metalText(l.metal) : '—'}</td>
             </tr>
             )
+          )}
+          {total && (
+            <tr>
+              <td className="est-desc">
+                <b>{total.label}</b>
+              </td>
+              <td className="est-n">
+                <b>{total.cash != null ? cashText(total.cash) : '—'}</b>
+              </td>
+              <td className="est-n">
+                <b>{total.metal != null ? metalText(total.metal) : '—'}</b>
+              </td>
+            </tr>
           )}
         </tbody>
         <tfoot>

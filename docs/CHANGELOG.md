@@ -445,3 +445,10 @@ Feature: on the printed receipt (thermal printer), a sale/purchase with bhav kat
 - The TOTAL row keeps its layout (gross, less, net, silver, amount), but its Amount is now the items' labour only; before, the bhav katna line came above it and its Amount included bhav katna. Bills without bhav katna print as before. (W+M `receipt.js`, `writeEstimateBody`; statements printed on the receipt printer use the same body.)
 - The A4 PDF estimate is unchanged (bhav katna is still a row above its Total).
 - A sample (`SAMPLE - not a bill`, made-up items) was printed on the shop printer and approved by the user. Mobile compile-checked; APK not built (user asked to wait).
+
+## 2026-12-18 — Transaction voucher: separator, Total line, View before Print
+Feature: Transaction In/Out vouchers get a separator under Prev Bal and a Total line, and a transaction is now viewed before printing, like a sale.
+- Receipt (W+M `receipt.js`, `writeVoucher`; single voucher and receipt statements): a rule under Prev Bal; with two or more lines that carry an amount, a bold **Total** line (cash and fine metal added up), then a rule and Final Balance. A single-line transaction goes straight from its line to Final Balance. New `txnTotal(lines)` in `txn.js`.
+- PDF / on-screen voucher (M `statement.js` `txnSectionHtml`, W `Statement.jsx` `TxnSheet`): a heavier line under Prev Bal, and the same Total row. Statements show it too.
+- **View before Print:** the opened transaction's Print button is now **View** (W `TransactionForm.jsx`, M `TransactionForm.js`, prop `onView`). It opens a new preview page, **TxnPreview** (W `TxnPreview.jsx`, M `TxnPreview.js`; screen `{ txnPreview: id, back }`), with the voucher (shop header, `buildTxnHtml` on mobile, `TxnSheet showShop` on web), Download (PDF), Share (mobile), and **Print receipt**. After saving, the prompt offers **View** (opens the preview; back goes to where Done would) instead of printing straight away.
+- Tested on the web (ZZ party, deleted after): voucher with cash + 2 metal rows shows Total Rs 500 / 130 g; Save → View → preview; receipt text checked. Mobile compile-checked only. No APK built.

@@ -3884,3 +3884,15 @@ Found the user's new Sale #2 saved in the web db with no ledger rows: its Metal 
 Moved the TOTAL row above the bhav katna line on the receipt; the TOTAL amount is now the labour only, and a new "Total amount" line under bhav katna gives labour + bhav katna. Printed a sample marked "SAMPLE - not a bill" (made-up items) on the shop printer (found at 192.168.1.14). User: "ok looks good, implement, but don't create build yet". Copied to the web receipt.js, compile-checked both, committed; no APK built. PDF estimate left unchanged.
 
 ---
+
+## 2026-12-18 — Request 223: transaction voucher separator, total, preview
+
+**User:**
+
+> in transaction out, first add a separator when prev balance is shown; there is no fine total, the print shows final balance only with no calculated total, do it also; transaction only has a direct print button, it must show the preview first, so a View button then a Print button
+
+**Agent:**
+
+Receipt voucher: rule under Prev Bal, Total line (cash + fine metal) when there are two or more lines, rule before Final Balance; same Total row and a heavier Prev Bal line in the PDF/on-screen voucher. Replaced the transaction's Print with View, opening a new TxnPreview page (voucher with shop header, Download, Share on mobile, Print receipt); after saving, the prompt offers View. Tested on the web with a ZZ party (deleted after); mobile compile-checked only; committed, no APK built (user asked earlier not to build yet).
+
+---

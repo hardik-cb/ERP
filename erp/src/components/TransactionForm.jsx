@@ -7,7 +7,6 @@ import TxnMetalPopup from './TxnMetalPopup'
 import PartySearch from './PartySearch'
 import { askConfirm } from './ConfirmHost'
 import { addTransaction, deleteTransaction, getPartyDues, getTransaction, getTransactionLog, updateTransaction } from '../api'
-import { printTransaction } from '../printer'
 
 // <input type=date> / <input type=time> values (local time) <-> Date.
 const pad2 = (n) => String(n).padStart(2, '0')
@@ -46,7 +45,7 @@ function metalSummary(m, direction) {
 // direction 'out': the shop pays or hands over, so it is added to their balance.
 // Metal is entered in a popup (weight x tunch rows and/or Bhav katna).
 // With txnId it opens that saved transaction read-only, with Edit and Delete.
-export default function TransactionForm({ direction, party: fixedParty, txnId, onBack, onDone }) {
+export default function TransactionForm({ direction, party: fixedParty, txnId, onBack, onDone, onView }) {
   // Opened from a party's transactions the party is fixed; opened as Payment In/Out
   // (fixedParty null) it is picked here.
   const [picked, setPicked] = useState(null)
@@ -63,7 +62,6 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
   const [saving, setSaving] = useState(false)
   // Unsaved changes: back asks before leaving (leaveGuard.js).
   useLeaveGuard(useChanged(!loading && mode !== 'view', { picked: picked?.id ?? null, cash, remark, when: String(when), metal }))
-  const [printState, setPrintState] = useState('') // '' | 'finding' | 'printing' | 'done' | error text
   const isIn = direction === 'in'
   const readOnly = mode === 'view'
   const [editLog, setEditLog] = useState([])
@@ -128,21 +126,16 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     try {
       const { id } =
         mode === 'edit' ? await updateTransaction(txnId, payload()) : await addTransaction({ partyId: party.id, direction, ...payload() })
-      const wantPrint = await askConfirm({
+      // Offer the voucher: View opens its preview (with Print there), Done leaves.
+      const wantView = await askConfirm({
         title: mode === 'edit' ? 'Transaction updated' : `${isIn ? 'Transaction In' : 'Transaction Out'} saved`,
-        message: "Print a receipt on the shop's printer?",
-        confirmLabel: 'Print',
+        message: 'View the voucher to print it?',
+        confirmLabel: 'View',
         cancelLabel: 'Done',
         tone: 'primary',
       })
-      if (wantPrint && id) {
-        try {
-          await print(id)
-        } catch (e) {
-          window.alert(`Saved, but could not print: ${e.message}`)
-        }
-      }
-      onDone()
+      if (wantView && id && onView) onView(id, { saved: true })
+      else onDone()
     } catch (e) {
       setError(e.message)
     } finally {
@@ -168,22 +161,6 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
     }
   }
 
-  // Straight to the shop's receipt printer (80 mm), with the party's balance before and after.
-  const print = async (id) => {
-    setPrintState('printing')
-    try {
-      await printTransaction(await getTransaction(id), setPrintState)
-      setPrintState('done')
-      setTimeout(() => setPrintState((s) => (s === 'done' ? '' : s)), 3000)
-    } catch (e) {
-      setPrintState('')
-      throw e
-    }
-  }
-  const printSaved = () => print(txnId).catch((e) => setError(e.message || 'Could not print'))
-  const printing = printState === 'finding' || printState === 'printing'
-  const printLabel =
-    printState === 'finding' ? 'FINDING PRINTER…' : printState === 'printing' ? 'PRINTING…' : printState === 'done' ? 'PRINTED' : 'PRINT'
 
   const cancelEdit = async () => {
     setError('')
@@ -295,8 +272,9 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
 
       {mode === 'view' ? (
         <div className="form-footer">
-          <button type="button" className="btn btn-ghost btn-lg" onClick={printSaved} disabled={printing}>
-            <IconPrint size={18} /> {printLabel === 'PRINT' ? 'Print' : printLabel.charAt(0) + printLabel.slice(1).toLowerCase()}
+          {/* The voucher's preview; Print is there (asked 2026-12-18). */}
+          <button type="button" className="btn btn-ghost btn-lg" onClick={() => onView?.(txnId)}>
+            <IconPrint size={18} /> View
           </button>
           <button type="button" className="btn btn-dark btn-lg" onClick={() => setMode('edit')}>
             Edit
@@ -313,7 +291,7 @@ export default function TransactionForm({ direction, party: fixedParty, txnId, o
             </button>
           )}
           <button type="button" className="btn btn-dark btn-lg" onClick={save} disabled={saving}>
-            {printing ? printLabel.charAt(0) + printLabel.slice(1).toLowerCase() : saving ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Save'}
+            {saving ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Save'}
           </button>
         </div>
       )}

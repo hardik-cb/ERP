@@ -1,7 +1,7 @@
 import { SHOP_NAME } from './data'
 import { DD_LOGO } from './logo'
 import { estimateSectionHtml, savePdfHtml, sharePdfHtml, wrapDocument } from './estimate'
-import { fmtClock, fmtDMY, gramsText, money, prevBalLabel, sideText, statementInfo, txnLines, txnVoucherNo } from './txn'
+import { fmtClock, fmtDMY, gramsText, money, prevBalLabel, sideText, statementInfo, txnLines, txnTotal, txnVoucherNo } from './txn'
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -12,8 +12,10 @@ const TITLES = { txn_in: 'TRANSACTION IN', txn_out: 'TRANSACTION OUT', opening: 
 
 // One Transaction In/Out (or opening balance) in the same style as an estimate:
 // the party's balance before, the amount, and the balance after.
-function txnSectionHtml(t) {
-  return `<div class="title"><div class="h">${TITLES[t.kind]}${t.txnNo ? ` #${t.txnNo}` : ''}</div></div>
+// showShop: with the shop name and logo on top (a single voucher, TxnPreview).
+function txnSectionHtml(t, { showShop = false } = {}) {
+  // .pb: a heavier line under Prev Bal, apart from this transaction's lines.
+  return `<style>tr.pb td { border-bottom: 2px solid #111; }</style><div class="title">${showShop ? `<div class="om">${esc(SHOP_NAME)}</div><img class="logo" src="${DD_LOGO}" alt="DD Jewellers">` : ''}<div class="h">${TITLES[t.kind]}${t.txnNo ? ` #${t.txnNo}` : ''}</div></div>
     <div class="box head">
       <div class="hl"><div><b>A/C of :</b> ${esc(t.partyName)}</div>${
         t.detail?.remark ? `<div style="margin-top:3px"><b>Remark :</b> ${esc(t.detail.remark)}</div>` : ''
@@ -23,7 +25,7 @@ function txnSectionHtml(t) {
     <table>
       <thead><tr><th class="d">Particulars</th><th>Cash</th><th>Metal</th></tr></thead>
       <tbody>
-        <tr><td class="d">${esc(prevBalLabel(t.prevTs))}</td><td class="n">${esc(cashText(t.cashBefore))}</td><td class="n">${esc(metalText(t.metalBefore))}</td></tr>
+        <tr class="pb"><td class="d">${esc(prevBalLabel(t.prevTs))}</td><td class="n">${esc(cashText(t.cashBefore))}</td><td class="n">${esc(metalText(t.metalBefore))}</td></tr>
         ${txnLines(t)
           .map(
             (l) =>
@@ -32,6 +34,12 @@ function txnSectionHtml(t) {
                 : `<tr><td class="d"><b>${esc(l.label)}</b></td><td class="n">${l.cash != null ? esc(cashText(l.cash)) : '—'}</td><td class="n">${l.metal != null ? esc(metalText(l.metal)) : '—'}</td></tr>`
           )
           .join('')}
+        ${(() => {
+          const total = txnTotal(txnLines(t))
+          return total
+            ? `<tr class="tt"><td class="d"><b>${esc(total.label)}</b></td><td class="n"><b>${total.cash != null ? esc(cashText(total.cash)) : '—'}</b></td><td class="n"><b>${total.metal != null ? esc(metalText(total.metal)) : '—'}</b></td></tr>`
+            : ''
+        })()}
       </tbody>
       <tfoot><tr><td class="d">Final Balance</td><td class="n">${esc(cashText(t.cashAfter))}</td><td class="n">${esc(metalText(t.metalAfter))}</td></tr></tfoot>
     </table>`
@@ -77,3 +85,17 @@ export const shareStatement = (data) =>
   })
 
 export const saveStatement = (data) => savePdfHtml(buildStatementHtml(data))
+
+// One Transaction In/Out as its own page (the preview before printing, and its
+// PDF): shop header, then the same voucher as on a statement.
+const txnFileName = (t) => `${t.partyName}-${fmtDMY(t.ts)}-${txnVoucherNo(t.txnNo)}`.replace(/[\\/:*?"<>|]/g, '').trim()
+
+export function buildTxnHtml(t, { preview = false } = {}) {
+  const body = `<style>tfoot td { font-weight: 700; }</style>${txnSectionHtml(t, { showShop: true })}`
+  return wrapDocument({ title: txnFileName(t), body, preview })
+}
+
+export const shareTxn = (t) =>
+  sharePdfHtml({ html: buildTxnHtml(t), fileName: txnFileName(t), dialogTitle: `Voucher ${txnVoucherNo(t.txnNo)}` })
+
+export const saveTxn = (t) => savePdfHtml(buildTxnHtml(t))

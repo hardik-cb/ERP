@@ -32,6 +32,7 @@ import StockItem from './src/components/StockItem'
 import StockAdjust from './src/components/StockAdjust'
 import Transactions from './src/components/Transactions'
 import TransactionForm from './src/components/TransactionForm'
+import TxnPreview from './src/components/TxnPreview'
 import Statement from './src/components/Statement'
 import Estimate from './src/components/Estimate'
 import AddParty from './src/components/AddParty'
@@ -769,15 +770,22 @@ function Main() {
       )
     }
     if (screen.txn) {
+      const done = screen.back || (screen.party ? 'transactions' : 'list')
       return (
         <TransactionForm
           direction={screen.txn}
           party={screen.party}
           txnId={screen.txnId}
-          onBack={() => setScreen(screen.back || (screen.party ? 'transactions' : 'list'))}
-          onDone={() => setScreen(screen.back || (screen.party ? 'transactions' : 'list'))}
+          onBack={() => setScreen(done)}
+          onDone={() => setScreen(done)}
+          // The voucher preview; back returns to the open transaction, or after a
+          // save to where Done would go (an edit gives the transaction a new id).
+          onView={(id, { saved } = {}) => setScreen({ txnPreview: id, back: saved ? done : screen })}
         />
       )
+    }
+    if (screen.txnPreview) {
+      return <TxnPreview txnId={screen.txnPreview} onBack={() => setScreen(screen.back || 'list')} />
     }
     if (screen.statement) {
       return <Statement party={txnParty} range={txnRange} onBack={() => setScreen(screen.back || 'transactions')} />

@@ -13,6 +13,7 @@ import StockItem from './components/StockItem'
 import StockAdjust from './components/StockAdjust'
 import Transactions from './components/Transactions'
 import TransactionForm from './components/TransactionForm'
+import TxnPreview from './components/TxnPreview'
 import Statement from './components/Statement'
 import Estimate from './components/Estimate'
 import SaleList from './components/SaleList'
@@ -580,8 +581,14 @@ function Screens() {
         txnId={screen.txnId}
         onBack={() => setScreen(back)}
         onDone={() => setScreen(back)}
+        // The voucher preview; back returns to the open transaction, or after a
+        // save to where Done would go (an edit gives the transaction a new id).
+        onView={(id, { saved } = {}) => setScreen({ txnPreview: id, back: saved ? back : screen })}
       />
     )
+  }
+  if (screen.txnPreview) {
+    return <TxnPreview txnId={screen.txnPreview} onBack={() => setScreen(screen.back || 'list')} />
   }
   if (screen.balance) {
     return <Balance partyId={screen.balance} onBack={() => setScreen(screen.back || 'list')} />

@@ -4,7 +4,7 @@
 // The printer only has ASCII, so "₹" is printed as "Rs" and other non-ASCII
 // characters as "?".
 import { billSign, groupIN, isPurchase, itemTotals, katnaRow, labourPrintText, labourRows, netShown, netTotalShown, paymentLines, silverShown } from './calc'
-import { kindLabel, prevBalLabel, statementInfo, txnLines, txnVoucherNo } from './txn'
+import { kindLabel, prevBalLabel, statementInfo, txnLines, txnTotal, txnVoucherNo } from './txn'
 
 export const RECEIPT_COLS = 48
 const ESC = 0x1b
@@ -316,10 +316,21 @@ function writeVoucher(b, t, { heading = true } = {}) {
   b.rule()
   b.line(left('', VOUCHER.label) + right('Cash', VOUCHER.cash) + right('Metal', VOUCHER.metal))
   voucherRow(b, prevBalLabel(t.prevTs), cashCell(t.cashBefore), metalCell(t.metalBefore))
-  for (const l of txnLines(t)) {
+  b.rule() // Prev Bal apart from this transaction's lines
+  const lines = txnLines(t)
+  for (const l of lines) {
     if (l.small) smallLine(b, `  ${l.label}`)
     else voucherRow(b, l.label, cashCell(l.cash), metalCell(l.metal))
   }
+  // Several lines: their total (cash and fine metal), before Final Balance.
+  const total = txnTotal(lines)
+  if (total) {
+    b.rule()
+    b.bold(true)
+    voucherRow(b, total.label, cashCell(total.cash), metalCell(total.metal))
+    b.bold(false)
+  }
+  b.rule()
   b.bold(true)
   voucherRow(b, 'Final Balance', cashCell(t.cashAfter), metalCell(t.metalAfter))
   b.bold(false)

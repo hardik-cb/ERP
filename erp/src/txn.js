@@ -93,6 +93,16 @@ export function describeDetail(d) {
   return parts.join(' · ')
 }
 
+// The Total row under a voucher's lines (asked 2026-12-18): the lines' cash and
+// metal added up (null = no line has it). Only when two or more lines carry an
+// amount; a single line is its own total.
+export function txnTotal(lines) {
+  const rows = lines.filter((l) => !l.small && (l.cash != null || l.metal != null))
+  if (rows.length < 2) return null
+  const add = (key) => (rows.some((l) => l[key] != null) ? rows.reduce((t, l) => t + (Number(l[key]) || 0), 0) : null)
+  return { label: 'Total', cash: add('cash'), metal: add('metal') }
+}
+
 // Rows of a printed Transaction In/Out voucher between Prev Bal and Final Balance.
 // cash / metal are the signed changes to what the party owes (null = not affected).
 export function txnLines(item) {

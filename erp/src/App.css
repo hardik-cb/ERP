@@ -628,6 +628,7 @@
 .stm-totals > div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
 .stm-totals > div + div { border-top: 1px solid #c8c8c8; }
 .stm-table td:first-child { white-space: nowrap; }
+.stm-table tr.stm-prev td { border-bottom: 2px solid #111; }
 .stm-section { margin-top: 16px; padding-top: 14px; border-top: 2px dashed #999; break-inside: avoid; }
 .stm-empty { margin: 16px 0; text-align: center; color: #555; }
 .stm-table tfoot td { font-weight: 700; }
