@@ -439,3 +439,9 @@ Fix: a sale or purchase whose cash and metal cancel out (e.g. a Metal settlement
 - `writeLedger` now writes a zero cash row (`kind` bill / edit_bill) when a save or edit changes nothing, so every live bill has a row. (W+M `db.js`)
 - Migration `listUnlistedBills` (runs at every start-up, additive): each non-deleted bill with no live ledger row gets that zero row, dated with its latest save/edit epoch (or `created_at`), so bills hidden before reappear.
 - Tested on a copy of the db (hidden sale reappears; new zero sale listed, still listed after edit, gone after delete; edit log "created, edited") and on the web (the hidden Sale #2 now shows in the Ledger). Mobile compile-checked only.
+
+## 2026-12-18 — Receipt: TOTAL before bhav katna
+Feature: on the printed receipt (thermal printer), a sale/purchase with bhav katna now prints the TOTAL row first, then the bhav katna line, then a new bold `Total amount  Rs …` line (labour + bhav katna).
+- The TOTAL row keeps its layout (gross, less, net, silver, amount), but its Amount is now the items' labour only; before, the bhav katna line came above it and its Amount included bhav katna. Bills without bhav katna print as before. (W+M `receipt.js`, `writeEstimateBody`; statements printed on the receipt printer use the same body.)
+- The A4 PDF estimate is unchanged (bhav katna is still a row above its Total).
+- A sample (`SAMPLE - not a bill`, made-up items) was printed on the shop printer and approved by the user. Mobile compile-checked; APK not built (user asked to wait).

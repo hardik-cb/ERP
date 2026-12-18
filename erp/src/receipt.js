@@ -244,15 +244,19 @@ function writeEstimateBody(b, bill) {
     if (details) wrap(details, W - 3).forEach((l) => b.line(`   ${l}`))
     b.line(row([wt(r.gross), wt(r.less), wt(r.net), wt(r.pct), r.pc === '' ? '-' : String(r.pc), wt(r.silver), num(r.amount)]))
   })
+  // The TOTAL row (silver and the items' labour) comes first; with bhav katna,
+  // its line follows, then the amount including it (asked 2026-12-18).
+  const katnaAmount = m.katna?.amount || 0
+  b.rule()
+  b.bold(true)
+    .line(row([wt(m.totals.gross), wt(m.totals.less), wt(m.totals.net), '', '', wt(m.totals.silver), num(m.totals.amount - katnaAmount)]))
+    .bold(false)
+  b.line(right('TOTAL  (Silver g / Amount Rs)', W))
   if (m.katna) {
     b.rule()
     b.line(lr(m.katna.label, num(m.katna.amount)))
+    b.bold(true).line(lr('Total amount', `Rs ${num(m.totals.amount)}`)).bold(false)
   }
-  b.rule()
-  b.bold(true)
-    .line(row([wt(m.totals.gross), wt(m.totals.less), wt(m.totals.net), '', '', wt(m.totals.silver), num(m.totals.amount)]))
-    .bold(false)
-  b.line(right('TOTAL  (Silver g / Amount Rs)', W))
 
   if (m.payment.length) {
     b.rule('=')

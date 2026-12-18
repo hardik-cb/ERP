@@ -3872,3 +3872,15 @@ Committed the per-piece labour print (`50/pc x 12 = 600`, one charge per line in
 Found the user's new Sale #2 saved in the web db with no ledger rows: its Metal settlement left 0 g and Rs 0 to pay, and writeLedger skipped zero amounts, so the sale was never listed (an older bug, not from today's changes). writeLedger now writes a zero cash row for such bills, and a start-up migration adds it to bills already hidden. Tested on a db copy and the web (Sale #2 now listed); mobile compile-checked only; committed and built the APK.
 
 ---
+
+## 2026-12-18 — Request 222: receipt total before bhav katna
+
+**User:**
+
+> in a sale with bhav katna I want the total, which is shown below today, to come before it, with metal and labour, full row as currently shown; then the bhav katna must be below it; print a sample from the printer before implementing anything
+
+**Agent:**
+
+Moved the TOTAL row above the bhav katna line on the receipt; the TOTAL amount is now the labour only, and a new "Total amount" line under bhav katna gives labour + bhav katna. Printed a sample marked "SAMPLE - not a bill" (made-up items) on the shop printer (found at 192.168.1.14). User: "ok looks good, implement, but don't create build yet". Copied to the web receipt.js, compile-checked both, committed; no APK built. PDF estimate left unchanged.
+
+---
