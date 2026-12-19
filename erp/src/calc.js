@@ -11,12 +11,11 @@ export const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100
 // One packing row's weight (wt x qnt), to 2 decimals.
 export const packRowWeight = (row) => round2((Number(row.wtG) || 0) * (Number(row.qnt) || 0))
 
-// Packing deducted from an item: whole grams on ordinary sales and purchases
-// (the net weight never carries the packing's decimals); on a retail sale it
-// is kept to 2 decimals (retail is not rounded, asked 2026-12-19).
+// Packing deducted from an item: kept to 2 decimals on every bill, never rounded
+// to grams (asked 2026-12-19). Only the net weight is rounded when shown
+// (netShown): whole grams on ordinary bills, 2 decimals on retail.
 export function packagingWeight(item) {
-  const total = round2((item.packaging || []).reduce((sum, row) => sum + packRowWeight(row), 0))
-  return item.retail ? total : Math.round(total)
+  return round2((item.packaging || []).reduce((sum, row) => sum + packRowWeight(row), 0))
 }
 
 export function netWeight(item) {

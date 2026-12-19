@@ -392,7 +392,7 @@ function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, s
               ].map(([label, v]) => (
                 <View key={label} style={styles.metalCell}>
                   <Text style={styles.metalLabel}>{label}</Text>
-                  <Text style={styles.metalValue}>{label === 'Net' && retail ? `${wt2(v)}g` : fmtWt(v)}</Text>
+                  <Text style={styles.metalValue}>{label === 'Less' || (label === 'Net' && retail) ? `${wt2(v)}g` : fmtWt(v)}</Text>
                 </View>
               ))}
               <View style={[styles.metalCell, styles.metalCellSilver]}>

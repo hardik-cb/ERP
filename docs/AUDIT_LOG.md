@@ -3928,3 +3928,15 @@ Added src/alert.js (same API as React Native's Alert) and AlertHost (card styled
 Retail weights (net, silver, totals, packing) now keep 2 decimals instead of the .6-.9 g round-up; packing rows and totals are computed to 2 decimals in all bills (popup, Box chip); ordinary sales keep whole-gram packing/net/silver; money stays whole rupees. Tested on the web Retail form and in node; mobile compile-checked; committed, no APK built.
 
 ---
+
+## 2026-12-19 — Request 227: packing not rounded
+
+**User:**
+
+> also don't round off in packing, show it in decimal; only round off when showing net weight
+
+**Agent:**
+
+Packing is kept to 2 decimals on every bill (deducted unrounded); only the displayed net weight is rounded (whole grams normally, 2 decimals on retail); silver from the unrounded net. Tested on the web sale form; mobile compile-checked; committed, no APK.
+
+---
