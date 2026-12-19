@@ -51,7 +51,7 @@ const nowTimeStr = () => timeStr(new Date())
 // billNo given: opens that bill read-only, with an Edit button.
 // kind: 'sale' or 'purchase' for a new bill (a saved bill keeps its own kind).
 // A purchase is the same form; only its effect on the party is the opposite.
-// retail: a Retail sale (net weight rounding of calc.js retailRound; sales only).
+// retail: a Retail sale (weights kept to 2 decimals, not rounded to grams; sales only).
 function SaleForm({ billNo, kind: newKind = 'sale', retail: newRetail = false, startEditing, initialParty, onBack, onSaved, onPrint, onSavedPrint }) {
   const [mode, setMode] = useState(billNo ? (startEditing ? 'edit' : 'view') : 'new') // new | view | edit
   const [loading, setLoading] = useState(Boolean(billNo))

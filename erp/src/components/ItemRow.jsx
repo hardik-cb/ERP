@@ -48,7 +48,7 @@ export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPac
         <div className="item-actions-left">
           <button type="button" className="pack-btn" onClick={onOpenPackaging} title="Packing (box) weight" aria-label="Packing (box) weight" disabled={readOnly}>
             <IconBox size={14} />
-            {totals.packWt > 0 ? `Box ${round(totals.packWt)} g` : 'Box'}
+            {totals.packWt > 0 ? `Box ${wt2(totals.packWt)} g` : 'Box'}
           </button>
           <button type="button" className="add-labour-btn" onClick={onOpenLabour} disabled={readOnly}>
             {labourRows(item).length ? `Labour ${labourRows(item).map(labourRowText).join(' + ')}` : '+ Labour'}

@@ -49,7 +49,7 @@ export default function ItemRow({ item, index, onChange, onOpenLabour, onOpenPac
         <View style={styles.actionsLeft}>
           <Pressable style={styles.packBtn} onPress={onOpenPackaging} disabled={readOnly}>
             {totals.packWt > 0 ? (
-              <Text style={styles.packBtnText}>{`${round(totals.packWt)}g`}</Text>
+              <Text style={styles.packBtnText}>{`${wt2(totals.packWt)}g`}</Text>
             ) : (
               <Icon name="package" size={18} color={theme.ink} />
             )}

@@ -3916,3 +3916,15 @@ Could not reproduce: on the web (same steps, 50 g -> 70 g) and in db tests (in/o
 Added src/alert.js (same API as React Native's Alert) and AlertHost (card styled like the web ConfirmHost), switched every mobile Alert import to it. Compile-checked, committed, built the APK, pushed and uploaded. Not tested on the tablet.
 
 ---
+
+## 2026-12-19 — Request 226: retail no rounding; packing .9999
+
+**User:**
+
+> in retail don't round off anywhere; also, common for all, if packing is added it sometimes calculates to .9999999, calculate only up to 2 decimal places
+
+**Agent:**
+
+Retail weights (net, silver, totals, packing) now keep 2 decimals instead of the .6-.9 g round-up; packing rows and totals are computed to 2 decimals in all bills (popup, Box chip); ordinary sales keep whole-gram packing/net/silver; money stays whole rupees. Tested on the web Retail form and in node; mobile compile-checked; committed, no APK built.
+
+---

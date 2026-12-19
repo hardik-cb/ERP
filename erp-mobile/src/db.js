@@ -230,8 +230,8 @@ async function setupSchema(db) {
   if (!billColsNow.some((c) => c.name === 'kind')) {
     await db.execAsync("ALTER TABLE bill ADD COLUMN kind TEXT NOT NULL DEFAULT 'sale';")
   }
-  // Retail sale (1): its items' net weight keeps decimals up to .5 g and rounds
-  // .6-.9 g up (calc.js retailRound). Every older bill is 0.
+  // Retail sale (1): its items' weights keep 2 decimals, not rounded to grams
+  // (calc.js; until 2026-12-19 .6-.9 g went up a gram). Every older bill is 0.
   if (!billColsNow.some((c) => c.name === 'retail')) {
     await db.execAsync('ALTER TABLE bill ADD COLUMN retail INTEGER NOT NULL DEFAULT 0;')
   }
@@ -1327,7 +1327,7 @@ export async function getBill(billNo) {
   const retail = b.retail === 1
   const items = rows.map((r) => ({
     id: createId('item'),
-    // Retail sale: the item's net weight follows calc.js retailRound.
+    // Retail sale: the item's weights keep 2 decimals (calc.js).
     ...(retail ? { retail: true } : {}),
     name: r.item_name,
     qty: fromMg(r.qty),

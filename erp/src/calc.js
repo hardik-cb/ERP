@@ -4,44 +4,46 @@
 // to get the final net wt actually billed. Weight-based labour is charged
 // on the net wt (before % is applied), not the final net wt.
 
-// Packing is rounded to a whole number per item before it is deducted, so the
-// net weight never carries the packing's decimals.
+// Up to 2 decimals (asked 2026-12-19): removes floating-point leftovers such as
+// 0.1 x 3 = 0.30000000000000004 or 47.99999999 (-> 0.3, 48).
+export const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100
+
+// One packing row's weight (wt x qnt), to 2 decimals.
+export const packRowWeight = (row) => round2((Number(row.wtG) || 0) * (Number(row.qnt) || 0))
+
+// Packing deducted from an item: whole grams on ordinary sales and purchases
+// (the net weight never carries the packing's decimals); on a retail sale it
+// is kept to 2 decimals (retail is not rounded, asked 2026-12-19).
 export function packagingWeight(item) {
-  const total = (item.packaging || []).reduce((sum, row) => sum + (Number(row.wtG) || 0) * (Number(row.qnt) || 0), 0)
-  return Math.round(total)
+  const total = round2((item.packaging || []).reduce((sum, row) => sum + packRowWeight(row), 0))
+  return item.retail ? total : Math.round(total)
 }
 
 export function netWeight(item) {
   const qty = Number(item.qty) || 0
-  const net = Math.max(qty - packagingWeight(item), 0)
-  // Retail sale items (item.retail): see retailRound.
-  return item.retail ? retailRound(net) : net
+  return round2(Math.max(qty - packagingWeight(item), 0))
 }
 
-// Retail sale net weight: a fraction of .1–.5 g is kept as it is (12.3 g stays
-// 12.3 g); .6–.9 g is rounded up to the next gram (12.7 g -> 13 g). Only in
-// retail mode; ordinary sales and purchases show whole grams.
-export function retailRound(g) {
-  const mg = Math.round((Number(g) || 0) * 1000)
-  return mg % 1000 > 500 ? Math.ceil(mg / 1000) : mg / 1000
-}
+// Retail weights are no longer rounded to grams (asked 2026-12-19; before, .6-.9 g
+// went up to the next gram): kept to 2 decimals. Kept under its old name for the
+// callers below.
+export const retailRound = round2
 
 // Net weight as shown and printed for an item: whole grams, except on a retail
-// sale, which keeps the decimals retailRound left.
-export const netShown = (item, net) => (item?.retail ? Math.round((Number(net) || 0) * 1000) / 1000 : Math.round(Number(net) || 0))
+// sale, which keeps 2 decimals.
+export const netShown = (item, net) => (item?.retail ? round2(net) : Math.round(Number(net) || 0))
 
 // A weight for the screen: up to 2 decimals, none when whole (40.248 -> "40.25",
 // 40 -> "40"). Calculations (bhav x weight) keep the full value.
 export const wt2 = (g) => String(Math.round((Number(g) || 0) * 100) / 100)
 
 // Silver (fine) weight of an item as shown, printed and booked: whole grams,
-// except on a retail sale, which follows retailRound (50.3 g x 100% = 50.3 g,
-// 50.6 g -> 51 g).
+// except on a retail sale, which keeps 2 decimals (50.3 g x 80% = 40.24 g).
 export const silverShown = (item, fine) => (item?.retail ? retailRound(fine) : Math.round(Number(fine) || 0))
 
 // Total of a bill's item weights as shown (net g or silver). On a retail sale
-// the total follows retailRound too (12.3 + 10.4 = 22.7 -> 23 g). Only the
-// weight sold — received metal is not changed.
+// it keeps 2 decimals (12.3 + 10.4 = 22.7 g). Only the weight sold — received
+// metal is not changed.
 export function netTotalShown(items, sum) {
   return (items || []).some((it) => it?.retail) ? retailRound(sum) : sum
 }
@@ -106,7 +108,7 @@ export function grandTotals(items) {
     },
     { rs: 0, wt: 0 }
   )
-  // Retail sale: the silver total follows retailRound as well.
+  // Retail sale: the silver total keeps 2 decimals as well.
   return { rs: totals.rs, wt: netTotalShown(items, totals.wt) }
 }
 

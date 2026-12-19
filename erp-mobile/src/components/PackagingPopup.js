@@ -4,6 +4,7 @@ import Pressable from './Pressable'
 import Icon from './Icon'
 import PopupFrame from './PopupFrame'
 import { createId } from '../id'
+import { packRowWeight, round2 } from '../calc'
 import { useTheme } from '../theme'
 
 export default function PackagingPopup({ visible, initial, onSave, onClose }) {
@@ -16,7 +17,8 @@ export default function PackagingPopup({ visible, initial, onSave, onClose }) {
     setRows((r) => r.map((row) => (row.id === id ? { ...row, [field]: value } : row)))
   const removeRow = (id) => setRows((r) => r.filter((row) => row.id !== id))
 
-  const totalWt = rows.reduce((sum, row) => sum + (Number(row.wtG) || 0) * (Number(row.qnt) || 0), 0)
+  // To 2 decimals (no 0.30000000000000004).
+  const totalWt = round2(rows.reduce((sum, row) => sum + packRowWeight(row), 0))
 
   return (
     <PopupFrame visible={visible} onClose={onClose} maxWidth={340} contentStyle={{ gap: 8 }}>
@@ -44,7 +46,7 @@ export default function PackagingPopup({ visible, initial, onSave, onClose }) {
                 onChangeText={(t) => updateRow(row.id, 'qnt', t)}
               />
               <Text style={[styles.rowValue, styles.colNet]}>
-                {(Number(row.wtG) || 0) * (Number(row.qnt) || 0)}g
+                {packRowWeight(row)}g
               </Text>
               <Pressable style={styles.colRemove} onPress={() => removeRow(row.id)} hitSlop={8}>
                 <Icon name="close" size={16} color={theme.inkSoft} />

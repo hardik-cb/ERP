@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { createId } from '../id'
+import { packRowWeight, round2 } from '../calc'
 
 export default function PackagingPopup({ side, initial, onSave, onClose }) {
   const [rows, setRows] = useState(() =>
@@ -16,7 +17,8 @@ export default function PackagingPopup({ side, initial, onSave, onClose }) {
 
   const removeRow = (id) => setRows((r) => r.filter((row) => row.id !== id))
 
-  const totalWt = rows.reduce((sum, row) => sum + (Number(row.wtG) || 0) * (Number(row.qnt) || 0), 0)
+  // To 2 decimals (no 0.30000000000000004).
+  const totalWt = round2(rows.reduce((sum, row) => sum + packRowWeight(row), 0))
 
   return (
     <div className={`popup popup-${side}`}>
@@ -44,7 +46,7 @@ export default function PackagingPopup({ side, initial, onSave, onClose }) {
               onChange={(e) => updateRow(row.id, 'qnt', e.target.value)}
               autoComplete="off"
             />
-            <span>{((Number(row.wtG) || 0) * (Number(row.qnt) || 0))}g</span>
+            <span>{packRowWeight(row)}g</span>
             <button type="button" className="pkg-remove" onClick={() => removeRow(row.id)}>×</button>
           </div>
         ))}
