@@ -3940,3 +3940,15 @@ Retail weights (net, silver, totals, packing) now keep 2 decimals instead of the
 Packing is kept to 2 decimals on every bill (deducted unrounded); only the displayed net weight is rounded (whole grams normally, 2 decimals on retail); silver from the unrounded net. Tested on the web sale form; mobile compile-checked; committed, no APK.
 
 ---
+
+## 2026-12-19 — Request 228: note multiply full decimals
+
+**User:**
+
+> while adding a note and using * it only takes two decimal places to display; I want it to display fully, like 0.653*155000 = it must show in full what was entered in the note
+
+**Agent:**
+
+noteMath.js now shows the typed numbers with all their decimals and the result with the product's full decimals (0.653 * 1,55,000 = 1,01,215). Tested in node, both apps compile; committed, no APK.
+
+---

@@ -7,11 +7,17 @@ const MUL_RE = new RegExp(`(${NUM})[ \\t]*\\*[ \\t]*(${NUM})`, 'g')
 
 const toNumber = (s) => Number(String(s).replace(/,/g, ''))
 
-// Indian grouping (1,20,000) with up to 2 decimals; no Intl so both apps agree.
-export function groupIN(n) {
+// Decimal places typed in a number ("0.653" -> 3).
+const decimalsOf = (s) => (String(s).split('.')[1] || '').length
+
+// Indian grouping (1,20,000) with up to `dp` decimals (default 2, trailing zeros
+// dropped); no Intl so both apps agree.
+export function groupIN(n, dp = 2) {
   const neg = n < 0
-  const fixed = (Math.round(Math.abs(n) * 100) / 100).toFixed(2).replace(/\.?0+$/, '')
-  const [int, dec] = fixed.split('.')
+  const f = 10 ** dp
+  const fixed = (Math.round(Math.abs(n) * f) / f).toFixed(dp)
+  const trimmed = dp > 0 ? fixed.replace(/\.?0+$/, '') : fixed
+  const [int, dec] = trimmed.split('.')
   const last3 = int.slice(-3)
   const rest = int.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',')
   return `${neg ? '-' : ''}${rest ? `${rest},` : ''}${last3}${dec ? `.${dec}` : ''}`
@@ -32,7 +38,13 @@ export function findMultiply(text, caret) {
     const b = toNumber(m[2])
     if (!Number.isFinite(a) || !Number.isFinite(b)) return null
     const result = a * b
-    return { start, end, a, b, result, label: `${groupIN(a)} * ${groupIN(b)} = ${groupIN(result)}` }
+    // Numbers are shown in full as typed (0.653 stays 0.653, asked 2026-12-19);
+    // the result keeps every decimal the product can have (3 + 0 here), which
+    // also removes floating-point leftovers.
+    const da = decimalsOf(m[1])
+    const db = decimalsOf(m[2])
+    const label = `${groupIN(a, da)} * ${groupIN(b, db)} = ${groupIN(result, Math.min(da + db, 12))}`
+    return { start, end, a, b, result, label }
   }
   return null
 }

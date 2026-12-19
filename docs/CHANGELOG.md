@@ -470,3 +470,7 @@ Change: packing (box) weight is no longer rounded to whole grams on ordinary sal
 - W+M `calc.js` `packagingWeight` (always `round2`); M `App.js` summary card shows Less with 2 decimals (web already did; prints already showed 2 decimals).
 - Stock movements now use the net with decimals (stored in mg). Old bills keep what they booked; reopened ones recalculate with decimal packing.
 - Tested on the web sale form (Box/Less 76.65 g, Net 173 g, Silver 139 g); mobile compile-checked only.
+
+## 2026-12-19 — Note multiply shows numbers in full
+Change: in Memory notes, `a*b` used to show every number with at most 2 decimals (0.653 * 155000 became 0.65 * 1,55,000). Now both numbers are shown exactly as typed (0.653, 1,55,000.5) and the result keeps all the decimals the product can have (decimals of a + decimals of b, at most 12), e.g. `0.653 * 1,55,000 = 1,01,215`, `12.5 * 2.25 = 28.125`. Floating-point leftovers are still removed.
+- W+M `noteMath.js` (identical): `groupIN(n, dp = 2)` takes the number of decimals; `findMultiply` passes the typed decimals. Tested in node; web built, mobile compile-checked.
